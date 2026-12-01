@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 const ROOT = process.cwd();
 
 describe("/privacy — jamais de donnée inventée", () => {
-  const privacyPage = path.join(ROOT, "app", "privacy", "page.tsx");
+  const privacyPage = path.join(ROOT, "app", "(fr)", "privacy", "page.tsx");
   const src = readFileSync(privacyPage, "utf8");
 
   test("la page existe et est statique", () => {
@@ -40,7 +40,7 @@ describe("pied de page public — routes réelles seulement", () => {
 
   test("le composant existe et est monté par le layout racine", () => {
     expect(existsSync(footer)).toBe(true);
-    const layout = readFileSync(path.join(ROOT, "app", "layout.tsx"), "utf8");
+    const layout = readFileSync(path.join(ROOT, "app", "(fr)", "layout.tsx"), "utf8");
     expect(layout).toContain("SiteFooter");
   });
 

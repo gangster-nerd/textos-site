@@ -348,8 +348,8 @@ describe("CTA et frontmatter", () => {
 
 // ── Découvrabilité : un cluster maillé seulement depuis lui-même reste introuvable. ───────────
 describe("maillage entrant vers la page pilier", () => {
-  const HOMEPAGE = path.join(ROOT, "app", "page.tsx");
-  const FAQ_ROUTE = path.join(ROOT, "app", "faq", "[slug]", "page.tsx");
+  const HOMEPAGE = path.join(ROOT, "app", "(fr)", "page.tsx");
+  const FAQ_ROUTE = path.join(ROOT, "app", "(fr)", "faq", "[slug]", "page.tsx");
   const PILLAR = "/methodology/authority-presence";
 
   // La homepage construit désormais ses liens de méthodologie DEPUIS les documents publiés, pour

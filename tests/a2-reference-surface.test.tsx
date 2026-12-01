@@ -324,7 +324,7 @@ describe("A2 — REFERENCE surface", () => {
       "lib/content-surface-engine/conversion/resolve-reference-cta.ts",
       "lib/content-surface-engine/instrumentation/attribution.ts",
       "lib/content-surface-engine/instrumentation/events.ts",
-      "app/reference-preview/[slug]/page.tsx",
+      "app/(fr)/reference-preview/[slug]/page.tsx",
     ];
     const forbidden = [
       "NativeCompositionPlan",
@@ -363,6 +363,6 @@ describe("A2 — REFERENCE surface", () => {
   });
 
   it("(bonus) preview catalog files exist", () => {
-    expect(existsSync(path.join(REPO_ROOT, "app/reference-preview/[slug]/page.tsx"))).toBe(true);
+    expect(existsSync(path.join(REPO_ROOT, "app/(fr)/reference-preview/[slug]/page.tsx"))).toBe(true);
   });
 });

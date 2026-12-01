@@ -8,7 +8,7 @@ import { CAPABILITY_REGISTRY, isMarketableOn, type CapabilityId } from "@/lib/ca
 import { FR_CAPABILITY_LABELS } from "@/lib/i18n/fr-homepage";
 
 const ROOT = process.cwd();
-const accueil = readFileSync(path.join(ROOT, "app", "page.tsx"), "utf8");
+const accueil = readFileSync(path.join(ROOT, "app", "(fr)", "page.tsx"), "utf8");
 
 describe("page d'accueil française", () => {
   test("chaque capacité affichée sur la page d'accueil a un libellé français", () => {
@@ -36,6 +36,6 @@ describe("page d'accueil française", () => {
   test("la page est déclarée en français et pointe vers la version anglaise", () => {
     expect(accueil).toContain('lang="fr"');
     expect(accueil).toContain('href="/en"');
-    expect(readFileSync(path.join(ROOT, "app", "en", "page.tsx"), "utf8")).toContain('href="/"');
+    expect(readFileSync(path.join(ROOT, "app", "(en)", "en", "page.tsx"), "utf8")).toContain('href="/"');
   });
 });

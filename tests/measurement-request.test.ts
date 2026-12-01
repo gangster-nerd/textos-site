@@ -188,8 +188,8 @@ describe("modes de conversion — la livraison, jamais la proposition", () => {
 });
 
 describe("la copy ne peut pas venir d'ailleurs que du repo", () => {
-  const formPage = path.join(ROOT, "app", "request-measurement", "page.tsx");
-  const receivedPage = path.join(ROOT, "app", "request-measurement", "received", "page.tsx");
+  const formPage = path.join(ROOT, "app", "(fr)", "request-measurement", "page.tsx");
+  const receivedPage = path.join(ROOT, "app", "(fr)", "request-measurement", "received", "page.tsx");
   const formComponent = path.join(ROOT, "components", "conversion", "MeasurementRequestForm.tsx");
 
   test("les pages et le composant de formulaire existent dans le repo", () => {

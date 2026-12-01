@@ -198,7 +198,7 @@ describe("CSE-1 — COMPOSER contract", () => {
       "freshness",
       "copy-safety",
       "backlink-candidates",
-      "app/insights",
+      "app/(fr)/insights",
     ];
     for (const rel of roots) {
       const src = readFileSync(path.join(REPO_ROOT, rel), "utf8");
