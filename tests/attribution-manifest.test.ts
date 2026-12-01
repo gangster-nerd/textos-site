@@ -15,6 +15,7 @@ import {
 } from "@/lib/content/attribution-manifest";
 import { loadDocument, type ResolvedDocument } from "@/lib/content/content-loader";
 import { conversionConfig } from "@/lib/conversion/conversion-config";
+import { routeSourceFile } from "@/lib/site/route-source";
 
 const ROOT = process.cwd();
 const FAQ_SLUG = "does-textos-automatically-verify-claims";
@@ -24,8 +25,11 @@ describe("périmètre du manifeste", () => {
     const collections = routedCollections(ROOT);
     expect(collections).toContain("faq");
     for (const collection of collections) {
-      const route = path.join(ROOT, "app", collection, "[slug]", "page.tsx");
-      expect(readFileSync(route, "utf8").length).toBeGreaterThan(0);
+      // Résolution agnostique du GROUPE de routes : `app/(fr)/faq/[slug]/page.tsx` sert
+      // `/faq/[slug]`, le groupe n'apparaissant pas dans l'URL.
+      const route = routeSourceFile(path.join(ROOT, "app"), [collection, "[slug]"]);
+      expect(route, `${collection} : aucune route dynamique source`).not.toBeNull();
+      expect(readFileSync(route!, "utf8").length).toBeGreaterThan(0);
     }
   });
 

@@ -6,6 +6,8 @@
 // l'artefact produit, ce qui ne dit rien du cas qu'on n'a pas rencontré (un brouillon, par exemple).
 
 import { existsSync, readdirSync } from "node:fs";
+
+import { routeSourceFile } from "@/lib/site/route-source";
 import path from "node:path";
 
 import { loadCollection, type ResolvedDocument } from "./content-loader";
@@ -33,7 +35,10 @@ export function routedCollections(root: string): string[] {
   return readdirSync(contentRoot, { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
-    .filter((collection) => existsSync(path.join(root, "app", collection, "[slug]", "page.tsx")))
+    // Résolution agnostique du GROUPE de routes : `app/(fr)/insights/[slug]/page.tsx` sert
+    // `/insights/[slug]`. Coder `app/<collection>` en dur cessait de résoudre dès l'introduction
+    // d'un groupe, et rendait un manifeste VIDE sans rien signaler.
+    .filter((collection) => routeSourceFile(path.join(root, "app"), [collection, "[slug]"]) !== null)
     .sort();
 }
 

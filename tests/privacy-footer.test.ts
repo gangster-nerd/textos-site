@@ -9,6 +9,8 @@ import path from "node:path";
 
 import { describe, expect, test } from "vitest";
 
+import { routeExists, routeGroups } from "@/lib/site/route-source";
+
 const ROOT = process.cwd();
 
 describe("/privacy — jamais de donnée inventée", () => {
@@ -40,8 +42,15 @@ describe("pied de page public — routes réelles seulement", () => {
 
   test("le composant existe et est monté par le layout racine", () => {
     expect(existsSync(footer)).toBe(true);
-    const layout = readFileSync(path.join(ROOT, "app", "(fr)", "layout.tsx"), "utf8");
-    expect(layout).toContain("SiteFooter");
+    // Depuis les layouts racines multiples (un par langue), le pied est monté par la coquille
+    // PARTAGÉE, pour que les layouts ne divergent pas. On vérifie donc les deux maillons : la
+    // coquille le monte, et chaque layout racine utilise la coquille.
+    const shell = readFileSync(path.join(ROOT, "components", "site", "RootShell.tsx"), "utf8");
+    expect(shell).toContain("SiteFooter");
+    for (const group of routeGroups(path.join(ROOT, "app"))) {
+      const layout = readFileSync(path.join(ROOT, "app", group, "layout.tsx"), "utf8");
+      expect(layout, `${group}/layout.tsx doit utiliser la coquille`).toContain("RootShell");
+    }
   });
 
   test("chaque lien du pied de page correspond à une route exportée", () => {
@@ -49,19 +58,11 @@ describe("pied de page public — routes réelles seulement", () => {
     expect(hrefs.length).toBeGreaterThan(0);
     for (const href of hrefs) {
       const segments = href.split("/").filter(Boolean);
-      // Route statique directe (ex. /privacy, /faq)…
-      const staticFile = path.join(ROOT, "app", ...segments, "page.tsx");
-      // …ou route dynamique dont le dernier segment est le slug (ex. /methodology/[slug]).
-      const dynamicFile = path.join(
-        ROOT,
-        "app",
-        ...segments.slice(0, -1),
-        "[slug]",
-        "page.tsx"
-      );
+      // Résolution agnostique du GROUPE de routes : `app/(fr)/privacy/page.tsx` sert `/privacy`,
+      // le groupe n'apparaissant pas dans l'URL. Couvre aussi la route dynamique `[slug]`.
       expect(
-        existsSync(staticFile) || existsSync(dynamicFile),
-        `${href} → ni ${staticFile} ni ${dynamicFile}`
+        routeExists(path.join(ROOT, "app"), segments),
+        `${href} → aucune route source, ni statique ni [slug], hors groupe ou dans un groupe`
       ).toBe(true);
     }
   });

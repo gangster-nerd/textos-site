@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { conversionConfig } from "./conversion-config";
 import type { CtaDeliveryContext } from "./cta-resolver";
+import { routeSourceFile } from "@/lib/site/route-source";
 
 /**
  * Contexte de livraison réel — le seul endroit qui touche l'environnement et le filesystem.
@@ -19,7 +20,7 @@ export function deliveryContext(): CtaDeliveryContext {
   return {
     mode: conversionConfig.mode,
     routeExists: (route) =>
-      existsSync(path.join(process.cwd(), "app", ...route.split("/").filter(Boolean), "page.tsx")),
+      routeSourceFile(path.join(process.cwd(), "app"), route.split("/").filter(Boolean)) !== null,
     endpointConfigured: conversionConfig.formEndpoint !== null,
     legalNoticePublished: conversionConfig.legalNoticePublished,
   };
