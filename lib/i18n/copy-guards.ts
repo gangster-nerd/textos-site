@@ -83,6 +83,41 @@ export function guardsFor(locale: SiteLocale): readonly CopyGuard[] {
   return [...COPY_GUARDS[locale], ...LOCALE_INDEPENDENT_GUARDS];
 }
 
+/**
+ * REPLI DES ACCENTS, des DEUX côtés de la comparaison — et c'est le cœur de la correction.
+ *
+ * Deux pièges, mesurés le 01/12/2026 sur ces gardes mêmes :
+ *   1. l'accent COUPE la correspondance. `/garanti/i` attrape « garantizado » (par accident de
+ *      préfixe) mais PAS « garantía » : le même mot, accentué, échappe au filtre ;
+ *   2. pire, et je ne l'avais pas vu : une lettre accentuée a DEUX formes Unicode. `/mesuré/`
+ *      n'attrape pas « mesure » suivi d'un accent combinant. Une garde écrite avec un accent est
+ *      donc CONTOURNABLE EN SILENCE par un texte collé depuis une source en forme décomposée.
+ *
+ * Le remède est de replier les deux côtés — le texte ET le motif — vers une forme unique sans
+ * accent. Conséquence assumée : le repli élargit les correspondances, donc produit des faux
+ * positifs. La doctrine du site le tranche explicitement : « le linter préfère un faux positif
+ * (bloquer un texte sûr) à un faux négatif (laisser passer un overclaim) »
+ * (`copy-safety-rules.spec.md` §0). Un faux positif se lève en reformulant ; un faux négatif
+ * publie une promesse que rien n'étaye.
+ *
+ * Effet de bord utile et mesuré : replié, `/garanti/i` attrape désormais AUSSI « garantía ». La
+ * couverture d'une autre langue reste accidentelle et ne dispense d'aucune garde espagnole — mais
+ * elle cesse au moins d'être aléatoire selon l'accentuation.
+ */
+const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+const foldedPattern = new WeakMap<RegExp, RegExp>();
+
+function foldedOf(pattern: RegExp): RegExp {
+  const cached = foldedPattern.get(pattern);
+  if (cached) return cached;
+  // `fold` n'ôte que des marques combinantes : les échappements ASCII d'un motif (`\s`, `\b`,
+  // `(?!…)`) en sortent intacts. Un motif écrit sans accent est donc inchangé.
+  const built = new RegExp(fold(pattern.source), pattern.flags);
+  foldedPattern.set(pattern, built);
+  return built;
+}
+
 export interface GuardHit {
   readonly guardId: string;
   readonly matched: string;
@@ -96,8 +131,9 @@ export interface GuardHit {
  */
 export function copyGuardHits(text: string, locale: SiteLocale): readonly GuardHit[] {
   const hits: GuardHit[] = [];
+  const haystack = fold(text);
   for (const guard of guardsFor(locale)) {
-    const m = guard.pattern.exec(text);
+    const m = foldedOf(guard.pattern).exec(haystack);
     if (m) hits.push({ guardId: guard.id, matched: m[0], reason: guard.reason });
   }
   return hits;

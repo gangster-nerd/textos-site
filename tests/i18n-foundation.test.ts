@@ -75,9 +75,12 @@ describe("gardes de copie par langue", () => {
     expect(copyGuardHits("Resultado garantizado en todas las respuestas.", "fr").map((h) => h.guardId))
       .toContain("guarantee");
 
-    // (b) Et cet accident ne se généralise pas : la même garde ne voit PAS « garantía », dont
-    //     l'accent casse le préfixe. La couverture est donc du hasard typographique.
-    expect(copyGuardHits("Ofrecemos una garantía de resultado.", "fr")).toEqual([]);
+    // (b) L'accident couvre AUSSI les formes accentuées depuis que les deux côtés de la
+    //     comparaison replient les accents — « garantía » est attrapé. Avant cette correction, il
+    //     ne l'était pas : la couverture dépendait de l'accentuation, donc du hasard typographique.
+    //     Elle reste ACCIDENTELLE et ne dispense d'aucune garde espagnole.
+    expect(copyGuardHits("Ofrecemos una garantía de resultado.", "fr").map((h) => h.guardId))
+      .toContain("guarantee");
 
     // (c) Les deux autres overclaims passent, en français comme en anglais.
     for (const phrase of ["La mejor herramienta del mercado.", "El primero en medir la presencia."]) {
@@ -98,6 +101,33 @@ describe("gardes de copie par langue", () => {
     }
     expect(copyGuardHits("Mieux que Profound.", "fr").map((h) => h.guardId)).toContain("competitor-named");
     expect(copyGuardHits("Ranked nº 1 by users.", "en").map((h) => h.guardId)).toContain("absolute-rank");
+  });
+
+  test("LES ACCENTS NE CONTOURNENT PLUS UNE GARDE, dans les deux formes Unicode", () => {
+    // Piège 1 — l'accent coupait la correspondance. `/garanti/i` manquait « garantía ».
+    expect(copyGuardHits("Ofrecemos una garantía de resultado.", "fr").map((h) => h.guardId))
+      .toContain("guarantee");
+
+    // Piège 2, le plus grave : une lettre accentuée a DEUX formes Unicode, et une garde écrite avec
+    // un accent était contournable en silence par un texte collé depuis une source décomposée.
+    const precompose = "Résultat garanti";
+    const decompose = "Re\u0301sultat garanti";
+    expect(precompose === decompose, "les deux formes diffèrent bien en octets").toBe(false);
+    for (const form of [precompose, decompose]) {
+      expect(copyGuardHits(form, "fr").map((h) => h.guardId), JSON.stringify(form)).toContain("guarantee");
+    }
+
+    // Et le repli ne casse aucun motif à échappements ASCII : `absolute-rank` porte `\s?`.
+    expect(copyGuardHits("Classé n° 1 du marché.", "fr").map((h) => h.guardId)).toContain("absolute-rank");
+    expect(copyGuardHits("Ranked nº 1 by users.", "en").map((h) => h.guardId)).toContain("absolute-rank");
+  });
+
+  test("le faux positif est ASSUMÉ, pas corrigé — la doctrine du site le préfère au faux négatif", () => {
+    // Replier élargit les correspondances. `copy-safety-rules.spec.md` §0 tranche : « le linter
+    // préfère un faux positif (bloquer un texte sûr) à un faux négatif (laisser passer un
+    // overclaim) ». Ce test épingle ce choix pour qu'on ne le « corrige » pas par inadvertance.
+    expect(copyGuardHits("La mesure ne garantit pas une citation.", "fr").map((h) => h.guardId))
+      .toContain("guarantee");
   });
 
   test("une copie conforme ne déclenche rien, et l'absence de déclenchement ne vaut pas publiable", () => {
