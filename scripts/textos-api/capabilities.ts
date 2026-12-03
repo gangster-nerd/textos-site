@@ -39,6 +39,20 @@ export type PaginationMode =
 export interface SectionCount {
   readonly section: string;
   readonly count: number | null;
+  /**
+   * Pourquoi `count` vaut ce qu'il vaut. La distinction importe : une section NON
+   * MESURÉE n'est pas une section inconnue. « Pas mesuré : aucun panel sélectionné »
+   * se lit tout seul et dit quoi faire ; « clé non trouvée » laisse croire à un défaut
+   * du client.
+   *
+   * - `counted`            : décompte réel, zéro compris. Un zéro connu est un zéro.
+   * - `not_measured`       : le contrat détermine son absence, et la raison est connue.
+   * - `absent_unexpected`  : absente là où la surface la garantit — défaut produit à
+   *                          signaler, ou réponse ne venant pas de cette capacité.
+   */
+  readonly state: "counted" | "not_measured" | "absent_unexpected";
+  /** Raison lisible, sans recopier aucune valeur de réponse. */
+  readonly why?: string;
 }
 
 /** Issue d'une validation de forme : conforme, ou non reçue avec le motif. */
@@ -58,27 +72,74 @@ function countArray(v: unknown): number | null {
 }
 
 /**
- * Clés sous lesquelles les écarts mesurés d'un run PEUVENT se trouver.
+ * Les écarts mesurés d'un run sont sous `gaps`, et sous rien d'autre.
  *
- * Aucune réponse 200 n'a été observée : cette liste est une hypothèse, pas un contrat.
- * Si aucune ne porte de tableau, le décompte est `null` — inconnu — et c'est signalé.
- * On ne rend jamais 0 faute d'avoir trouvé la clé.
+ * `items` existe dans le produit, mais c'est le nom de la PROJECTION MCP de la même
+ * chose. Cette capacité est appelée par `/invoke`, qui rend le view-model brut, pas la
+ * projection. Accepter `items` reviendrait donc à accepter un jour, sans s'en
+ * apercevoir, une réponse qui ne vient pas de cette surface — exactement ce que la
+ * garde de forme existe pour refuser. `opportunities`, `results` et `measuredGaps`
+ * n'existent sous aucune forme comme clé de réponse.
  */
-const RUN_GAP_KEYS: readonly string[] = Object.freeze([
-  "opportunities",
-  "gaps",
-  "items",
-  "results",
-  "measuredGaps",
-]);
+const RUN_GAPS_KEY = "gaps";
 
-function countRunGaps(run: unknown): { count: number | null; key: string | null } {
-  if (!isPlainObject(run)) return { count: null, key: null };
-  for (const key of RUN_GAP_KEYS) {
-    const v = run[key];
-    if (Array.isArray(v)) return { count: v.length, key };
+/**
+ * Les CINQ états d'un run, union FERMÉE du produit.
+ *
+ * `gaps` n'existe que dans `ready`. Son absence dans les quatre autres n'est donc pas
+ * inconnue : elle est DÉTERMINÉE par le statut, et la raison est connue. Et dans
+ * `ready`, `gaps` est toujours présent — donc `gaps: []` y est un zéro CONNU.
+ *
+ * Cette liste vient du type, pas d'un relevé : aucune recherche textuelle ne l'aurait
+ * trouvée, et la liste que ce client portait avant était fausse dans les deux sens
+ * (`panel_selected`, `pending`, `running`, `failed` n'existent pas ; trois états réels
+ * manquaient). C'est le refus de recopier une étiquette inconnue qui avait protégé le
+ * reçu en attendant.
+ */
+const RUN_STATES: Readonly<Record<string, string>> = Object.freeze({
+  ready: "run restituable : les écarts sont mesurés",
+  no_panel_selected: "pas mesuré : aucun panel sélectionné",
+  no_restituable_run: "pas mesuré : aucun run restituable",
+  no_official_baseline: "pas mesuré : aucune référence officielle",
+  analysis_context_missing: "pas mesuré : contexte d'analyse manquant",
+});
+
+/**
+ * Décompte des écarts, et la RAISON de ce décompte, tirée du statut du run.
+ */
+function countRunGaps(run: unknown): SectionCount {
+  const section = "écarts mesurés du run";
+  if (!isPlainObject(run)) {
+    return {
+      section,
+      count: null,
+      state: "absent_unexpected",
+      why: "runOpportunities n'est pas un objet — forme inattendue sur cette surface",
+    };
   }
-  return { count: null, key: null };
+  const status = typeof run.status === "string" ? run.status : null;
+  if (status === null || !(status in RUN_STATES)) {
+    return {
+      section,
+      count: null,
+      state: "absent_unexpected",
+      why: "statut de run hors de l'union fermée connue — valeur NON reportée ; décompte indéterminable",
+    };
+  }
+  if (status !== "ready") {
+    return { section, count: null, state: "not_measured", why: RUN_STATES[status] };
+  }
+  const count = countArray(run[RUN_GAPS_KEY]);
+  if (count === null) {
+    return {
+      section,
+      count: null,
+      state: "absent_unexpected",
+      why: "run `ready` sans tableau `gaps`, que le contrat garantit — défaut à signaler",
+    };
+  }
+  // Dans `ready`, `gaps` est toujours présent : un zéro y est un zéro CONNU.
+  return { section, count, state: "counted", why: RUN_STATES.ready };
 }
 
 export interface CapabilityDescriptor {
@@ -111,19 +172,19 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 const HEX64 = /^[0-9a-f]{64}$/;
 
 /**
- * Vocabulaire connu de `runOpportunities.status`. Une étiquette de cette liste peut
- * être reportée dans une note ; toute autre valeur est signalée sans être recopiée.
+ * Les cinq statuts de l'union FERMÉE de `runOpportunities`. Une étiquette de cette
+ * liste peut être reportée dans une note ; toute autre valeur est signalée sans être
+ * recopiée — et signale alors une forme inattendue, pas une variante tolérable.
  *
- * La liste est forcément incomplète — nous n'avons pas observé de réponse 200. C'est
- * précisément pourquoi le défaut est de NE PAS recopier.
+ * La liste précédente était fausse dans les DEUX sens : elle portait quatre étiquettes
+ * inexistantes et il lui manquait trois états réels. Elle vient maintenant du type.
  */
 const KNOWN_RUN_STATUSES: readonly string[] = Object.freeze([
-  "no_panel_selected",
-  "panel_selected",
   "ready",
-  "pending",
-  "running",
-  "failed",
+  "no_panel_selected",
+  "no_restituable_run",
+  "no_official_baseline",
+  "analysis_context_missing",
 ]);
 
 /**
@@ -155,24 +216,37 @@ const getOpportunities: CapabilityDescriptor = {
     // métier vide » un espace portant des briefs et des écarts mesurés.
     const subjects = countArray(result.originSubjects);
     const briefs = countArray(result.persistedBriefs);
-    const gaps = countRunGaps(result.runOpportunities);
     const sections: readonly SectionCount[] = Object.freeze([
-      { section: "sujets d'origine", count: subjects },
-      { section: "briefs conservés", count: briefs },
-      { section: "écarts mesurés du run", count: gaps.count },
+      // `originSubjects` est TOUJOURS renseigné sur cette surface : l'affectation dans
+      // le lecteur est inconditionnelle, et l'optionnel du type couvre les fixtures et
+      // les sous-vues, pas `/invoke`. Son absence n'est donc pas une variante normale à
+      // tolérer — c'est un défaut à signaler, ou une réponse d'une autre surface.
+      subjects === null
+        ? {
+            section: "sujets d'origine",
+            count: null,
+            state: "absent_unexpected" as const,
+            why: "toujours renseigné sur cette surface — absence anormale : défaut à signaler, ou réponse ne venant pas de cette capacité",
+          }
+        : { section: "sujets d'origine", count: subjects, state: "counted" as const },
+      briefs === null
+        ? {
+            section: "briefs conservés",
+            count: null,
+            state: "absent_unexpected" as const,
+            why: "champ attendu non tabulaire — forme inattendue",
+          }
+        : { section: "briefs conservés", count: briefs, state: "counted" as const },
+      countRunGaps(result.runOpportunities),
     ]);
 
-    // Une section absente est INCONNUE, pas vide — et c'est dit, pas effacé.
-    for (const { section, count } of sections) {
+    // Chaque section dit son décompte OU la raison de son absence. Une section non
+    // mesurée n'est pas une section inconnue, et aucune n'est effacée.
+    for (const { section, count, state, why } of sections) {
       notes.push(
-        count === null
-          ? `${section} : section ABSENTE de la réponse — INCONNUE, ce n'est pas « aucun »`
-          : `${section} : ${count}`,
-      );
-    }
-    if (gaps.count === null && isPlainObject(result.runOpportunities)) {
-      notes.push(
-        "aucun tableau d'écarts trouvé sous runOpportunities parmi les clés supposées — décompte inconnu, pas zéro",
+        state === "counted"
+          ? `${section} : ${count}`
+          : `${section} : ${state === "not_measured" ? "NON MESURÉ" : "ABSENTE (anormal)"} — ${why ?? "sans raison connue"} ; ce n'est pas « aucun »`,
       );
     }
 
@@ -198,7 +272,7 @@ const getOpportunities: CapabilityDescriptor = {
 
     // Le total ne somme que les sections CONNUES. Les inconnues ne valent pas 0, et
     // c'est `client.ts` qui refuse d'en conclure « vide ».
-    const itemCount = (subjects ?? 0) + (briefs ?? 0) + (gaps.count ?? 0);
+    const itemCount = sections.reduce((sum, s) => sum + (s.count ?? 0), 0);
     return { ok: true, itemCount, notes, sections };
   },
 };

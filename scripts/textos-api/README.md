@@ -100,18 +100,16 @@ opérations sont `inline`.
   3 briefs, 0 écart » ne décrivent pas le même espace et ne doivent pas rendre le même
   nombre.
 
-  Et **« vide » n'est écrit que si les trois sections sont connues ET vides.** Une
-  section absente de la réponse est **inconnue**, pas vide : le total ne compte alors
-  que les sections connues, et le reçu dit en clair qu'il ne conclut pas à une absence
-  de valeur.
+  Et **« vide » n'est écrit que si les trois sections sont DÉCOMPTÉES et à zéro.**
 
   ```
-    items comptés   5  (sections connues seulement — voir ci-dessous)
-      sujets d'origine          INCONNUE (section absente)
+    items comptés   5  (sections décomptées seulement — voir ci-dessous)
+      sujets d'origine          ABSENTE, ANORMAL — toujours renseigné sur cette surface
       briefs conservés          3
       écarts mesurés du run     2
-    ⚠ ce reçu ne dit PAS que cet espace est vide : au moins une section
-      manque de la réponse, et une section absente est inconnue, pas vide.
+    ⚠ ce reçu ne dit PAS que cet espace est vide : au moins une section n'est
+      pas décomptée. Une section non mesurée n'est pas une section vide, et une
+      absence anormale est un défaut à signaler, pas un zéro.
   ```
 
   C'était un défaut mesuré : le compteur ne regardait que `originSubjects` et rendait
@@ -122,9 +120,39 @@ opérations sont `inline`.
   un espace portant des briefs et des écarts, la preuve dirait le contraire de ce
   qu'elle établit.**
 
-  Les clés sous lesquelles chercher les écarts du run sont une **hypothèse**, aucune
-  réponse 200 n'ayant été observée. Si aucune ne porte de tableau, le décompte est
-  **inconnu**, jamais zéro, et c'est signalé.
+### Trois états par section, parce que « absent » n'est pas un seul état
+
+| état | sens |
+|---|---|
+| `counted` | décompte réel, **zéro compris** — un zéro connu est un zéro |
+| `not_measured` | le contrat **détermine** son absence, et la raison est connue |
+| `absent_unexpected` | absente là où la surface la garantit — **défaut à signaler** |
+
+`runOpportunities` est une **union fermée de cinq états**, et `gaps` n'existe que dans
+`ready`. Son absence dans les quatre autres n'est donc **pas inconnue** : elle est
+déterminée, avec sa raison — « pas mesuré : aucun panel sélectionné » se lit tout seul
+et dit quoi faire, là où « clé non trouvée » laisserait croire à un défaut du client. Et
+dans `ready`, `gaps` est toujours présent, donc `gaps: []` y est un **zéro connu** et
+« vide » reste possible.
+
+C'est pourquoi le drapeau s'appelle `emptinessNotEstablished` et non « unknown » : il
+nomme ce qu'on **ne peut pas conclure**, pas une ignorance.
+
+**La clé des écarts est `gaps`, et rien d'autre.** `items` existe dans le produit, mais
+c'est le nom de la **projection MCP** de la même chose ; cette capacité est appelée par
+`/invoke`, qui rend le view-model brut. Accepter `items` reviendrait à accepter un jour,
+sans s'en apercevoir, une réponse qui ne vient pas de cette surface — exactement ce que
+la garde de forme existe pour refuser. Un contrôle le vérifie.
+
+**`originSubjects` est toujours renseigné sur cette surface** : l'affectation dans le
+lecteur est inconditionnelle, et l'optionnel du type couvre les fixtures et les
+sous-vues, pas `/invoke`. Son absence n'est donc pas une variante à tolérer — c'est un
+défaut à signaler, ou une réponse venant d'ailleurs. La garde reste, son étiquette
+change.
+
+**Et la garde de forme doit rester structurelle et bruyante** : le descripteur déclare un
+`outputContract`, mais rien ne le valide à l'exécution et la route rend le view-model
+brut. La forme attendue peut donc changer sans que le contrat soit versionné.
 
 ## Réception et diagnostics
 
@@ -491,7 +519,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-123 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+126 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,

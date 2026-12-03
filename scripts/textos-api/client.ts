@@ -190,10 +190,14 @@ export interface ReadOutcome {
    */
   readonly businessEmpty: boolean;
   /**
-   * Au moins une section est absente de la réponse : on ne peut donc PAS dire « vide ».
-   * `businessEmpty` est alors faux, et ce drapeau dit pourquoi.
+   * Au moins une section n'est pas décomptée, donc « vide » ne peut pas être ÉTABLI.
+   *
+   * Nommé d'après ce qu'on ne peut pas conclure, et non d'après une ignorance : une
+   * section `not_measured` n'est PAS inconnue — le contrat détermine son absence et la
+   * raison est connue. Appeler cela « inconnu » laisserait croire à un défaut du client
+   * là où le produit dit simplement que la mesure n'a pas eu lieu.
    */
-  readonly emptinessUnknown: boolean;
+  readonly emptinessNotEstablished: boolean;
   /** Décomptes par section, pour les capacités qui en distinguent plusieurs. */
   readonly sections: readonly SectionCount[];
   readonly traceIds: readonly string[];
@@ -657,17 +661,23 @@ export async function readCapability(
   // en conclure « réussite métier vide » ferait annoncer une absence de valeur dans un
   // espace dont on n'a simplement pas lu une section. C'est la même distinction que
   // `null` n'est pas `0`, et que `needs_representation` n'est pas une contradiction.
-  const unknownSections = sections.filter((s) => s.count === null);
-  const emptinessUnknown = verdict === "received" && unknownSections.length > 0;
-  const businessEmpty = verdict === "received" && itemCount === 0 && !emptinessUnknown;
+  const notCounted = sections.filter((s) => s.state !== "counted");
+  const emptinessNotEstablished = verdict === "received" && notCounted.length > 0;
+  const businessEmpty = verdict === "received" && itemCount === 0 && !emptinessNotEstablished;
   if (businessEmpty) {
-    notes.push("réussite métier vide (result bien formé, 0 item) — ce n'est pas une panne");
+    notes.push("réussite métier vide (toutes les sections décomptées, toutes à zéro) — ce n'est pas une panne");
   }
-  if (emptinessUnknown) {
+  if (emptinessNotEstablished) {
+    const notMeasured = notCounted.filter((s) => s.state === "not_measured");
+    const abnormal = notCounted.filter((s) => s.state === "absent_unexpected");
     notes.push(
-      `COMPLÉTUDE INCONNUE — ${unknownSections.length} section(s) absente(s) de la réponse : ` +
-        `${unknownSections.map((s) => s.section).join(", ")}. Ce reçu ne dit PAS que cet espace est vide, ` +
-        "et le total ne compte que les sections connues",
+      "« VIDE » NON ÉTABLI — le total ne compte que les sections décomptées, et ce reçu ne dit PAS que cet espace est vide" +
+        (notMeasured.length > 0
+          ? ` ; non mesuré : ${notMeasured.map((s) => s.section).join(", ")}`
+          : "") +
+        (abnormal.length > 0
+          ? ` ; ABSENCE ANORMALE à signaler : ${abnormal.map((s) => s.section).join(", ")}`
+          : ""),
     );
   }
 
@@ -685,7 +695,7 @@ export async function readCapability(
     pagesReceived,
     itemCount,
     businessEmpty,
-    emptinessUnknown,
+    emptinessNotEstablished,
     sections,
     traceIds,
     notes,

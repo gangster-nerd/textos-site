@@ -237,28 +237,118 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
           resultEnvelope("textos.get_opportunities@1", {
             scope: {},
             persistedBriefs: [{ id: "b1" }, { id: "b2" }, { id: "b3" }],
-            runOpportunities: { status: "panel_selected", opportunities: [{ id: "e1" }, { id: "e2" }] },
-            // originSubjects ABSENT
+            // `ready` est le seul état où `gaps` existe, et la clé est `gaps` — pas
+            // `items`, qui est le nom de la projection MCP d'une autre surface.
+            runOpportunities: { status: "ready", gaps: [{ id: "e1" }, { id: "e2" }] },
+            // originSubjects ABSENT — anormal sur cette surface.
           }),
         ),
     ]);
     const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
     // Le verdict de transport reste juste et ne bouge pas.
     expect(out.verdict).toBe("received");
-    // Mais « vide » est REFUSÉ : une section absente est inconnue, pas vide.
+    // « vide » est REFUSÉ, et le total compte les sections décomptées : 3 + 2.
     expect(out.businessEmpty).toBe(false);
-    expect(out.emptinessUnknown).toBe(true);
-    // Le total compte les sections CONNUES : 3 briefs + 2 écarts.
+    expect(out.emptinessNotEstablished).toBe(true);
     expect(out.itemCount).toBe(5);
-    expect(out.sections).toEqual([
-      { section: "sujets d'origine", count: null },
-      { section: "briefs conservés", count: 3 },
-      { section: "écarts mesurés du run", count: 2 },
+    expect(out.sections.map((x) => [x.section, x.count, x.state])).toEqual([
+      ["sujets d'origine", null, "absent_unexpected"],
+      ["briefs conservés", 3, "counted"],
+      ["écarts mesurés du run", 2, "counted"],
     ]);
     const notes = out.notes.join(" ");
-    expect(notes).toMatch(/COMPLÉTUDE INCONNUE/);
-    expect(notes).toMatch(/ne dit PAS que cet espace est vide/);
+    expect(notes).toMatch(/« VIDE » NON ÉTABLI/);
+    expect(notes).toMatch(/ABSENCE ANORMALE à signaler/);
     expect(notes).not.toMatch(/réussite métier vide/);
+  });
+
+  it("les quatre états non-`ready` rendent NON MESURÉ avec leur raison, pas « inconnu »", async () => {
+    const attendus: readonly [string, RegExp][] = [
+      ["no_panel_selected", /aucun panel sélectionné/],
+      ["no_restituable_run", /aucun run restituable/],
+      ["no_official_baseline", /aucune référence officielle/],
+      ["analysis_context_missing", /contexte d'analyse manquant/],
+    ];
+    for (const [status, raison] of attendus) {
+      const { fetchImpl } = stubFetch([
+        () =>
+          jsonResponse(
+            resultEnvelope("textos.get_opportunities@1", {
+              scope: {},
+              originSubjects: [{ id: "s" }],
+              persistedBriefs: [],
+              runOpportunities: { status },
+            }),
+          ),
+      ]);
+      const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+      const gaps = out.sections[2];
+      // L'absence est DÉTERMINÉE par le statut : connue, avec sa raison.
+      expect(gaps.state, status).toBe("not_measured");
+      expect(gaps.count).toBeNull();
+      expect(gaps.why ?? "", status).toMatch(raison);
+      expect(out.notes.join(" ")).toMatch(/NON MESURÉ/);
+      // Non mesuré n'est pas vide, mais ce n'est pas une anomalie non plus.
+      expect(out.emptinessNotEstablished).toBe(true);
+      expect(out.notes.join(" ")).not.toMatch(/ABSENCE ANORMALE/);
+    }
+  });
+
+  it("un run `ready` avec `gaps: []` est un ZÉRO CONNU, donc « vide » reste possible", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            originSubjects: [],
+            persistedBriefs: [],
+            runOpportunities: { status: "ready", gaps: [] },
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.sections[2]).toMatchObject({ count: 0, state: "counted" });
+    expect(out.emptinessNotEstablished).toBe(false);
+    expect(out.businessEmpty).toBe(true);
+  });
+
+  it("`items` n'est PAS accepté comme clé d'écarts : c'est la projection d'une autre surface", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            originSubjects: [],
+            persistedBriefs: [],
+            runOpportunities: { status: "ready", items: [{ id: "e1" }, { id: "e2" }] },
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    // Accepter `items` reviendrait à accepter une réponse ne venant pas de cette
+    // capacité — c'est ce que la garde de forme existe pour refuser.
+    expect(out.sections[2]).toMatchObject({ count: null, state: "absent_unexpected" });
+    expect(out.sections[2].why ?? "").toMatch(/sans tableau `gaps`, que le contrat garantit/);
+    expect(out.emptinessNotEstablished).toBe(true);
+  });
+
+  it("un statut hors de l'union fermée est signalé sans être recopié", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            originSubjects: [],
+            persistedBriefs: [],
+            runOpportunities: { status: "panel_selected" }, // n'existe PAS dans l'union
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.sections[2]).toMatchObject({ count: null, state: "absent_unexpected" });
+    const notes = out.notes.join(" ");
+    expect(notes).toMatch(/hors du vocabulaire connu/);
+    expect(notes).not.toMatch(/panel_selected/);
   });
 
   it("trois sections distinctes : « 0 sujet, 3 briefs » ne rend pas le même compte que l'inverse", async () => {
@@ -272,23 +362,24 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
       scope: {},
       originSubjects: [{ id: 1 }, { id: 2 }, { id: 3 }],
       persistedBriefs: [],
-      runOpportunities: { status: "no_panel_selected", opportunities: [{ id: "e" }, { id: "e2" }] },
+      runOpportunities: { status: "ready", gaps: [{ id: "e" }, { id: "e2" }] },
     });
     const b = await lire({
       scope: {},
       originSubjects: [],
       persistedBriefs: [{ id: 1 }, { id: 2 }, { id: 3 }],
-      runOpportunities: { status: "no_panel_selected", opportunities: [] },
+      runOpportunities: { status: "ready", gaps: [] },
     });
     // Les deux espaces ne se décrivent pas pareil, même si un total unique les confondrait.
-    expect(a.sections.map((s) => s.count)).toEqual([3, 0, 2]);
-    expect(b.sections.map((s) => s.count)).toEqual([0, 3, 0]);
+    expect(a.sections.map((x) => x.count)).toEqual([3, 0, 2]);
+    expect(b.sections.map((x) => x.count)).toEqual([0, 3, 0]);
     expect(a.businessEmpty).toBe(false);
     expect(b.businessEmpty).toBe(false);
-    expect(a.emptinessUnknown).toBe(false);
+    expect(a.emptinessNotEstablished).toBe(false);
+    expect(b.emptinessNotEstablished).toBe(false);
   });
 
-  it("« vide » n'est écrit que si les TROIS sections sont connues ET vides", async () => {
+  it("« vide » n'est écrit que si les TROIS sections sont décomptées ET vides", async () => {
     const { fetchImpl } = stubFetch([
       () =>
         jsonResponse(
@@ -296,35 +387,15 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
             scope: {},
             originSubjects: [],
             persistedBriefs: [],
-            runOpportunities: { status: "no_panel_selected", opportunities: [] },
+            runOpportunities: { status: "ready", gaps: [] },
           }),
         ),
     ]);
     const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
     expect(out.businessEmpty).toBe(true);
-    expect(out.emptinessUnknown).toBe(false);
+    expect(out.emptinessNotEstablished).toBe(false);
     expect(out.itemCount).toBe(0);
     expect(out.notes.join(" ")).toMatch(/réussite métier vide/);
-  });
-
-  it("aucun tableau d'écarts trouvé ⇒ section inconnue, jamais zéro", async () => {
-    const { fetchImpl } = stubFetch([
-      () =>
-        jsonResponse(
-          resultEnvelope("textos.get_opportunities@1", {
-            scope: {},
-            originSubjects: [],
-            persistedBriefs: [],
-            runOpportunities: { status: "no_panel_selected" }, // aucun tableau
-          }),
-        ),
-    ]);
-    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
-    expect(out.sections[2]).toEqual({ section: "écarts mesurés du run", count: null });
-    expect(out.emptinessUnknown).toBe(true);
-    expect(out.businessEmpty).toBe(false);
-    expect(out.notes.join(" ")).toMatch(/aucun tableau d'écarts trouvé/);
-    expect(out.notes.join(" ")).toMatch(/décompte inconnu, pas zéro/);
   });
 
   it("get_opportunities SIGNALE un originSubjects absent au lieu de l'effacer", async () => {
@@ -342,9 +413,10 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
     expect(out.verdict).toBe("received");
     // Le commentaire du descripteur promettait de SIGNALER sans effacer ; le compteur
     // effaçait. Les deux disent maintenant la même chose.
-    expect(out.notes.join(" ")).toMatch(/sujets d'origine : section ABSENTE/);
-    expect(out.notes.join(" ")).toMatch(/INCONNUE, ce n'est pas « aucun »/);
-    expect(out.emptinessUnknown).toBe(true);
+    expect(out.notes.join(" ")).toMatch(/sujets d'origine : ABSENTE \(anormal\)/);
+    expect(out.notes.join(" ")).toMatch(/absence anormale/i);
+    expect(out.notes.join(" ")).toMatch(/ce n'est pas « aucun »/);
+    expect(out.emptinessNotEstablished).toBe(true);
     expect(out.businessEmpty).toBe(false);
   });
 
@@ -367,7 +439,7 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
     expect(out.itemCount).toBe(2);
     expect(out.businessEmpty).toBe(false);
     // no_panel_selected n'empêche pas de compter les sujets.
-    expect(out.sections[0]).toEqual({ section: "sujets d'origine", count: 2 });
+    expect(out.sections[0]).toMatchObject({ section: "sujets d'origine", count: 2, state: "counted" });
   });
 
   it("get_opportunities non reçu si un champ structurant manque", async () => {
