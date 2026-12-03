@@ -373,6 +373,8 @@
   "noPublication": {
     "publicPublication": false,
     "merge": false,
-    "tokensHeld": "none beyond local writing inside the assigned write-set"
+    "tokensHeld": "GO COMMIT, granted by Marc on 2026-12-03, covering the local commits of this package inside the assigned write-set. No GO PUSH and no GO MERGE.",
+    "pushStatus": "not pushed. git push was refused by this session's permission classifier ('Destructive or Unwanted Actions'); it was not retried and not worked around. Two independent reasons now stand against a push from here: no GO PUSH token, and the classifier refusal.",
+    "durability": "The commits live only in this ephemeral container. The full text of both files was relayed to F1 on 2026-12-03 for preservation, with the sha256 of each so the received copy can be checked rather than assumed."
   }
 }

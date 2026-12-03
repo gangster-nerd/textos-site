@@ -10,7 +10,8 @@ Produit par CTC P06 sur mandat de F1, instruction de Marc du 2026-12-03.
 | Branche de travail | `ctc/p06-paquet-preuves-reading-cited-sources-20261203` (isolée ; la branche de la PR #25 n'est pas touchée) |
 | PR #25 | **non fusionnée** ; jeton de fusion chez F1 |
 | Write-set utilisé | `textos/runs/ctc-reading-cited-sources/` — deux fichiers **nouveaux** uniquement |
-| Publication | aucune. Pas de merge, pas de push public, pas de relance programmée |
+| Jetons | `GO COMMIT` (Marc, 2026-12-03). Pas de `GO PUSH`, pas de `GO MERGE` |
+| Publication | aucune. Pas de merge, pas de push, pas de relance programmée |
 | Pendant machine-lisible | `evidence-review-2026-12-03.json` (même dossier) |
 
 ## 1. SHA produit épinglé, et pourquoi
@@ -56,7 +57,7 @@ Aucun n'est sélectionné, aucun n'est requalifié.
   `originality`, `source_authority`, `geo_seo_performance`.
 - **`editorial-quality.json`** — `verdict: fail`, sept constats bloquants. **Portée** : une **autre
   grille** que celle du reçu — `editorial-quality@0.3`, `roleBasis: default_decision_guide`, profil
-  génerique de guide de décision ; `substantiveQuality: not_demonstrated` également.
+  générique de guide de décision ; `substantiveQuality: not_demonstrated` également.
   **Cet échec reste expliqué par son périmètre et son entrée (F6 et F7), ni effacé ni requalifié.**
 - **`briefs/ctc-reading-cited-sources.json`** — `publication.humanReview.status: pending`,
   `reviewer: null`. **Aucune relecture humaine finalisée.** Cette session n'y a pas touché.
