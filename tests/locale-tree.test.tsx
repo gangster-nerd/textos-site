@@ -62,6 +62,29 @@ const declared = LOCALISED_DOCUMENTS.flatMap((doc) =>
 
 // ── A. La table ─────────────────────────────────────────────────────────────────────────────────
 
+// UNE GARANTIE QUI NE PEUT PAS ÊTRE MESURÉE ÉCHOUE — elle ne s'ignore pas.
+//
+// Ces tests portaient `test.skipIf(!built)`, au motif écrit que « la séquence de vérification lance
+// vitest AVANT le build ». MESURÉ le 03/12/2026 : c'est faux de TOUTES les séquences du dépôt.
+// `verify-a3r.ts` construit ligne 78 et lance vitest ligne 83 ; `verify-a2r.ts` construit ligne 23
+// et lance vitest ligne 37 ; `verify-production.ts` ne lance pas vitest du tout. La raison invoquée
+// n'existait pas. Elle est pré-existante dans tests/exported-html.test.ts:6, d'où je l'avais reprise
+// en la citant — ce fichier-là porte le même énoncé et n'est pas de ce lot.
+//
+// L'autre raison possible — « un dépôt fraîchement cloné doit pouvoir lancer `pnpm test` » — ne
+// tient pas ici : SIX fichiers `a2r-*` le font déjà échouer, par choix déclaré
+// (tests/a2r-exact-render-parity.test.ts:7 : « If `out/` is missing, the test FAILS explicitly —
+// never `describe.skipIf` »). S'ignorer ne gagnait donc rien, et coûtait la visibilité de dix-neuf
+// garanties non mesurées : un résumé « 4 passed » se lit comme « les locales tiennent ».
+function exigeExport(): void {
+  if (!built) {
+    throw new Error(
+      "Cette garantie porte sur l'EXPORT STATIQUE et out/ est absent : elle n'a RIEN mesuré. " +
+        "Lancez `pnpm verify:a3r`, qui construit avant de mesurer. Un test ignoré n'est pas une preuve.",
+    );
+  }
+}
+
 describe("A. la table des locales ne se contredit pas", () => {
   test("aucun défaut structurel", () => {
     expect(localeTreeViolations()).toEqual([]);
@@ -87,14 +110,16 @@ describe("A. la table des locales ne se contredit pas", () => {
     }
   });
 
-  test.skipIf(!built)("chaque URL déclarée EXISTE dans l'export", () => {
+  test("chaque URL déclarée EXISTE dans l'export", () => {
+    exigeExport();
     for (const { id, locale, url } of declared) {
       const file = exportedFile(url);
       expect(existsSync(file), `${id}/${locale} → ${url} : ${file} absent`).toBe(true);
     }
   });
 
-  test.skipIf(!built)("la locale déclarée vaut le <html lang> de la page exportée", () => {
+  test("la locale déclarée vaut le <html lang> de la page exportée", () => {
+    exigeExport();
     for (const { locale, url } of declared) {
       expect(load(exportedFile(url))("html").attr("lang"), url).toBe(locale);
     }
@@ -138,7 +163,8 @@ describe("B. le sélecteur de langue", () => {
     });
   }
 
-  test.skipIf(!built)("il est présent dans l'export de CHAQUE page déclarée", () => {
+  test("il est présent dans l'export de CHAQUE page déclarée", () => {
+    exigeExport();
     // Le sélecteur est monté par la page, pas par le layout : sous `output: "export"` un layout ne
     // connaît pas son URL sans JavaScript client, et le sélecteur doit exister dans le HTML
     // statique. Ce test rend ce câblage impossible à oublier.
@@ -152,7 +178,8 @@ describe("B. le sélecteur de langue", () => {
     }
   });
 
-  test.skipIf(!built)("absent des pages hors table, et aucun lien mort", () => {
+  test("absent des pages hors table, et aucun lien mort", () => {
+    exigeExport();
     const declaredUrls = new Set(declared.map((d) => d.url));
     for (const file of ["out/faq.html", "out/privacy.html", "out/legal.html"]) {
       const $ = load(path.join(ROOT, file));
@@ -180,7 +207,8 @@ describe("C. la langue déclarée est celle du texte rendu", () => {
     return $("main").text().replace(/\s+/g, " ").trim();
   }
 
-  test.skipIf(!built)("le détecteur tranche sur du texte réellement exporté", () => {
+  test("le détecteur tranche sur du texte réellement exporté", () => {
+    exigeExport();
     // Fixtures = l'export. Jamais une phrase écrite depuis les listes de mots testées : un banc
     // dont les fixtures viennent de l'objet testé ne prouve que sa cohérence avec lui-même.
     const francais = mainText(path.join(OUT, "legal", "cgv.html"));
@@ -196,9 +224,10 @@ describe("C. la langue déclarée est celle du texte rendu", () => {
     expect(va.locale).toBe("en");
   });
 
-  test.skipIf(!built)(
+  test(
     "chaque page déclarée dans la table est RÉELLEMENT dans la langue qu'elle déclare",
     () => {
+    exigeExport();
       for (const { locale, url } of declared) {
         const text = mainText(exportedFile(url));
         const verdict = detectContentLanguage(text);
@@ -211,9 +240,10 @@ describe("C. la langue déclarée est celle du texte rendu", () => {
     },
   );
 
-  test.skipIf(!built)(
+  test(
     "les trois pages françaises du site sortent fr, les pages anglaises sortent en",
     () => {
+    exigeExport();
       const attendu: ReadonlyArray<[string, ContentLocale]> = [
         ["index.html", "fr"],
         ["legal.html", "fr"],
@@ -265,7 +295,8 @@ describe("D. hreflang dérivé de la table", () => {
   // `siteConfig.allowIndexing` est LU, pas supposé. L'ancienne version expliquait l'absence par le
   // verrou sans jamais l'éprouver : conclure la cause de son propre silence est la même faute que
   // conclure sans ouvrir.
-  test.skipIf(!built)("l'émission des hreflang correspond au MODE de l'export", () => {
+  test("l'émission des hreflang correspond au MODE de l'export", () => {
+    exigeExport();
     const attendu = Object.keys(alternateLanguagesFor("/") ?? {}).length;
     const emisSur = (url: string) => load(exportedFile(url))('link[rel="alternate"][hreflang]').length;
     console.log(
@@ -297,16 +328,18 @@ describe("E. og:locale et og:title suivent la langue de la page", () => {
     return load(file)(`meta[property="${property}"]`).attr("content");
   }
 
-  test.skipIf(!built)("chaque page déclarée porte l'og:locale de sa langue", () => {
+  test("chaque page déclarée porte l'og:locale de sa langue", () => {
+    exigeExport();
     const attendu: Readonly<Record<ContentLocale, string>> = { fr: "fr_FR", en: "en_US" };
     for (const { locale, url } of declared) {
       expect(meta(exportedFile(url), "og:locale"), url).toBe(attendu[locale]);
     }
   });
 
-  test.skipIf(!built)(
+  test(
     "les pages FRANÇAISES n'héritent plus d'un og:title anglais",
     () => {
+    exigeExport();
       // Défaut mesuré : `rootMetadata` posait `og:title` et `og:description` EN DUR, en anglais,
       // pour toutes les locales, et ils écrasaient ceux des pages. `/legal` et `/legal/cgv` —
       // deux pages françaises — émettaient « TextOS — Authority Intelligence System ».
@@ -323,9 +356,10 @@ describe("E. og:locale et og:title suivent la langue de la page", () => {
     },
   );
 
-  test.skipIf(!built)(
+  test(
     "la copie publique ANGLAISE est inchangée — aucune accroche n'a été réécrite",
     () => {
+    exigeExport();
       // Le remède au défaut ci-dessus n'était pas de traduire l'accroche (décision éditoriale)
       // mais de ne pas en imposer une aux pages françaises. Côté anglais, les deux chaînes du
       // SHA 6c3add64 sont conservées au caractère près — ce test les épingle.
@@ -346,9 +380,10 @@ describe("E. og:locale et og:title suivent la langue de la page", () => {
 describe("F. og:locale sur CHAQUE page exportée", () => {
   const OG_DE: Readonly<Record<ContentLocale, string>> = { fr: "fr_FR", en: "en_US" };
 
-  test.skipIf(!built)(
+  test(
     "aucune page exportée ne perd son og:locale, et il s'accorde à <html lang>",
     () => {
+    exigeExport();
       // POURQUOI SUR TOUTES, et pas sur les deux pages de la table : **Next.js ne fusionne pas
       // `openGraph` en profondeur.** Une page qui compose le sien REMPLACE entièrement celui de
       // son layout racine, et perd `locale` sans que rien ne le signale. Mesuré : quatre pages
@@ -428,7 +463,8 @@ describe("G. hreflang — les deux exigences qui font IGNORER les annotations", 
   // Mesuré à la main sur un export construit avec l'indexation activée :
   //   /    hreflang=fr https://…/     hreflang=en https://…/en    absolues, réciproques
   //   /en  hreflang=fr https://…/     hreflang=en https://…/en    absolues, réciproques
-  test.skipIf(!built)("tout hreflang ÉMIS est absolu, réciproque, et se liste lui-même", () => {
+  test("tout hreflang ÉMIS est absolu, réciproque, et se liste lui-même", () => {
+    exigeExport();
     const parPage = new Map<string, Array<{ hl: string; href: string }>>();
     for (const relative of globSync("**/*.html", { cwd: OUT }).sort()) {
       const $ = load(path.join(OUT, relative));

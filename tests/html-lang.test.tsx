@@ -40,6 +40,7 @@ import NotFound from "@/app/not-found";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "out");
+const built = existsSync(OUT);
 
 /** Rend un arbre React en document et renvoie le parseur sur le résultat. */
 function renderDocument(element: React.ReactElement) {
@@ -47,6 +48,29 @@ function renderDocument(element: React.ReactElement) {
 }
 
 // ── A. Le document rendu ────────────────────────────────────────────────────────────────────────
+
+// UNE GARANTIE QUI NE PEUT PAS ÊTRE MESURÉE ÉCHOUE — elle ne s'ignore pas.
+//
+// Ces tests portaient `test.skipIf(!built)`, au motif écrit que « la séquence de vérification lance
+// vitest AVANT le build ». MESURÉ le 03/12/2026 : c'est faux de TOUTES les séquences du dépôt.
+// `verify-a3r.ts` construit ligne 78 et lance vitest ligne 83 ; `verify-a2r.ts` construit ligne 23
+// et lance vitest ligne 37 ; `verify-production.ts` ne lance pas vitest du tout. La raison invoquée
+// n'existait pas. Elle est pré-existante dans tests/exported-html.test.ts:6, d'où je l'avais reprise
+// en la citant — ce fichier-là porte le même énoncé et n'est pas de ce lot.
+//
+// L'autre raison possible — « un dépôt fraîchement cloné doit pouvoir lancer `pnpm test` » — ne
+// tient pas ici : SIX fichiers `a2r-*` le font déjà échouer, par choix déclaré
+// (tests/a2r-exact-render-parity.test.ts:7 : « If `out/` is missing, the test FAILS explicitly —
+// never `describe.skipIf` »). S'ignorer ne gagnait donc rien, et coûtait la visibilité de dix-neuf
+// garanties non mesurées : un résumé « 4 passed » se lit comme « les locales tiennent ».
+function exigeExport(): void {
+  if (!built) {
+    throw new Error(
+      "Cette garantie porte sur l'EXPORT STATIQUE et out/ est absent : elle n'a RIEN mesuré. " +
+        "Lancez `pnpm verify:a3r`, qui construit avant de mesurer. Un test ignoré n'est pas une preuve.",
+    );
+  }
+}
 
 describe("A. <html lang> sur le document RENDU", () => {
   const roots: ReadonlyArray<{ name: string; locale: ContentLocale; element: React.ReactElement }> = [
@@ -124,19 +148,20 @@ function segmentsOf(relative: string): string[] {
 }
 
 describe("B. <html lang> dans l'EXPORT STATIQUE (out/)", () => {
-  const built = existsSync(OUT);
   const pages = built ? globSync("**/*.html", { cwd: OUT }).sort() : [];
 
   // `skipIf` parce que la séquence de vérification lance vitest AVANT le build. Un `skipped`
   // n'est pas une preuve : le reçu du lot doit montrer la passe POST-BUILD, où ces tests
   // s'exécutent réellement. (Même convention que `tests/exported-html.test.ts`.)
-  test.skipIf(!built)("l'export contient des pages", () => {
+  test("l'export contient des pages", () => {
+    exigeExport();
     expect(pages.length).toBeGreaterThan(0);
   });
 
-  test.skipIf(!built)(
+  test(
     "chaque page exportée déclare la locale du groupe qui la porte",
     () => {
+    exigeExport();
       const verdicts: string[] = [];
       for (const relative of pages) {
         const $ = cheerio.load(readFileSync(path.join(OUT, relative), "utf8"));
@@ -175,7 +200,8 @@ describe("B. <html lang> dans l'EXPORT STATIQUE (out/)", () => {
   // Non-régression ciblée. Déplacer `not-found.tsx` dans un groupe de locale lui fait perdre son
   // statut de 404 GLOBAL : `out/404.html` retombe alors sur le 404 interne de Next, sans `lang`.
   // Mesuré, pas supposé.
-  test.skipIf(!built)("out/404.html porte le cadre du site et une locale", () => {
+  test("out/404.html porte le cadre du site et une locale", () => {
+    exigeExport();
     const $ = cheerio.load(readFileSync(path.join(OUT, "404.html"), "utf8"));
     expect($("html").attr("lang")).toBe("en");
     expect($('a[href="#content"]')).toHaveLength(1);
@@ -197,7 +223,8 @@ describe("B. <html lang> dans l'EXPORT STATIQUE (out/)", () => {
   // Vérifier les trois valeurs connues n'attraperait pas la quatrième. On compare donc la SURFACE :
   // le 404 ne doit manquer aucune clé de métadonnée présente sur une page servie par un layout
   // racine. La prochaine propriété qu'un layout fournira sera signalée sans que personne y pense.
-  test.skipIf(!built)("out/404.html ne manque aucune métadonnée d'une page à layout racine", () => {
+  test("out/404.html ne manque aucune métadonnée d'une page à layout racine", () => {
+    exigeExport();
     const clesDe = (file: string) => {
       const $ = cheerio.load(readFileSync(file, "utf8"));
       return new Set(
@@ -217,7 +244,8 @@ describe("B. <html lang> dans l'EXPORT STATIQUE (out/)", () => {
     expect(manquantes, "clés présentes sur une page à layout racine et absentes du 404").toEqual([]);
   });
 
-  test.skipIf(!built)("out/404.html garde les métadonnées que la racine lui donnait", () => {
+  test("out/404.html garde les métadonnées que la racine lui donnait", () => {
+    exigeExport();
     const $ = cheerio.load(readFileSync(path.join(OUT, "404.html"), "utf8"));
     expect($("title").text()).toBe("Page not found | TextOS");
     expect($('meta[property="og:description"]').attr("content")).toBe(
@@ -228,7 +256,8 @@ describe("B. <html lang> dans l'EXPORT STATIQUE (out/)", () => {
 
   // Les trois pages françaises mesurées sur l'export au SHA 6c3add64, où elles déclaraient toutes
   // `lang="en"`. Nommées une à une : c'est le défaut en vigueur sur la surface publique.
-  test.skipIf(!built)("les pages françaises déclarent fr (défaut d'origine)", () => {
+  test("les pages françaises déclarent fr (défaut d'origine)", () => {
+    exigeExport();
     for (const file of ["index.html", "legal.html", path.join("legal", "cgv.html")]) {
       const $ = cheerio.load(readFileSync(path.join(OUT, file), "utf8"));
       expect($("html").attr("lang"), file).toBe("fr");
