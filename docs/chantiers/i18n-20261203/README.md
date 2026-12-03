@@ -19,6 +19,12 @@ est un autre dépôt et un autre chantier ».
 | **L5** — négociation `Accept-Language` : **mesure d'abord** | non commencé | — |
 | **L6** — axe PAYS, distinct de la langue (GO de Marc) | non commencé | — |
 
+## Réconciliation
+
+Une autre branche du dépôt, `site/langue-racine-et-registre-20261201` @ `cf0618da`, a fait une
+partie du même travail deux jours avant ce chantier. Ce qui en a été repris, ce qui a été écarté et
+pourquoi : [`RECONCILIATION-branche-langue-racine.md`](RECONCILIATION-branche-langue-racine.md).
+
 ## Les deux faits qui commandent l'ordre des lots
 
 **1. `next.config.mjs` porte `output: "export"`.** Un export statique n'a aucun runtime serveur,
