@@ -80,6 +80,59 @@ const CAS: readonly Cas[] = [
   { nom: "navigateur ANGLAIS sur /legal (AUCUNE contrepartie)", locale: "en-GB", chemin: "/legal", attendu: false },
 ];
 
+/**
+ * Pages dont la locale est PORTÉE PAR UN GROUPE DE ROUTES, à regarder dans un navigateur.
+ *
+ * La suite de tests lit `out/*.html` sur disque. Elle ne dit pas si la page RÉPOND, ni si elle
+ * jette en console, ni si son contenu est là. Une page légale cassée par un changement de routage
+ * passerait une assertion de `lang` et serait pourtant inutilisable.
+ *
+ * `attendu` est la locale que le groupe doit imposer ; `contient` est un fragment du contenu réel
+ * de la page, pour que « elle répond » ne se confonde pas avec « elle a servi un squelette vide ».
+ */
+const PAGES: ReadonlyArray<{ chemin: string; attendu: string; contient: string }> = [
+  { chemin: "/", attendu: "fr", contient: "Soyez cité par" },
+  { chemin: "/legal", attendu: "fr", contient: "Documents légaux" },
+  { chemin: "/legal/cgv", attendu: "fr", contient: "Conditions générales" },
+  { chemin: "/en", attendu: "en", contient: "Measure how AI answer engines" },
+  { chemin: "/privacy", attendu: "en", contient: "no data is collected" },
+];
+
+async function regardeLesPages(browser: import("playwright").Browser, base: string): Promise<number> {
+  let echecs = 0;
+  console.log("\n── Le rendu des pages porteuses de locale ──────────────────────────────────────");
+  for (const page of PAGES) {
+    const context = await browser.newContext();
+    const onglet = await context.newPage();
+    const erreurs: string[] = [];
+    onglet.on("console", (m) => { if (m.type() === "error") erreurs.push(m.text()); });
+    onglet.on("pageerror", (e) => erreurs.push(String(e)));
+    const reponse = await onglet.goto(base + page.chemin, { waitUntil: "networkidle" });
+    const vu = await onglet.evaluate(() => ({
+      lang: document.documentElement.lang,
+      texte: (document.body.innerText || "").trim(),
+      titre: document.title,
+      url: location.pathname,
+    }));
+
+    const problemes: string[] = [];
+    if (reponse === null || reponse.status() !== 200) problemes.push(`statut ${reponse?.status() ?? "aucun"}`);
+    if (vu.lang !== page.attendu) problemes.push(`<html lang>=${JSON.stringify(vu.lang)} au lieu de ${page.attendu}`);
+    if (!vu.texte.includes(page.contient)) problemes.push(`contenu absent : ${JSON.stringify(page.contient)}`);
+    if (vu.texte.length < 200) problemes.push(`page quasi vide (${vu.texte.length} caractères de texte)`);
+    if (erreurs.length > 0) problemes.push(`${erreurs.length} erreur(s) console : ${erreurs[0]}`);
+    if (vu.url !== page.chemin) problemes.push(`REDIRIGÉ : ${page.chemin} → ${vu.url}`);
+
+    if (problemes.length > 0) echecs += 1;
+    console.log(`${problemes.length > 0 ? "✗" : "✓"} ${page.chemin}`);
+    console.log(`    <html lang>=${vu.lang} · ${vu.texte.length} car. de texte · ${erreurs.length} erreur(s) console`);
+    console.log(`    titre=${JSON.stringify(vu.titre.slice(0, 70))}`);
+    for (const probleme of problemes) console.log(`    ⚠ ${probleme}`);
+    await context.close();
+  }
+  return echecs;
+}
+
 async function main(): Promise<void> {
   const port = await new Promise<number>((resolve) => {
     server.listen(0, () => resolve((server.address() as { port: number }).port));
@@ -120,10 +173,13 @@ async function main(): Promise<void> {
     await context.close();
   }
 
+  const echecsPages = await regardeLesPages(browser, base);
+
   await browser.close();
   server.close();
-  console.log(`\n${CAS.length - echecs}/${CAS.length} cas conformes`);
-  process.exit(echecs === 0 ? 0 : 1);
+  console.log(`\n${CAS.length - echecs}/${CAS.length} cas de suggestion conformes`);
+  console.log(`${PAGES.length - echecsPages}/${PAGES.length} pages porteuses de locale conformes`);
+  process.exit(echecs === 0 && echecsPages === 0 ? 0 : 1);
 }
 
 void main();

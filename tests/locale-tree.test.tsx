@@ -130,7 +130,7 @@ describe("A. la table des locales ne se contredit pas", () => {
 
 describe("B. le sélecteur de langue", () => {
   test("rend null quand la page n'a aucune contrepartie", () => {
-    // `/faq` n'est pas dans la table : 25 des 28 pages exportées sont dans ce cas.
+    // `/faq` n'est pas dans la table : 26 des 28 pages exportées sont dans ce cas.
     expect(alternatesFor("/faq")).toEqual([]);
     expect(renderToStaticMarkup(<LocaleSwitcher locale="en" currentUrl="/faq" />)).toBe("");
   });

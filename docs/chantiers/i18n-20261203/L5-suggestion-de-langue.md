@@ -158,7 +158,7 @@ suppose qu'on pense à recommiter après chaque ajout. **La bonne parade est plu
 existe, sans être déplacé, sans être mémorisé, et sans qu'un moteur perde une version.
 
 **Pas livré, et c'est la limite honnête** : `LOCALISED_DOCUMENTS` ne contient **qu'un** document,
-l'accueil (`/` ↔ `/en`). 25 des 28 pages exportées n'ont aucune contrepartie — mesuré. Pour
+l'accueil (`/` ↔ `/en`). 26 des 28 pages exportées n'ont aucune contrepartie — mesuré. Pour
 celles-là il n'y a rien à suggérer, parce qu'il n'y a rien à offrir : **le site n'est pas bilingue
 en contenu, il est bilingue sur sa page d'accueil.** Les familles de traduction du corpus existent
 (`translationFamilyId`, `lib/i18n/content-families.ts`) et n'ont toujours pas de consommateur.

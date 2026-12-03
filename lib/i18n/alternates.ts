@@ -27,7 +27,7 @@ import { CONTENT_LOCALES, type ContentLocale } from "./locales";
  * l'export réel.
  *
  * Elle ne décrit pas non plus les pages à une seule langue — elles sont la majorité du site
- * (mesuré : 25 des 28 pages exportées n'ont aucune contrepartie). Pour elles, le sélecteur ne rend
+ * (mesuré : 26 des 28 pages exportées n'ont aucune contrepartie). Pour elles, le sélecteur ne rend
  * RIEN : offrir un choix qui n'existe pas est un mensonge d'interface.
  */
 

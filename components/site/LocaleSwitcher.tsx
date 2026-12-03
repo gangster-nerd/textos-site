@@ -16,7 +16,8 @@ import type { ContentLocale } from "@/lib/i18n/locales";
  *
  * ## Il ne rend RIEN quand il n'y a rien à offrir
  *
- * 25 des 28 pages exportées n'ont aucune contrepartie linguistique (mesuré). Sur celles-là ce
+ * 26 des 28 pages exportées n'ont aucune contrepartie linguistique (mesuré : 2 URL dans la table,
+ * `/` et `/en`). Sur celles-là ce
  * composant rend `null` : un sélecteur affichant une seule langue, ou pointant vers une page
  * inexistante, proposerait un choix qui n'existe pas. L'absence de choix est une information
  * juste ; un faux choix n'en est pas une.

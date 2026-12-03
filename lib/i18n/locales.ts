@@ -80,9 +80,20 @@ export type ContentLocale = (typeof CONTENT_LOCALES)[number];
  * La langue servie quand aucune autre source ne répond.
  *
  * `en` — et c'est une DIVERGENCE ASSUMÉE avec le produit, dont
- * `DEFAULT_INTERFACE_LOCALE` vaut `fr`. Elle n'est pas une préférence : au SHA `6c3add64`, mesuré
- * sur l'export statique, **25 des 28 pages exportées sont anglaises** ; seules `/`, `/legal` et
- * `/legal/cgv` sont françaises. Le repli décrit l'état réel du corpus publié. Le produit, lui,
+ * `DEFAULT_INTERFACE_LOCALE` vaut `fr`. Elle n'est pas une préférence, elle décrit l'état réel du
+ * corpus publié. Mesuré sur l'export statique :
+ *
+ *     16 pages déclarent `en` · 3 déclarent `fr` (`/`, `/legal`, `/legal/cgv`) · 28 au total
+ *
+ * **CORRECTION.** Cette ligne a d'abord annoncé « 25 des 28 pages sont anglaises ». C'était faux, et
+ * la faute est instructive : les 28 fichiers exportés ne déclarent pas tous une langue. NEUF sont
+ * des documents d'erreur de Next — les routes qui appellent `notFound()` à l'export, p. ex. les
+ * hubs de sujet vides — identifiables par `id="__next_error__"`, `noindex`, et SANS attribut `lang`.
+ * Je les avais comptés comme anglais. Vérifié sur une construction de `main` : ils y sont déjà sans
+ * `lang`, à l'identique, donc ce chantier n'a rien régressé — mais le compte, lui, était inventé par
+ * soustraction au lieu d'être lu. 16 + 3 + 9 = 28, et c'est la seule addition qui ferme.
+ *
+ * Le sens de la décision ne bouge pas : l'anglais domine le corpus publié de 16 à 3. Le produit, lui,
  * replie en français parce que son interface est française. Les deux valeurs sont justes sur leur
  * propre axe, et c'est précisément pourquoi les tables ne se dérivent pas.
  *
