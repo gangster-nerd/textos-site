@@ -159,9 +159,22 @@ Nommé, pas omis.
    Next, produit parce que ces hubs n'ont aucun contenu publié à montrer. Elles portent `noindex` et
    sont absentes du plan du site. **Inchangé par ce lot**, dans les deux sens.
 
-3. **Aucun `hreflang` n'est émis.** Les deux accueils savent qu'ils sont traductions l'un de
-   l'autre, mais la déclaration destinée aux moteurs reste conditionnée au verrou d'indexation,
-   donc absente. Elle s'activera avec la publication.
+3. **Aucun `hreflang` n'est émis aujourd'hui — et ce qui sera émis à la publication est
+   désormais MESURÉ, plus supposé.** La déclaration destinée aux moteurs est conditionnée au
+   verrou d'indexation, donc absente de l'export courant. J'avais écrit « elle s'activera avec la
+   publication » sans l'avoir vérifié. Construit avec l'indexation activée, voici ce qui sort :
+
+   ```
+   /     hreflang=fr  https://<origine>/      hreflang=en  https://<origine>/en
+   /en   hreflang=fr  https://<origine>/      hreflang=en  https://<origine>/en
+   ```
+
+   URL absolues, réciproques, chaque version se listant elle-même. Ce sont les **deux exigences
+   qui, non tenues, font IGNORER les annotations** plutôt que les dégrader (documentation Google,
+   lue à la source : « *Each language version must list itself as well as all other language
+   versions* », « *If two pages don't both point to each other, the tags will be ignored* »,
+   « *Alternate URLs must be fully-qualified* »). Elles sont tenues parce que les deux pages
+   dérivent d'une seule table.
 
 4. **`/authors/marc-prempain` est trop courte pour être mesurée** : 51 caractères de texte. Elle
    est déclarée anglaise parce qu'elle est servie avec les pages anglaises ; la mesure automatique
@@ -169,6 +182,13 @@ Nommé, pas omis.
 
 5. **Une seule paire de traductions existe** (`/` ↔ `/en`). Les 26 autres pages n'ont pas de
    version dans une autre langue, et ce lot n'en crée aucune.
+
+6. **Aucun `x-default`, et c'est conforme.** La documentation de Google le présente comme
+   facultatif (« *Consider adding* », « *recommended* » — jamais « must »), précise que
+   « *the language of the page is irrelevant* » et qu'il « *was designed for language selector
+   pages* ». Le site n'a pas de page de sélection de langue : poser un `x-default` reviendrait à
+   désigner arbitrairement une page de repli pour les visiteurs dont la langue n'est couverte par
+   aucune version. L'omettre est le comportement conforme, et c'est une décision, pas un oubli.
 
 ---
 

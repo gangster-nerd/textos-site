@@ -35,6 +35,7 @@ import {
 import { detectContentLanguage } from "@/lib/i18n/detect-content-language";
 import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
 import { CONTENT_LOCALES, type ContentLocale } from "@/lib/i18n/locales";
+import { rootMetadata } from "@/lib/config/root-metadata";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "out");
@@ -353,4 +354,93 @@ describe("F. og:locale sur CHAQUE page exportée", () => {
       expect(incoherentes, "og:locale en désaccord avec <html lang>").toEqual([]);
     },
   );
+});
+
+// ── G. hreflang : ce qui sera émis le jour de la publication ───────────────────────────────────
+
+describe("G. hreflang — les deux exigences qui font IGNORER les annotations", () => {
+  // Source lue, pas citée de mémoire : documentation Google « Localized versions of your page ».
+  //   réciprocité  « Each language version must list itself as well as all other language
+  //                  versions », et « If two pages don't both point to each other, the tags
+  //                  will be ignored. »
+  //   URL absolues « Alternate URLs must be fully-qualified, including the transport method »
+  //
+  // Ces deux-là ne dégradent pas : elles ANNULENT. Une annotation non réciproque, ou relative,
+  // ne vaut pas moins qu'une bonne — elle ne vaut rien, en silence.
+
+  test("metadataBase est posée et absolue : c'est ELLE qui rend les hreflang qualifiés", () => {
+    // Next.js résout `alternates.languages` contre `metadataBase`. Sans elle, les href sortiraient
+    // relatifs et Google ignorerait les annotations. Mesuré sur un export construit avec
+    // l'indexation activée : href=https://…/ et https://…/en, absolues.
+    for (const locale of CONTENT_LOCALES) {
+      const base = rootMetadata(locale).metadataBase;
+      expect(base, `metadataBase absente pour ${locale}`).toBeInstanceOf(URL);
+      expect((base as URL).protocol, locale).toMatch(/^https?:$/);
+    }
+  });
+
+  test("la table est réciproque et chaque version se liste elle-même", () => {
+    // L'exigence de Google porte sur ce qui est ÉMIS ; la table en est la source unique, donc
+    // c'est ici que l'invariant se tient. L'émission elle-même est vérifiée ci-dessous dès
+    // qu'elle a lieu.
+    for (const { locale, url } of declared) {
+      const langues = alternateLanguagesFor(url);
+      expect(langues, url).toBeDefined();
+      const table = langues as Record<string, string>;
+      expect(table[locale], `${url} ne se liste pas elle-même`).toBe(url);
+      for (const alternate of alternatesFor(url)) {
+        expect(table[alternate.locale], `${url} n'annonce pas ${alternate.locale}`).toBe(alternate.url);
+        const retour = alternateLanguagesFor(alternate.url) as Record<string, string>;
+        expect(retour?.[locale], `${alternate.url} ne renvoie pas vers ${url}`).toBe(url);
+      }
+    }
+  });
+
+  // CONDITION REPORTÉE, et c'est un SKIP déclaré, pas une preuve : `siteConfig.allowIndexing` est
+  // faux hors build approuvé, donc l'export courant n'émet AUCUN `<link rel="alternate">`.
+  // Ce test dort aujourd'hui et se réveille le jour de la publication — c'est précisément le jour
+  // où il faut qu'il soit déjà écrit.
+  //
+  // Mesuré à la main sur un export construit avec l'indexation activée :
+  //   /    hreflang=fr https://…/     hreflang=en https://…/en    absolues, réciproques
+  //   /en  hreflang=fr https://…/     hreflang=en https://…/en    absolues, réciproques
+  test.skipIf(!built)("tout hreflang ÉMIS est absolu, réciproque, et se liste lui-même", () => {
+    const parPage = new Map<string, Array<{ hl: string; href: string }>>();
+    for (const relative of globSync("**/*.html", { cwd: OUT }).sort()) {
+      const $ = load(path.join(OUT, relative));
+      if ($("html").attr("id") === "__next_error__") continue;
+      // `.map().get()` APLATIT en cheerio — `toArray()` garde les paires. Mon premier relevé
+      // destructurait des CARACTÈRES et annonçait une rupture totale qui n'existait pas.
+      const liens = $('link[rel="alternate"][hreflang]')
+        .toArray()
+        .map((el) => ({ hl: $(el).attr("hreflang") ?? "", href: $(el).attr("href") ?? "" }));
+      if (liens.length > 0) {
+        parPage.set("/" + relative.replace(/\.html$/, "").replace(/^index$/, ""), liens);
+      }
+    }
+    if (parPage.size === 0) {
+      console.log("aucun hreflang émis : verrou d'indexation actif (siteConfig.allowIndexing=false)");
+      return;
+    }
+    const chemin = (href: string) => {
+      const p = href.replace(/^https?:\/\/[^/]+/, "");
+      return p === "" || p === "/" ? "/" : p.replace(/\/$/, "");
+    };
+    for (const [page, liens] of parPage) {
+      for (const { href } of liens) {
+        expect(href.startsWith("http"), `${page} : href relatif « ${href} » — Google l'ignorerait`).toBe(true);
+      }
+      const cibles = liens.map((l) => chemin(l.href));
+      expect(cibles, `${page} ne se liste pas elle-même`).toContain(page);
+      for (const cible of cibles) {
+        if (cible === page) continue;
+        const retour = parPage.get(cible);
+        expect(retour, `${cible} n'émet aucun hreflang alors que ${page} le cite`).toBeDefined();
+        expect(
+          (retour ?? []).map((l) => chemin(l.href)),
+          `${cible} ne renvoie pas vers ${page} — les annotations des DEUX pages sont ignorées`,
+        ).toContain(page);
+      }
+    }
+  });
 });
