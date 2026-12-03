@@ -17,15 +17,30 @@ const NOT_FOUND_LOCALE = DEFAULT_CONTENT_LOCALE;
 // Page d'erreur statique — `output: "export"` (INV-1) exige que même l'état d'erreur se rende
 // sans appel runtime. Pas de message inventé, une seule destination : revenir au contenu réel.
 //
-// POURQUOI ELLE REND SON PROPRE DOCUMENT : depuis que chaque locale a sa racine documentaire
-// (`app/(fr)/layout.tsx`, `app/(en)/layout.tsx`), il n'y a plus de `app/layout.tsx` au-dessus
-// d'elle — Next.js l'interdit quand il existe plusieurs racines. Le 404 global n'est donc enveloppé
-// par AUCUN layout : il doit émettre `<html>` lui-même.
+// ─── LA PROPRIÉTÉ STRUCTURELLE DE CE FICHIER, À LIRE AVANT D'Y TOUCHER ─────────────────────────
 //
-// C'est une régression mesurée, pas une précaution théorique : placée dans `app/(en)/`, cette page
-// cessait d'être le 404 global et `out/404.html` retombait sur le 404 interne de Next — « 404 This
-// page could not be found. », SANS attribut `lang`, donc moins bon que l'état d'origine. Le test
-// `tests/html-lang.test.tsx` vérifie désormais `out/404.html` pour cette raison précise.
+//   CE FICHIER N'A AUCUN LAYOUT PARENT. TOUT CE QU'UN LAYOUT RACINE FOURNIT, IL NE L'A PAS.
+//
+// Depuis que chaque locale a sa racine documentaire (`app/(fr)/layout.tsx`, `app/(en)/layout.tsx`),
+// il n'y a plus de `app/layout.tsx` — Next.js l'interdit quand il existe plusieurs racines. Et le
+// 404 GLOBAL ne peut appartenir à aucune d'elles : l'App Router ne sait pas à quelle langue
+// rattacher une URL qui ne correspond à aucune route.
+//
+// Ce n'est donc pas une liste de bogues à corriger un par un. C'est une propriété, et elle a déjà
+// produit TROIS incidents distincts, chacun trouvé par la mesure et non par la relecture :
+//
+//   1. `<html lang>` absent          → cette page rend sa propre coquille (`SiteDocument`) ;
+//   2. `og:locale` absent            → elle reprend `rootMetadata` ;
+//   3. gabarit de titre et           → le suffixe est écrit EN TOUTES LETTRES : `title.template`
+//      `og:description` absents         ne s'applique qu'aux segments ENFANTS d'un layout, donc un
+//                                       gabarit non hérité ne se répare pas par un gabarit.
+//
+// LA QUATRIÈME ARRIVERA. Toute propriété qu'un layout racine fournira désormais manquera ici, en
+// silence. C'est pourquoi la parade n'est pas ce commentaire mais un test comparatif :
+// `tests/html-lang.test.tsx` vérifie que la surface de métadonnées de `out/404.html` ne manque
+// AUCUNE clé présente sur une page servie par un layout racine. Il attrapera la suivante sans que
+// personne ait à y penser.
+// ───────────────────────────────────────────────────────────────────────────────────────────────
 // Les métadonnées de la racine sont REPRISES, puis spécialisées.
 //
 // Sans ce `...`, cette page perdait silencieusement ce que `app/layout.tsx` lui donnait avant la
