@@ -1929,11 +1929,29 @@ describe("cloisonnement : aucun appel privé depuis une surface publique", () =>
  * soupçonne : un contrôle qui énumère les cas connus protège du passé.
  */
 describe("contrôle de sortie : aucun identifiant interne dans les fichiers suivis", () => {
+  /**
+   * Une valeur de FORME manifestement synthétique est tolérée partout, et nulle part
+   * ailleurs : un UUID dont tous les chiffres hexadécimaux sont identiques
+   * (`00000000-0000-0000-0000-000000000000`) ne désigne rien et ne peut pas désigner
+   * quoi que ce soit. Seize valeurs suffisent largement aux tests.
+   *
+   * POURQUOI LA FORME ET NON LE CHEMIN : une première version exemptait le *répertoire*
+   * de tests. Un UUID réel déposé dans un fichier de test y aurait donc passé — toute
+   * une surface non bornée, exactement le défaut que ce contrôle existe pour éviter
+   * ailleurs. L'exemption est resserrée, pas supprimée.
+   */
+  const estSynthetique = (valeur: string): boolean => {
+    const chiffres = valeur.replaceAll("-", "");
+    return chiffres.length > 0 && [...chiffres].every((c) => c === chiffres[0]);
+  };
+
   /** Chaque motif décrit une FORME. Aucun n'est une valeur réelle. */
   const FORMES_INTERDITES: ReadonlyArray<{
     readonly quoi: string;
     readonly motif: RegExp;
     readonly pourquoi: string;
+    /** Tolère une valeur appariée sur sa FORME, jamais sur son emplacement. */
+    readonly tolere?: (valeur: string) => boolean;
   }> = [
     {
       quoi: "identifiant d'environnement",
@@ -1952,17 +1970,11 @@ describe("contrôle de sortie : aucun identifiant interne dans les fichiers suiv
     },
     {
       quoi: "UUID d'espace",
-      // Un UUID nu, hors des exemples de forme explicitement neutralisés.
-      motif: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/,
+      motif: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g,
       pourquoi: "désigne un espace de travail réel",
+      tolere: estSynthetique,
     },
   ];
-
-  /**
-   * Les fichiers de test construisent des UUID synthétiques pour éprouver le client ;
-   * ils sont reconnaissables et ne désignent rien. Le reste du dépôt n'a pas ce droit.
-   */
-  const UUID_SYNTHETIQUES_TOLERES = /^tests\/textos-api-/;
 
   const racine = process.cwd();
   const suivis = execFileSync("git", ["ls-files", "-z"], {
@@ -1977,17 +1989,19 @@ describe("contrôle de sortie : aucun identifiant interne dans les fichiers suiv
     expect(suivis.length).toBeGreaterThan(20);
   });
 
-  it.each(FORMES_INTERDITES)("aucune occurrence : $quoi", ({ motif, pourquoi }) => {
+  it.each(FORMES_INTERDITES)("aucune occurrence : $quoi", ({ motif, pourquoi, tolere }) => {
+    const global = new RegExp(motif.source, motif.flags.includes("g") ? motif.flags : `${motif.flags}g`);
     const coupables: string[] = [];
     for (const chemin of suivis) {
-      if (motif.source.includes("{12}") && UUID_SYNTHETIQUES_TOLERES.test(chemin)) continue;
       let contenu: string;
       try {
         contenu = readFileSync(join(racine, chemin), "utf-8");
       } catch {
         continue; // fichier binaire ou supprimé de l'index de travail
       }
-      if (motif.test(contenu)) coupables.push(chemin);
+      const apparies = [...contenu.matchAll(global)].map((m) => m[0]);
+      const retenus = tolere ? apparies.filter((v) => !tolere(v)) : apparies;
+      if (retenus.length > 0) coupables.push(chemin);
     }
     expect(coupables, `forme interdite (${pourquoi}) dans : ${coupables.join(" ")}`).toEqual(
       [],

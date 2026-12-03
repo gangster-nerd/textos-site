@@ -83,6 +83,23 @@ est codée en dur, et les valeurs ci-dessous sont des **exemples de forme**, pas
 
 Le mécanisme s'explique aussi bien, et mieux, sans valeurs réelles.
 
+### Tous les alias d'un même déploiement ne se valent pas
+
+Un déploiement Vercel peut être servi par plusieurs noms d'hôte, et **un alias protégé
+par Vercel Authentication intercepte avant l'application**. Le symptôme est net, et se
+lit sur une seule requête anonyme :
+
+| ce que vous recevez | ce que ça veut dire |
+|---|---|
+| `302` vers `vercel.com/sso-api?url=…` | la **protection de plateforme** répond ; l'application n'est pas atteinte, et **aucun jeton applicatif n'y passera**, quelle que soit la clé |
+| `401` + `www-authenticate: Bearer realm="…"` | l'**application** répond ; l'authentification applicative est atteinte, et c'est l'hôte qui est à un jeton près |
+| `405` + `x-matched-path: /api/v1/workspaces/[workspaceId]/invoke` | le routage a apparié **exactement cette route** et le contrôle de méthode a tourné |
+
+Visez l'hôte qui répond du second ou du troisième. Mesuré le 2026-12-03 à 11:52 UTC :
+sur ce déploiement, deux alias servent le même code et **un seul** atteint le
+gestionnaire. *Ce qui a la forme d'une réponse n'en est pas une* — une page de protection
+est une réponse HTTP, pas une réponse de l'application.
+
 Hôte **unique**, en un seul morceau. Un autre alias sert le même déploiement mais
 **n'est pas le même nom d'hôte**, et le secret réseau est enregistré par hôte. Le client
 utilise `redirect: "manual"` et **ne suit aucune redirection**.
