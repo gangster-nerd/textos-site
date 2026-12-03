@@ -358,10 +358,17 @@
           {
             "assertion": "idempotency key construction and reuse (F1 of this review, C1 of the corrections)",
             "verdict": "confirmed, and it corrects the reason this session had written",
-            "behaviour": "The key is built per trigger and per day; the run is looked up by brief and key together; a completed or cancelled run returns nothing. Separately and independently, the most recent observations are scoped by the BRIEF, not by the run: a snapshot still inside its window is reused across runs and across keys, and one outside its window is refetched."
+            "behaviour": "Counter-signed wording, from F1: the key is per trigger and per day; the work is found again by brief AND key; and a page already read is not read again while its snapshot is fresh, across keys — a stale snapshot is read again.",
+            "conditionalByConstruction": "The reuse is CONDITIONAL on freshness. Stated without the condition it reads as unconditional reuse, which is the symmetric error to the causal clause this session removed from section-1: true in the direction that misleads. Both errors are of the same shape — a correct fact whose stated extent is wrong."
           }
         ],
-        "consequenceForTheProse": "Recorded as F11. The prose asserts none of this. section-3 s1 and s2 are left unchanged: they remain accurate on their commit-message evidence, merely less strong than the code. Accurate is not the same as maximal, and strengthening them would need evidence of the right scope in the intake."
+        "consequenceForTheProse": "Recorded as F11. The prose asserts none of this. section-3 s1 and s2 are left unchanged: they remain accurate on their commit-message evidence, merely less strong than the code. Accurate is not the same as maximal, and strengthening them would need evidence of the right scope in the intake.",
+        "characterisationCheckedByF1": {
+          "when": "2026-12-03",
+          "what": "This session wrote the scope and provenance sentences recorded here, in F1's name, and asked F1 to correct them rather than describe a channel this session cannot read. F1 counter-signed both as written: establishes what the code does at that sha, not the reception of the network properties under real conditions, not client availability; and the reading is F1's, not re-derived here, not presented as this session's measurement.",
+          "oneCorrectionF1Made": "This session had summarised the third assertion as 'reuse scoped by the brief', dropping the freshness condition. F1 corrected it, and its counter-signed wording is now used verbatim above. The dossier's own earlier text already carried the condition; the loose phrasing was in a message, not in this record.",
+          "assertionsOneAndTwo": "Exact as written, including the two nuances F1 added: the refusal covers ANY resolved address, and a redirect target must itself pass the public-host check."
+        }
       }
     },
     {
