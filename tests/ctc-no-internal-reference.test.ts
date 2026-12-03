@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 
+import { documentSansReferencesInternes } from "@/lib/content-surface-engine/site-integration/ctc-review";
+
 /**
  * Garde : aucune référence interne du paquet CTC ne doit atteindre l'export.
  *
@@ -104,5 +106,28 @@ describe("paquet CTC : les références internes ne sortent pas", () => {
     // Autant d'étiquettes de retrait que de sources reçues : la page ne prétend pas avoir moins
     // de sources qu'elle n'en a.
     expect((page?.contenu.match(/Source title withheld from this page/g) ?? []).length).toBeGreaterThanOrEqual(n);
+  });
+});
+
+describe("la réception refuse de construire si elle n'a rien retiré", () => {
+  test("un paquet sans bloc de source fait ÉCHOUER la construction, il ne passe pas en silence", () => {
+    // Le genre d'un bloc est une union fermée : un bloc `source` renommé est une erreur de
+    // compilation, pas une fuite silencieuse. Le cas qui reste possible est celui-ci — un paquet
+    // qui n'apporte aucune source. La réception doit alors refuser, car une page rendue sans
+    // qu'aucun titre ait été examiné n'a pas été mesurée.
+    const brut = JSON.parse(
+      readFileSync(path.join(RACINE, "content-document.json"), "utf8"),
+    ) as { body: { kind: string }[] };
+    const sansSource = { ...brut, body: brut.body.filter((b) => b.kind !== "source") };
+
+    expect(() =>
+      documentSansReferencesInternes(sansSource as Parameters<typeof documentSansReferencesInternes>[0]),
+    ).toThrow(/aucun titre de source retiré/);
+
+    // Témoin positif : la MÊME fonction accepte le paquet réel. Sans cela, un `toThrow` vert
+    // pourrait venir d'une fonction qui refuse tout.
+    expect(() =>
+      documentSansReferencesInternes(brut as Parameters<typeof documentSansReferencesInternes>[0]),
+    ).not.toThrow();
   });
 });

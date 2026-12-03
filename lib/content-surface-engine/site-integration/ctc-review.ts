@@ -20,6 +20,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { contentLocaleDuTag } from "@/lib/i18n/locales";
+
 import { ContentDocumentSchema, type ContentDocument } from "../contract/content-document";
 
 const RACINE = path.join(process.cwd(), "textos/runs/ctc-reading-cited-sources");
@@ -122,7 +124,7 @@ function remarquesDe(brutes: unknown): readonly RemarqueDeRevue[] {
  * Le titre complet reste lisible dans l'artefact reçu, pour qui a accès au paquet : la revue
  * éditoriale n'est pas empêchée, l'exposition l'est.
  */
-function documentSansReferencesInternes(document: ContentDocument): ContentDocument {
+export function documentSansReferencesInternes(document: ContentDocument): ContentDocument {
   let retires = 0;
   const body = document.body.map((bloc) => {
     if (bloc.kind !== "source") return bloc;
@@ -144,9 +146,44 @@ function documentSansReferencesInternes(document: ContentDocument): ContentDocum
   return { ...document, body } as ContentDocument;
 }
 
+/**
+ * Projette la langue DÉCLARÉE du paquet sur l'axe langue du site, et refuse si elle en sort.
+ *
+ * Mesuré : ce paquet déclare `en-US` ; les treize documents du site déclarent `en` ou `fr`. La
+ * page de revue est montée dans le groupe de routes `(en)`, dont la racine documentaire écrit
+ * `<html lang="en">` — un LITTÉRAL de groupe. `generateMetadata`, elle, DÉRIVE `og:locale` de la
+ * langue déclarée. Les deux ne se contredisaient pas sur la langue, mais `en-US` n'étant pas dans
+ * la table, la dérivation rendait `null` et la page perdait son `og:locale` en silence : c'est
+ * `tests/locale-tree.test.tsx` qui l'a dit, pas moi.
+ *
+ * Normaliser ICI plutôt que dans la page : la page sert treize documents qui n'ont jamais eu
+ * besoin de projection, et le défaut vient d'un artefact ÉTRANGER. La frontière de réception est
+ * faite pour ça. La page garde donc une seule règle : la langue déclarée est une locale du site,
+ * ou il n'y a pas d'`og:locale`.
+ *
+ * Et le refus est explicite : un paquet rédigé dans une langue absente de la table ne doit PAS
+ * être rendu sous une racine qui promet l'anglais. Une page qui mentirait sur sa langue vaut moins
+ * qu'une construction qui échoue.
+ */
+function langueDuPaquet(document: ContentDocument): ContentDocument {
+  const projetee = contentLocaleDuTag(document.identity.language);
+  if (projetee === null) {
+    throw new Error(
+      `Réception CTC : le paquet déclare la langue ${JSON.stringify(document.identity.language)}, ` +
+        "qui ne se projette sur aucune locale publiée par ce site. La page serait rendue sous une " +
+        "racine documentaire qui promet une autre langue. Ouvrir une locale est une décision, " +
+        "pas une conséquence d'un code reçu.",
+    );
+  }
+  if (projetee === document.identity.language) return document;
+  return { ...document, identity: { ...document.identity, language: projetee } };
+}
+
 export function receptionCtc(): ReceptionCtc {
-  const document = documentSansReferencesInternes(
-    ContentDocumentSchema.parse(JSON.parse(octets("content-document.json").toString("utf8"))),
+  const document = langueDuPaquet(
+    documentSansReferencesInternes(
+      ContentDocumentSchema.parse(JSON.parse(octets("content-document.json").toString("utf8"))),
+    ),
   );
   const revue = JSON.parse(octets("article-review.json").toString("utf8")) as Record<string, unknown>;
   const recu = JSON.parse(octets("receipt.json").toString("utf8")) as Record<string, unknown>;
