@@ -10,7 +10,7 @@ Until `publication.humanReview.status` is `done` in the brief, the article is a 
 - TruthCheck: **pass** (0 finding(s))
 - Article review (ctc-article-review@0.1): CMO V2 **pass** (article-cmo-v2@1), CONTENT_PASS pass, release allowed
 - CTC editorial contract (ctc-editorial-quality@0.1): pass (6 finding(s))
-- Sources shown: 5 (withheld: 0); figures: cited-page-path 6fdd7aa99ebe
+- Sources shown: 5 (withheld: 0); figures: cited-page-path 2b9db75cf60a
 - Writer: `geo-writer@0.2::operator:claude-code|geo-writer-slot@0.5` — TextOS `2faf90e681c1b0ccf345a80ea6e637fd89be88ab`
 
 ## CTC editorial-contract findings
@@ -24,7 +24,7 @@ Until `publication.humanReview.status` is `done` in the brief, the article is a 
 
 ## Figures (rendered by TextOS — check labels, caption and alt text)
 
-- `cited-page-path` (flow) — alt: From a cited page to a proposed passage. A 4-step flow: robots.txt first, then Bounded reading, then Up to three passages, then Person qualifies. A dashed boundary after "Up to three passages" is labelled Human step: Nothing proposed reaches the writer before a person decides.
+- `cited-page-path` (flow) — alt: From a cited page to a proposed passage. A 4-step flow: robots.txt first, then Bounded reading, then Up to three passages, then Person qualifies. A dashed boundary after "Up to three passages" is labelled Human step: Nothing this preparation proposes reaches the writer unqualified.
   - evidence: ev-rs-01, ev-rs-02, ev-rs-04, ev-rs-05
 
 ## Slots, statements and the evidence each one cites
@@ -48,44 +48,48 @@ Until `publication.humanReview.status` is `done` in the brief, the article is a 
 
 ### lead (lead)
 
-> To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one.
+> To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note: what follows is read from the product's own commits of 26 October 2026, at a pinned build, and describes how that reading path was built at that date.
 
 - **editorial** — To write about your brand with sources, a tool has to read other people's pages.
 - **editorial** — How it behaves on those pages says a lot about how it will behave with yours.
 - **factual** — TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time.
   - `ev-rs-01` (TextOS product commit 7fb96fe, 26 Oct 2026): «action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.»
 - **editorial** — This note sets out the rules of that step, one by one.
+- **editorial** — It is a design note: what follows is read from the product's own commits of 26 October 2026, at a pinned build, and describes how that reading path was built at that date.
 
 ### answer (answer) — What should a content tool do when it reads the pages it cites?
 
-> In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel. TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to. Nothing read this way turns into a statement by itself; it becomes material for a person to look at. That is the whole difference between reading the web and repeating it.
+> In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel. TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to. Nothing this preparation reads turns into a statement by itself; it becomes candidate material for a person to look at. That is the whole difference between reading the web and repeating it.
 
 - **factual** — In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel.
   - `ev-rs-01` (TextOS product commit 7fb96fe, 26 Oct 2026): «action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.»
 - **factual** — TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to.
   - `ev-rs-02` (TextOS product commit 7fb96fe, 26 Oct 2026): «robots.txt lu d'abord (fail-safe de site intelligence) ; issue d'accès fermée et journalisée en append-only (http_forbidden, robots_disallowed, robots_undetermined, not_found, redirect_off_site, défauts réseau...).»
-- **editorial** — Nothing read this way turns into a statement by itself; it becomes material for a person to look at.
+- **editorial** — Nothing this preparation reads turns into a statement by itself; it becomes candidate material for a person to look at.
 - **editorial** — That is the whole difference between reading the web and repeating it.
 
 ### section-1 (section) — Reading is its own step, with a budget
 
-> The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief. It can be resumed after an interruption or cancelled. A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.
+> The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. It is not a promise that a page is fetched only once per brief. A preparation can be resumed after an interruption, or cancelled.
 > The date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.
 
-- **factual** — The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief.
+- **factual** — The reading step has its own limits on requests and duration and sends one request at a time to a given origin.
   - `ev-rs-01` (TextOS product commit 7fb96fe, 26 Oct 2026): «action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.»
-- **factual** — It can be resumed after an interruption or cancelled.
+- **factual** — It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent.
   - `ev-rs-01` (TextOS product commit 7fb96fe, 26 Oct 2026): «action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.»
-- **editorial** — A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.
+- **factual** — It is not a promise that a page is fetched only once per brief.
+  - `ev-rs-01` (TextOS product commit 7fb96fe, 26 Oct 2026): «action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.»
+- **factual** — A preparation can be resumed after an interruption, or cancelled.
+  - `ev-rs-01` (TextOS product commit 7fb96fe, 26 Oct 2026): «action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.»
 - **factual** — The date a page was read is shown without promising that the page is still current.
   - `ev-rs-03` (TextOS product commit 7fb96fe, 26 Oct 2026): «fraîcheur exposée sans fausse garantie.»
 - **editorial** — A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.
 
 ### cited-page-path-caption (caption)
 
-> TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.
+> In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies.
 
-- **factual** — TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.
+- **factual** — In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies.
   - `ev-rs-02` (TextOS product commit 7fb96fe, 26 Oct 2026): «robots.txt lu d'abord (fail-safe de site intelligence) ; issue d'accès fermée et journalisée en append-only (http_forbidden, robots_disallowed, robots_undetermined, not_found, redirect_off_site, défauts réseau...).»
   - `ev-rs-01` (TextOS product commit 7fb96fe, 26 Oct 2026): «action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.»
   - `ev-rs-05` (TextOS product commit cf5b34a, 26 Oct 2026): «qualification par le geste humain existant ; rien d'approuvé ni d'offert au rédacteur.»
@@ -120,16 +124,17 @@ Until `publication.humanReview.status` is `done` in the brief, the article is a 
 ### section-4 (section) — A passage proposed is not a fact accepted
 
 > Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.
-> None of these passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person.
+> In this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. What this note describes is that preparation and its candidates.
 
 - **factual** — Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks.
   - `ev-rs-04` (TextOS product commit cf5b34a, 26 Oct 2026): «chaque page lue propose au plus 3 passages : occurrence démontrée, types, sujet et risques proposés»
 - **factual** — When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.
   - `ev-rs-07` (TextOS product commit 03fbdf9, 26 Oct 2026): «deux sources au passage identique gardent deux extraits et deux provenances»
-- **factual** — None of these passages is approved or offered to the writer until a person qualifies it.
+- **factual** — In this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it.
   - `ev-rs-05` (TextOS product commit cf5b34a, 26 Oct 2026): «qualification par le geste humain existant ; rien d'approuvé ni d'offert au rédacteur.»
 - **editorial** — Reading a page and accepting what it says are two separate acts, done by two different actors.
 - **editorial** — The first is mechanical work for a machine; the second is a judgement for a person.
+- **editorial** — What this note describes is that preparation and its candidates.
 
 ### verify (section) — What to ask any AI writing vendor
 
@@ -143,10 +148,10 @@ Until `publication.humanReview.status` is `done` in the brief, the article is a 
 
 ### editorial-next-step (section) — Where to go next
 
-> The previous note explains who may say yes to a passage before an article can rely on it. Another note shows how an article that was produced is told apart from one that was checked.
+> If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing. Those two answers tell you more than any feature list.
 
-- **editorial** — The previous note explains who may say yes to a passage before an article can rely on it.
-- **editorial** — Another note shows how an article that was produced is told apart from one that was checked.
+- **editorial** — If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing.
+- **editorial** — Those two answers tell you more than any feature list.
 
 ## Prohibited claims to check by hand
 

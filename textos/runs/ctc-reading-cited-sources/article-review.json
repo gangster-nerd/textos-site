@@ -131,7 +131,7 @@
     ],
     "readingTimeMinutes": {
       "class": "POLICY_COMPUTED",
-      "value": 3
+      "value": 4
     }
   },
   "editorialQuality": {
@@ -152,7 +152,7 @@
         "code": "section_below_depth_guide",
         "subject": "editorial-next-step",
         "message": "Section « Where to go next » plus courte que son repère : développement à juger en revue.",
-        "measured": 182,
+        "measured": 286,
         "expected": 500,
         "severity": "signal"
       },
@@ -190,13 +190,13 @@
       }
     ],
     "measures": {
-      "bodyChars": 3526,
+      "bodyChars": 3975,
       "sectionCount": 6,
       "groundedSectionCount": 4,
       "answerCount": 1,
       "languageUnits": {
         "unknown": 4,
-        "en": 39
+        "en": 42
       }
     },
     "depthGuide": {
@@ -252,5 +252,5 @@
     }
   ],
   "sourcesWithheld": [],
-  "readingTimeMinutes": 3
+  "readingTimeMinutes": 4
 }

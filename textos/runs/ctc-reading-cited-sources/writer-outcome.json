@@ -49,12 +49,13 @@
         "role": "lead",
         "headingLevel": null,
         "heading": null,
-        "text": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one.",
+        "text": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note: what follows is read from the product's own commits of 26 October 2026, at a pinned build, and describes how that reading path was built at that date.",
         "statementIds": [
           "stmt:4:lead:2:s1",
           "stmt:4:lead:2:s2",
           "stmt:4:lead:2:s3",
-          "stmt:4:lead:2:s4"
+          "stmt:4:lead:2:s4",
+          "stmt:4:lead:2:s5"
         ],
         "evidenceIdsUsed": [
           "ev-rs-01"
@@ -69,7 +70,7 @@
         "role": "answer",
         "headingLevel": 2,
         "heading": "What should a content tool do when it reads the pages it cites?",
-        "text": "In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel. TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to. Nothing read this way turns into a statement by itself; it becomes material for a person to look at. That is the whole difference between reading the web and repeating it.",
+        "text": "In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel. TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to. Nothing this preparation reads turns into a statement by itself; it becomes candidate material for a person to look at. That is the whole difference between reading the web and repeating it.",
         "statementIds": [
           "stmt:6:answer:2:s1",
           "stmt:6:answer:2:s2",
@@ -91,13 +92,14 @@
         "role": "section",
         "headingLevel": 2,
         "heading": "Reading is its own step, with a budget",
-        "text": "The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief. It can be resumed after an interruption or cancelled. A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.",
+        "text": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. It is not a promise that a page is fetched only once per brief. A preparation can be resumed after an interruption, or cancelled.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.",
         "statementIds": [
           "stmt:9:section-1:2:s1",
           "stmt:9:section-1:2:s2",
           "stmt:9:section-1:2:s3",
           "stmt:9:section-1:2:s4",
-          "stmt:9:section-1:2:s5"
+          "stmt:9:section-1:2:s5",
+          "stmt:9:section-1:2:s6"
         ],
         "evidenceIdsUsed": [
           "ev-rs-01",
@@ -114,7 +116,7 @@
         "role": "caption",
         "headingLevel": null,
         "heading": null,
-        "text": "TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.",
+        "text": "In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies.",
         "statementIds": [
           "stmt:23:cited-page-path-caption:2:s1"
         ],
@@ -182,13 +184,14 @@
         "role": "section",
         "headingLevel": 2,
         "heading": "A passage proposed is not a fact accepted",
-        "text": "Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nNone of these passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person.",
+        "text": "Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nIn this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. What this note describes is that preparation and its candidates.",
         "statementIds": [
           "stmt:9:section-4:2:s1",
           "stmt:9:section-4:2:s2",
           "stmt:9:section-4:2:s3",
           "stmt:9:section-4:2:s4",
-          "stmt:9:section-4:2:s5"
+          "stmt:9:section-4:2:s5",
+          "stmt:9:section-4:2:s6"
         ],
         "evidenceIdsUsed": [
           "ev-rs-04",
@@ -224,7 +227,7 @@
         "role": "section",
         "headingLevel": 2,
         "heading": "Where to go next",
-        "text": "The previous note explains who may say yes to a passage before an article can rely on it. Another note shows how an article that was produced is told apart from one that was checked.",
+        "text": "If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing. Those two answers tell you more than any feature list.",
         "statementIds": [
           "stmt:19:editorial-next-step:2:s1",
           "stmt:19:editorial-next-step:2:s2"
@@ -238,11 +241,11 @@
       "title": "TextOS reads cited sources in a separate, bounded step, robots.txt first",
       "slug": "textos-reads-cited-sources-in-a-separate-bounded-step-robots-txt-first",
       "metaDescription": "TextOS reads cited pages in a bounded, resumable step, checks robots.txt first, and only proposes passages for a person to qualify.",
-      "body": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one.\n\nThe reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief. It can be resumed after an interruption or cancelled. A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.\n\nTextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.\n\nBefore reading a page, TextOS checks robots.txt, and each refused access is recorded with its reason: forbidden, disallowed, undetermined, not found, redirected off site, or a network fault. A refusal is a result to report, not an obstacle to get around.\n\nThe crawler TextOS uses to observe a site follows the same discipline: it respects robots rules, stays on the same origin, only reads, works within bounds and runs no scripts. A page it could not observe is reported as not available, never as absent.\n\nWhen TextOS connects to a source, it refuses any address that is not public and connects to the exact address it has just checked, so a second lookup cannot send it elsewhere. That closes a known trick in which a public name is made to point at an internal system after the check.\n\nFollowing a link to a source is not a licence to wander into private networks. A cited source may be followed between its bare domain and its www version on the same port, and never from https down to http. The site crawl itself stays on a single origin.\n\nEach page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nNone of these passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person.\n\nAsk how many requests the tool can send to one site, and whether you can stop a reading job halfway. Ask what the tool records when it is refused access to a page. If a tool reports that your site says nothing on a topic, ask whether it could actually read the pages in question. Ask whether the tool can be pointed at internal addresses, and how it knows. Before you let a tool cite the web on your behalf, ask to see the passages it proposed and the ones a person accepted.\n\nThe previous note explains who may say yes to a passage before an article can rely on it. Another note shows how an article that was produced is told apart from one that was checked.",
+      "body": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note: what follows is read from the product's own commits of 26 October 2026, at a pinned build, and describes how that reading path was built at that date.\n\nThe reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. It is not a promise that a page is fetched only once per brief. A preparation can be resumed after an interruption, or cancelled.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.\n\nIn this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies.\n\nBefore reading a page, TextOS checks robots.txt, and each refused access is recorded with its reason: forbidden, disallowed, undetermined, not found, redirected off site, or a network fault. A refusal is a result to report, not an obstacle to get around.\n\nThe crawler TextOS uses to observe a site follows the same discipline: it respects robots rules, stays on the same origin, only reads, works within bounds and runs no scripts. A page it could not observe is reported as not available, never as absent.\n\nWhen TextOS connects to a source, it refuses any address that is not public and connects to the exact address it has just checked, so a second lookup cannot send it elsewhere. That closes a known trick in which a public name is made to point at an internal system after the check.\n\nFollowing a link to a source is not a licence to wander into private networks. A cited source may be followed between its bare domain and its www version on the same port, and never from https down to http. The site crawl itself stays on a single origin.\n\nEach page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nIn this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. What this note describes is that preparation and its candidates.\n\nAsk how many requests the tool can send to one site, and whether you can stop a reading job halfway. Ask what the tool records when it is refused access to a page. If a tool reports that your site says nothing on a topic, ask whether it could actually read the pages in question. Ask whether the tool can be pointed at internal addresses, and how it knows. Before you let a tool cite the web on your behalf, ask to see the passages it proposed and the ones a person accepted.\n\nIf you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing. Those two answers tell you more than any feature list.",
       "faq": [
         {
           "question": "What should a content tool do when it reads the pages it cites?",
-          "answer": "In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel. TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to. Nothing read this way turns into a statement by itself; it becomes material for a person to look at. That is the whole difference between reading the web and repeating it."
+          "answer": "In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel. TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to. Nothing this preparation reads turns into a statement by itself; it becomes candidate material for a person to look at. That is the whole difference between reading the web and repeating it."
         }
       ],
       "statementLedger": [
@@ -334,6 +337,18 @@
           "evidenceStrengthRequired": "descriptive"
         },
         {
+          "id": "stmt:4:lead:2:s5",
+          "text": "It is a design note: what follows is read from the product's own commits of 26 October 2026, at a pinned build, and describes how that reading path was built at that date.",
+          "kind": "editorial",
+          "subject": {
+            "kind": "general_domain",
+            "name": null
+          },
+          "claimTypes": [],
+          "evidenceIds": [],
+          "evidenceStrengthRequired": "descriptive"
+        },
+        {
           "id": "stmt:6:answer:2:s1",
           "text": "In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel.",
           "kind": "factual",
@@ -367,7 +382,7 @@
         },
         {
           "id": "stmt:6:answer:2:s3",
-          "text": "Nothing read this way turns into a statement by itself; it becomes material for a person to look at.",
+          "text": "Nothing this preparation reads turns into a statement by itself; it becomes candidate material for a person to look at.",
           "kind": "editorial",
           "subject": {
             "kind": "general_domain",
@@ -391,7 +406,7 @@
         },
         {
           "id": "stmt:9:section-1:2:s1",
-          "text": "The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief.",
+          "text": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin.",
           "kind": "factual",
           "subject": {
             "kind": "tracked_brand",
@@ -407,7 +422,7 @@
         },
         {
           "id": "stmt:9:section-1:2:s2",
-          "text": "It can be resumed after an interruption or cancelled.",
+          "text": "It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent.",
           "kind": "factual",
           "subject": {
             "kind": "tracked_brand",
@@ -423,18 +438,38 @@
         },
         {
           "id": "stmt:9:section-1:2:s3",
-          "text": "A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.",
-          "kind": "editorial",
+          "text": "It is not a promise that a page is fetched only once per brief.",
+          "kind": "factual",
           "subject": {
-            "kind": "general_domain",
-            "name": null
+            "kind": "tracked_brand",
+            "name": "TextOS"
           },
-          "claimTypes": [],
-          "evidenceIds": [],
+          "claimTypes": [
+            "execution_safety"
+          ],
+          "evidenceIds": [
+            "ev-rs-01"
+          ],
           "evidenceStrengthRequired": "descriptive"
         },
         {
           "id": "stmt:9:section-1:2:s4",
+          "text": "A preparation can be resumed after an interruption, or cancelled.",
+          "kind": "factual",
+          "subject": {
+            "kind": "tracked_brand",
+            "name": "TextOS"
+          },
+          "claimTypes": [
+            "execution_safety"
+          ],
+          "evidenceIds": [
+            "ev-rs-01"
+          ],
+          "evidenceStrengthRequired": "descriptive"
+        },
+        {
+          "id": "stmt:9:section-1:2:s5",
           "text": "The date a page was read is shown without promising that the page is still current.",
           "kind": "factual",
           "subject": {
@@ -450,7 +485,7 @@
           "evidenceStrengthRequired": "descriptive"
         },
         {
-          "id": "stmt:9:section-1:2:s5",
+          "id": "stmt:9:section-1:2:s6",
           "text": "A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.",
           "kind": "editorial",
           "subject": {
@@ -463,7 +498,7 @@
         },
         {
           "id": "stmt:23:cited-page-path-caption:2:s1",
-          "text": "TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.",
+          "text": "In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies.",
           "kind": "factual",
           "subject": {
             "kind": "tracked_brand",
@@ -646,7 +681,7 @@
         },
         {
           "id": "stmt:9:section-4:2:s3",
-          "text": "None of these passages is approved or offered to the writer until a person qualifies it.",
+          "text": "In this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it.",
           "kind": "factual",
           "subject": {
             "kind": "tracked_brand",
@@ -675,6 +710,18 @@
         {
           "id": "stmt:9:section-4:2:s5",
           "text": "The first is mechanical work for a machine; the second is a judgement for a person.",
+          "kind": "editorial",
+          "subject": {
+            "kind": "general_domain",
+            "name": null
+          },
+          "claimTypes": [],
+          "evidenceIds": [],
+          "evidenceStrengthRequired": "descriptive"
+        },
+        {
+          "id": "stmt:9:section-4:2:s6",
+          "text": "What this note describes is that preparation and its candidates.",
           "kind": "editorial",
           "subject": {
             "kind": "general_domain",
@@ -746,7 +793,7 @@
         },
         {
           "id": "stmt:19:editorial-next-step:2:s1",
-          "text": "The previous note explains who may say yes to a passage before an article can rely on it.",
+          "text": "If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing.",
           "kind": "editorial",
           "subject": {
             "kind": "general_domain",
@@ -758,7 +805,7 @@
         },
         {
           "id": "stmt:19:editorial-next-step:2:s2",
-          "text": "Another note shows how an article that was produced is told apart from one that was checked.",
+          "text": "Those two answers tell you more than any feature list.",
           "kind": "editorial",
           "subject": {
             "kind": "general_domain",
@@ -774,17 +821,17 @@
         {
           "key": "lead",
           "heading": "",
-          "body": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one."
+          "body": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note: what follows is read from the product's own commits of 26 October 2026, at a pinned build, and describes how that reading path was built at that date."
         },
         {
           "key": "section-1",
           "heading": "Reading is its own step, with a budget",
-          "body": "The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief. It can be resumed after an interruption or cancelled. A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read."
+          "body": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. It is not a promise that a page is fetched only once per brief. A preparation can be resumed after an interruption, or cancelled.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read."
         },
         {
           "key": "cited-page-path-caption",
           "heading": "",
-          "body": "TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies."
+          "body": "In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies."
         },
         {
           "key": "section-2",
@@ -799,7 +846,7 @@
         {
           "key": "section-4",
           "heading": "A passage proposed is not a fact accepted",
-          "body": "Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nNone of these passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person."
+          "body": "Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nIn this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. What this note describes is that preparation and its candidates."
         },
         {
           "key": "verify",
@@ -809,11 +856,11 @@
         {
           "key": "editorial-next-step",
           "heading": "Where to go next",
-          "body": "The previous note explains who may say yes to a passage before an article can rely on it. Another note shows how an article that was produced is told apart from one that was checked."
+          "body": "If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing. Those two answers tell you more than any feature list."
         }
       ]
     },
-    "structuredContentHash": "be8073c52c0f4ef7d68ceec8ef93bf443540efe9a14c8a553c2d1c0dce3d1972",
+    "structuredContentHash": "ca6b559c195ccc43f6a925613a932de5d535441d826a9ea5b7f9e5125e954bfa",
     "writerMethodVersion": "geo-writer@0.2",
     "slotProviderMethodVersion": "operator:claude-code|geo-writer-slot@0.5",
     "derivationIdentity": "geo-writer@0.2::operator:claude-code|geo-writer-slot@0.5",

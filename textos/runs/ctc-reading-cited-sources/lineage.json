@@ -47,12 +47,13 @@
       "role": "lead",
       "headingLevel": null,
       "heading": null,
-      "text": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one.",
+      "text": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note: what follows is read from the product's own commits of 26 October 2026, at a pinned build, and describes how that reading path was built at that date.",
       "statementIds": [
         "stmt:4:lead:2:s1",
         "stmt:4:lead:2:s2",
         "stmt:4:lead:2:s3",
-        "stmt:4:lead:2:s4"
+        "stmt:4:lead:2:s4",
+        "stmt:4:lead:2:s5"
       ],
       "evidenceIdsUsed": [
         "ev-rs-01"
@@ -67,7 +68,7 @@
       "role": "answer",
       "headingLevel": 2,
       "heading": "What should a content tool do when it reads the pages it cites?",
-      "text": "In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel. TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to. Nothing read this way turns into a statement by itself; it becomes material for a person to look at. That is the whole difference between reading the web and repeating it.",
+      "text": "In TextOS, sources are read in a dedicated step that does not run inside writing, with a budget, one request at a time per site, and the option to resume or cancel. TextOS reads robots.txt first, and when a page cannot be read, the reason is recorded in a log that is only ever appended to. Nothing this preparation reads turns into a statement by itself; it becomes candidate material for a person to look at. That is the whole difference between reading the web and repeating it.",
       "statementIds": [
         "stmt:6:answer:2:s1",
         "stmt:6:answer:2:s2",
@@ -89,13 +90,14 @@
       "role": "section",
       "headingLevel": 2,
       "heading": "Reading is its own step, with a budget",
-      "text": "The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief. It can be resumed after an interruption or cancelled. A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.",
+      "text": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. It is not a promise that a page is fetched only once per brief. A preparation can be resumed after an interruption, or cancelled.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.",
       "statementIds": [
         "stmt:9:section-1:2:s1",
         "stmt:9:section-1:2:s2",
         "stmt:9:section-1:2:s3",
         "stmt:9:section-1:2:s4",
-        "stmt:9:section-1:2:s5"
+        "stmt:9:section-1:2:s5",
+        "stmt:9:section-1:2:s6"
       ],
       "evidenceIdsUsed": [
         "ev-rs-01",
@@ -112,7 +114,7 @@
       "role": "caption",
       "headingLevel": null,
       "heading": null,
-      "text": "TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.",
+      "text": "In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies.",
       "statementIds": [
         "stmt:23:cited-page-path-caption:2:s1"
       ],
@@ -180,13 +182,14 @@
       "role": "section",
       "headingLevel": 2,
       "heading": "A passage proposed is not a fact accepted",
-      "text": "Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nNone of these passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person.",
+      "text": "Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nIn this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. What this note describes is that preparation and its candidates.",
       "statementIds": [
         "stmt:9:section-4:2:s1",
         "stmt:9:section-4:2:s2",
         "stmt:9:section-4:2:s3",
         "stmt:9:section-4:2:s4",
-        "stmt:9:section-4:2:s5"
+        "stmt:9:section-4:2:s5",
+        "stmt:9:section-4:2:s6"
       ],
       "evidenceIdsUsed": [
         "ev-rs-04",
@@ -222,7 +225,7 @@
       "role": "section",
       "headingLevel": 2,
       "heading": "Where to go next",
-      "text": "The previous note explains who may say yes to a passage before an article can rely on it. Another note shows how an article that was produced is told apart from one that was checked.",
+      "text": "If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing. Those two answers tell you more than any feature list.",
       "statementIds": [
         "stmt:19:editorial-next-step:2:s1",
         "stmt:19:editorial-next-step:2:s2"
@@ -235,7 +238,7 @@
   "writerMethodVersion": "geo-writer@0.2",
   "slotProviderMethodVersion": "operator:claude-code|geo-writer-slot@0.5",
   "derivationIdentity": "geo-writer@0.2::operator:claude-code|geo-writer-slot@0.5",
-  "structuredContentHash": "be8073c52c0f4ef7d68ceec8ef93bf443540efe9a14c8a553c2d1c0dce3d1972",
+  "structuredContentHash": "ca6b559c195ccc43f6a925613a932de5d535441d826a9ea5b7f9e5125e954bfa",
   "truthCheck": {
     "verdict": "pass",
     "contradictions": []
