@@ -171,18 +171,19 @@ corrige ici, car ma première rédaction était trop grossière.
 
 J'avais écrit : « une langue n'entre dans `CONTENT_LOCALES` que si le produit peut tenir ce que la
 page dira **dans cette langue** ». **La condition porte sur la locale de marché, pas sur la
-langue.** Lu au tronc `b450886`, `query-intelligence/demand/market.ts` :
+langue.**
 
-```
-LOCALE_TO_MARKET = { "fr-FR": "FR", "en-US": "US", "es-ES": "ES" }
-```
+Le produit tient une table **fermée** de locales de marché supportées, avec deux propriétés qui
+commandent la règle : une entrée y est une **décision** et non une capacité déduite d'un code ISO,
+et **aucun repli géographique n'est autorisé** — une locale absente est refusée explicitement, sans
+substitution par la région voisine ni par la langue seule.
 
-et, à côté de la dernière entrée, une décision de Marc du 01/12/2026 : **l'Espagne seule** — « les
-quinze d'Amérique latine et les États-Unis hispanophones ne sont pas ouverts ici, et ne doivent pas
-l'être par déduction de celui-ci ». Toute autre locale rend `UNSUPPORTED_LOCALE`, et **aucun repli
-géographique n'est autorisé**.
+> Le contenu de cette table n'est pas recopié ici. **Ce dépôt est public, le dépôt produit ne l'est
+> pas**, et la composition d'un marché ouvert est une information commerciale. Elle se lit à la
+> source au moment d'ajouter une locale.
 
-Donc « l'espagnol est ouvert » est faux : `es-ES` l'est, `es-MX` ne l'est pas. Une entrée de
+Donc « telle langue est ouverte » est une phrase sans objet : ce qui est ouvert, ce sont des locales
+de marché, une par une. Une entrée de
 `CONTENT_LOCALES` nomme une **langue** — c'est le bon axe pour `<html lang>` et pour le texte d'une
 page — mais **son admission se décide sur les locales de marché de ses lecteurs**. Ajouter `es`
 sans nommer lesquelles ferait promettre au site une mesure que le produit refuse, en silence,
