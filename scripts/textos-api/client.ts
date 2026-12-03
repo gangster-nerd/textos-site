@@ -91,6 +91,26 @@ export const NEVER_WRITE: Readonly<Record<DiagnosticCode, readonly string[]>> = 
   timeout: ["absence de sources"],
 });
 
+/**
+ * Notes attachées à un diagnostic. Elles portent ce qu'on peut inférer de
+ * l'observation — et la DIRECTION de l'inférence.
+ *
+ * Vérifié sur l'hôte de la recette le 2026-12-03 à 05:48 UTC, et corroboré par un
+ * témoin de F1 : `textos.get_opportunities@1` rend 401, tandis que
+ * `textos.does_not_exist@1` et `textos.get_opportunities@99` rendent 404 `not_found`.
+ * La route vérifie donc l'exposition AVANT l'authentification.
+ */
+export const DIAGNOSTIC_NOTES: Readonly<Partial<Record<DiagnosticCode, readonly string[]>>> =
+  Object.freeze({
+    refused_401_invalid_bearer_token: Object.freeze([
+      "un 401 atteste que la capacité EST exposée sur cet hôte : la route vérifie l'exposition avant l'authentification (vérifié le 2026-12-03T05:48Z sur cet hôte, témoin F1)",
+      "cette inférence ne va QUE dans ce sens — voir le diagnostic 404",
+    ]),
+    refused_404_not_found: Object.freeze([
+      "l'inférence inverse est INVALIDE : un 404 n'établit PAS qu'une capacité n'est pas exposée, puisqu'il couvre aussi un espace non autorisé masqué et une ressource absente",
+    ]),
+  });
+
 /** État de complétude d'une lecture. */
 export type Completeness =
   /** Curseur épuisé jusqu'à `null`. */
@@ -545,6 +565,7 @@ export async function readCapability(
 
   const pagesReceived = pages.filter((p) => p.verdict === "received").length;
   for (const page of pages) notes.push(...page.notes);
+  notes.push(...(DIAGNOSTIC_NOTES[diagnostic] ?? []));
 
   if (verdict === "received" && completeness === "partial") {
     notes.push("INTERRUPTION — cette lecture n'est PAS une liste complète");

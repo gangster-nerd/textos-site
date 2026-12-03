@@ -26,7 +26,11 @@ export interface DeclaredIdentity {
 export interface RuntimeReference {
   readonly deploymentId: string;
   readonly sha: string;
+  /** Branche que l'alias suit, si elle est connue. */
+  readonly ref: string | null;
   readonly provenance: string;
+  /** Heure du relevé par le FOURNISSEUR de la référence, pas par ce client. */
+  readonly observedAtUtc: string | null;
   /** Toujours `false` : référence ATTENDUE, pas un SHA observé par ce script. */
   readonly observedByThisClient: false;
   readonly caveat: string;
@@ -64,6 +68,8 @@ export interface Receipt {
   readonly environment: DeclaredIdentity;
   readonly executor: DeclaredIdentity;
   readonly runtimeReference: RuntimeReference;
+  /** Âge de la référence runtime au moment de l'appel, en minutes. */
+  readonly runtimeReferenceAgeMinutes: number | null;
   readonly maxPagesBound: number;
   readonly timeoutMs: number;
   readonly entries: readonly ReceiptEntry[];
@@ -82,6 +88,7 @@ export interface Receipt {
 export const STANDING_CAVEATS: readonly string[] = Object.freeze([
   "L'identité de l'environnement et celle de l'exécutant sont DÉCLARÉES, pas vérifiées automatiquement par ce client.",
   "La référence runtime (déploiement, SHA) est fournie par F1 : valeur ATTENDUE, pas une mesure de ce script. L'alias suit la branche et peut avoir changé depuis le relevé.",
+  "Ce reçu n'atteste PAS le SHA servi au moment de l'appel : toute fusion dans le tronc déplace l'alias, l'hôte restant le même. Cas réel observé le 2026-12-03 — un redéploiement à 05:32Z a changé le SHA servi sans changer l'hôte.",
   "Aucune valeur de jeton n'entre dans ce reçu. L'en-tête Authorization est injecté par le proxy réseau pour cet hôte ; ce client ne l'écrit ni ne le lit.",
   "Aucune redirection n'est suivie : un autre alias sert le même déploiement mais n'est pas le même nom d'hôte.",
   "Un `result` bien formé mais vide est une réussite métier vide, jamais une panne.",
@@ -132,16 +139,24 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
   const notReceived = entries.filter((e) => e.verdict === "not_received").length;
   const partial = entries.filter((e) => e.completeness === "partial").length;
 
+  const calledAtUtc = input.calledAtUtc ?? new Date().toISOString();
+  const observedAt = input.runtimeReference.observedAtUtc;
+  const observedMs = observedAt ? Date.parse(observedAt) : Number.NaN;
+  const runtimeReferenceAgeMinutes = Number.isFinite(observedMs)
+    ? Math.round((Date.parse(calledAtUtc) - observedMs) / 60_000)
+    : null;
+
   return {
     receiptKind: "textos-lot-a-reception",
     clientVersion: CLIENT_VERSION,
-    calledAtUtc: input.calledAtUtc ?? new Date().toISOString(),
+    calledAtUtc,
     host: input.host,
     workspaceId: input.workspaceId,
     route: `POST https://${input.host}/api/v1/workspaces/${input.workspaceId}/invoke`,
     environment: input.environment,
     executor: input.executor,
     runtimeReference: input.runtimeReference,
+    runtimeReferenceAgeMinutes,
     maxPagesBound: input.maxPagesBound,
     timeoutMs: input.timeoutMs,
     entries,
@@ -163,10 +178,11 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
 /** Clés autorisées dans un reçu sérialisé. Toute autre clé est une violation. */
 const ALLOWED_KEYS: ReadonlySet<string> = new Set([
   "receiptKind", "clientVersion", "calledAtUtc", "host", "workspaceId", "route",
-  "environment", "executor", "runtimeReference", "maxPagesBound", "timeoutMs",
+  "environment", "executor", "runtimeReference", "runtimeReferenceAgeMinutes",
+  "maxPagesBound", "timeoutMs",
   "entries", "summary", "standingCaveats",
   "value", "provenance", "automaticallyVerified",
-  "deploymentId", "sha", "observedByThisClient", "caveat",
+  "deploymentId", "sha", "ref", "observedAtUtc", "observedByThisClient", "caveat",
   "capabilityId", "scope", "expectedResultShape", "verdict", "diagnostic",
   "permittedDiagnosis", "neverWrite", "httpStatuses", "problemCodes", "problemTypes",
   "traceIds", "pagesReceived", "itemCount", "completeness", "partialReason",
@@ -278,9 +294,20 @@ export function renderReceiptText(receipt: Receipt): string {
   push("-".repeat(72));
   push(`déploiement       ${receipt.runtimeReference.deploymentId}`);
   push(`SHA               ${receipt.runtimeReference.sha}`);
+  push(`branche suivie    ${receipt.runtimeReference.ref ?? "—"}`);
+  push(`relevé le (UTC)   ${receipt.runtimeReference.observedAtUtc ?? "—"}`);
+  push(
+    `âge au moment     ${
+      receipt.runtimeReferenceAgeMinutes === null
+        ? "inconnu (aucune heure de relevé fournie)"
+        : `${receipt.runtimeReferenceAgeMinutes} min avant cet appel`
+    }`,
+  );
   push(`provenance        ${receipt.runtimeReference.provenance}`);
   push(`observé ici       ${receipt.runtimeReference.observedByThisClient ? "oui" : "non"}`);
   push(`réserve           ${receipt.runtimeReference.caveat}`);
+  push("  ⚠ ce reçu n'atteste pas le SHA servi au moment de l'appel : toute fusion dans");
+  push("    le tronc déplace l'alias, l'hôte restant le même.");
   push();
   push("LES CINQ LECTURES");
   push("=".repeat(72));

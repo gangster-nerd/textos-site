@@ -32,9 +32,20 @@ const DEFAULT_HOST =
   "textos-git-cert-textos-v1-e2e-20261023-marcprp-5751s-projects.vercel.app";
 const DEFAULT_WORKSPACE = "bb15b7e0-5319-4fb7-8e11-be14bd596221";
 
-/** Référence runtime fournie par F1 : ATTENDUE, pas observée par ce script. */
-const F1_DEPLOYMENT = "dpl_EFTRhhJWDZGizmSdaiswWeD6cuTV";
-const F1_SHA = "2988d95532bd753bdcd2f892696c009085722d90";
+/**
+ * Référence runtime fournie par F1 : ATTENDUE, pas observée par ce script.
+ *
+ * Corrigée le 2026-12-03 : la fusion de la PR #228 dans le tronc a redéployé et
+ * déplacé l'alias à 05:32:44Z. Le tuple précédent
+ * (dpl_EFTRhhJWDZGizmSdaiswWeD6cuTV / 2988d955…) était vrai la veille à 20:00Z et
+ * faux depuis. L'HÔTE n'a pas changé — seul le SHA servi. C'est la raison d'être de
+ * `observedAtUtc` : la référence vieillit, et le reçu doit montrer son âge plutôt
+ * que de laisser croire qu'elle décrit le déploiement servi pendant l'appel.
+ */
+const F1_DEPLOYMENT = "dpl_25Xmn1cbH3qLPNDEYzoFVTZa1RZy";
+const F1_SHA = "80c0aaac0f41b85a63f3bd22ff442f53968fb0d7";
+const F1_REF = "cert/textos-v1-e2e-20261023";
+const F1_OBSERVED_AT = "2026-12-03T05:37:38Z";
 
 function parseArgs(argv: readonly string[]): Map<string, string> {
   const out = new Map<string, string>();
@@ -69,6 +80,11 @@ async function main(): Promise<number> {
         "  --environment <v>        étiquette DÉCLARÉE de l'environnement (défaut: $CCR_ENVIRONMENT_ID ou \"non déclarée\")",
         "  --environment-provenance <v>  d'où vient cette étiquette (reporté tel quel dans le reçu)",
         "  --executant-provenance <v>    d'où vient l'étiquette de l'exécutant",
+        "  --runtime-deployment <v>      référence de déploiement (défaut: celle de F1)",
+        "  --runtime-sha <v>             SHA attendu (défaut: celui de F1)",
+        "  --runtime-ref <v>             branche suivie par l'alias",
+        "  --runtime-observed-at <v>     heure UTC du relevé de cette référence (ISO 8601)",
+        "  --runtime-provenance <v>      d'où vient cette référence",
         "  --host <v>               hôte, en un seul morceau",
         "  --workspace <v>          identifiant d'espace",
         "  --capability <v>         n'exécuter qu'une des cinq lectures",
@@ -137,8 +153,11 @@ async function main(): Promise<number> {
   const runtimeReference: RuntimeReference = {
     deploymentId: args.get("runtime-deployment") ?? F1_DEPLOYMENT,
     sha: args.get("runtime-sha") ?? F1_SHA,
+    ref: args.get("runtime-ref") ?? F1_REF,
+    observedAtUtc: args.get("runtime-observed-at") ?? F1_OBSERVED_AT,
     provenance:
-      "fournie par F1 (session d'orchestration d'intégration), relevé du 03/12/2026 ; non mesurée par ce client",
+      args.get("runtime-provenance") ??
+      "fournie par F1 (session d'orchestration d'intégration), mesurée par elle via l'API Vercel ; non mesurée par ce client",
     observedByThisClient: false,
     caveat:
       "référence ATTENDUE : l'alias suit la branche et peut avoir changé depuis le relevé — ne pas présenter comme une mesure",

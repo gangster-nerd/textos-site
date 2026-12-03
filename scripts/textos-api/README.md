@@ -120,6 +120,23 @@ dernier ressort : un lecteur qui n'inspecterait que `error.code` perdrait le dia
 | redirection, HTML, non-JSON | transport ou contrat inattendu | réponse métier |
 | erreur réseau, délai dépassé | appel non reçu, détail technique borné | « absence de sources » |
 
+### Exposition : une inférence à sens unique
+
+La route vérifie l'**exposition avant l'authentification**. Vérifié sur l'hôte de la
+recette le 2026-12-03 à 05:48 UTC, et corroboré par un témoin de F1 :
+
+```
+textos.get_opportunities@1     → 401 invalid_bearer_token
+textos.does_not_exist@1        → 404 not_found
+textos.get_opportunities@99    → 404 not_found
+```
+
+Donc un **401 atteste que la capacité est exposée**. L'inverse est **faux** : un 404
+n'établit **pas** la non-exposition, puisqu'il couvre aussi un espace non autorisé masqué
+et une ressource absente. Les deux faces sont attachées aux diagnostics correspondants
+(`DIAGNOSTIC_NOTES`) et vérifiées par les contrôles, y compris le fait qu'aucune note
+d'exposition ne s'attache à un diagnostic qui ne la porte pas.
+
 Ce tableau est **dans le code** (`PERMITTED_DIAGNOSIS` et `NEVER_WRITE` de `client.ts`),
 reporté dans chaque reçu, et vérifié par les contrôles.
 
@@ -143,13 +160,24 @@ qui porte une violation (sortie `2`).
 Deux fichiers sont produits, sous `.artifacts/textos-api/` (ignoré par git) : le reçu
 texte pour lecture humaine, et le reçu JSON pour reprise automatique.
 
-## Référence runtime
+## Référence runtime — elle vieillit, et le reçu le montre
 
-Le reçu reporte la référence fournie par F1 — déploiement et SHA — **avec sa
-provenance**. C'est une **référence attendue, pas un SHA observé par ce script** :
-l'alias suit la branche et peut avoir changé depuis le relevé. Elle n'est **jamais**
-présentée comme une mesure (`observedByThisClient: false`, plus une réserve explicite
-dans le reçu).
+Le reçu reporte la référence fournie par F1 — déploiement, SHA, branche suivie — **avec
+sa provenance et l'heure de son relevé**. C'est une **référence attendue, pas un SHA
+observé par ce script** (`observedByThisClient: false`). Le reçu affiche en plus
+`runtimeReferenceAgeMinutes` : l'écart entre le relevé et l'appel, pour qu'une référence
+vieille de trois heures se lise comme telle.
+
+Ce n'est pas théorique. Le 2026-12-03, une fusion dans le tronc a redéployé à 05:32:44Z
+et déplacé l'alias : le tuple valable la veille à 20:00Z était faux le matin même.
+**L'hôte n'a pas changé** — seul le SHA servi. D'où la règle que ce reçu applique :
+
+> il atteste la référence qu'on lui a donnée, et **pas** le SHA servi au moment de
+> l'appel.
+
+Ce client ne mesure aucun SHA de déploiement. Attendez-vous à ce que l'alias bouge à
+chaque fusion dans le tronc, et passez `--runtime-deployment`, `--runtime-sha`,
+`--runtime-ref` et `--runtime-observed-at` pour une référence fraîche.
 
 ## Contrôles
 
@@ -157,13 +185,14 @@ dans le reçu).
 npx vitest run tests/textos-api-reception.test.ts
 ```
 
-49 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+56 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
 fenêtre des 50 documents, enveloppe `{ documents }` refusée, `originSubjects` absent
 signalé, `providerVerification` inattendu signalé, garde-fou de rédaction, cloisonnement
-des surfaces publiques.
+des surfaces publiques, direction de l'inférence d'exposition, âge de la référence
+runtime.
 
 **Limites de ces contrôles** : toutes leurs données sont **synthétiques** et le `fetch`
 est injecté. Ils testent le **client** — le découpage des réponses, la pagination, la

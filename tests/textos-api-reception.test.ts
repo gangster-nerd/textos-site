@@ -708,6 +708,8 @@ describe("le reçu", () => {
   const runtimeReference = {
     deploymentId: "dpl_SYNTH",
     sha: "0".repeat(40),
+    ref: "branche/synthetique",
+    observedAtUtc: "2026-12-03T05:00:00.000Z",
     provenance: "référence synthétique de contrôle local",
     observedByThisClient: false as const,
     caveat: "référence attendue, pas une mesure",
@@ -855,6 +857,109 @@ describe("le reçu", () => {
     expect(text).toMatch(/non vérifiées automatiquement/);
     expect(text).toMatch(/aucun inventaire historique exhaustif/);
     expect(text).toMatch(/n'appelle pas GitHub/);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("inférence d'exposition — et sa direction", () => {
+  it("un 401 atteste que la capacité est exposée (exposition vérifiée avant l'authentification)", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        problemResponse(
+          { status: 401, code: "invalid_bearer_token", traceId: "trace_401" },
+          401,
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    const notes = out.notes.join(" ");
+    expect(notes).toMatch(/atteste que la capacité EST exposée/);
+    expect(notes).toMatch(/avant l'authentification/);
+    // L'inférence est explicitement unidirectionnelle.
+    expect(notes).toMatch(/ne va QUE dans ce sens/);
+  });
+
+  it("un 404 n'établit PAS la non-exposition : l'inférence inverse est marquée invalide", async () => {
+    const { fetchImpl } = stubFetch([
+      () => problemResponse({ status: 404, code: "not_found", traceId: "trace_404" }, 404),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    const notes = out.notes.join(" ");
+    expect(notes).toMatch(/l'inférence inverse est INVALIDE/);
+    expect(notes).toMatch(/espace non autorisé masqué/);
+    expect(notes).toMatch(/ressource absente/);
+    // Et le diagnostic permis ne conclut rien non plus.
+    expect(out.permittedDiagnosis).toMatch(/ne distingue PAS à lui seul/);
+    expect(out.neverWrite).toContain("capacité non exposée (comme conclusion)");
+  });
+
+  it("aucune note d'exposition n'est attachée à un diagnostic qui ne la porte pas", async () => {
+    const { fetchImpl } = stubFetch([
+      () => problemResponse({ status: 403, code: "operation_disabled", traceId: "t" }, 403),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.notes.join(" ")).not.toMatch(/EST exposée/);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("âge de la référence runtime", () => {
+  const declared = {
+    value: "etiquette-synthetique",
+    provenance: "étiquette synthétique de contrôle local",
+    automaticallyVerified: false as const,
+  };
+
+  function receiptWith(observedAtUtc: string | null, calledAtUtc: string) {
+    return buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: declared,
+      executor: declared,
+      runtimeReference: {
+        deploymentId: "dpl_SYNTH",
+        sha: "0".repeat(40),
+        ref: "branche/synthetique",
+        observedAtUtc,
+        provenance: "référence synthétique",
+        observedByThisClient: false,
+        caveat: "référence attendue, pas une mesure",
+      },
+      outcomes: [],
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+      calledAtUtc,
+    });
+  }
+
+  it("calcule l'âge en minutes entre le relevé et l'appel", () => {
+    const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T08:30:00.000Z");
+    expect(r.runtimeReferenceAgeMinutes).toBe(210);
+    expect(renderReceiptText(r)).toMatch(/210 min avant cet appel/);
+  });
+
+  it("une référence sans heure de relevé donne un âge inconnu, jamais zéro", () => {
+    const r = receiptWith(null, "2026-12-03T08:30:00.000Z");
+    expect(r.runtimeReferenceAgeMinutes).toBeNull();
+    expect(renderReceiptText(r)).toMatch(/inconnu \(aucune heure de relevé fournie\)/);
+  });
+
+  it("le reçu dit explicitement qu'il n'atteste pas le SHA servi pendant l'appel", () => {
+    const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T05:10:00.000Z");
+    const text = renderReceiptText(r);
+    expect(text).toMatch(/n'atteste pas le SHA servi au moment de l'appel/);
+    expect(text).toMatch(/toute fusion dans/);
+    expect(r.standingCaveats.join(" ")).toMatch(/déplace l'alias, l'hôte restant le même/);
+  });
+
+  it("le garde-fou accepte les nouveaux champs et refuse toujours un SHA de 64 hexadécimaux", () => {
+    const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T05:10:00.000Z");
+    expect(auditReceiptRedaction(JSON.parse(JSON.stringify(r)))).toEqual([]);
+    // Un SHA de 40 hexadécimaux est autorisé ; un curseur de 64 ne l'est pas.
+    const tampered = JSON.parse(JSON.stringify(r));
+    tampered.runtimeReference.sha = "a".repeat(64);
+    expect(auditReceiptRedaction(tampered).length).toBeGreaterThan(0);
   });
 });
 
