@@ -14,6 +14,7 @@ import {
   CAPABILITIES,
   type CapabilityDescriptor,
   type ShapeCheck,
+  projectDocumentDetail,
   resolveCapability,
 } from "./capabilities";
 
@@ -168,6 +169,12 @@ export interface ReadOutcome {
   readonly traceIds: readonly string[];
   readonly notes: readonly string[];
   readonly pages: readonly PageRecord[];
+  /**
+   * Détail des jobs d'import, projeté sur les cinq champs autorisés. Rempli
+   * UNIQUEMENT pour `textos.list_documents@1` et UNIQUEMENT si
+   * `collectDocumentsDetail` est demandé. N'entre JAMAIS dans le reçu.
+   */
+  readonly documentsDetail?: readonly Record<string, unknown>[];
 }
 
 export interface ClientOptions {
@@ -179,6 +186,12 @@ export interface ClientOptions {
   readonly timeoutMs?: number;
   /** Injection pour les contrôles locaux. Par défaut : `globalThis.fetch`. */
   readonly fetchImpl?: typeof fetch;
+  /**
+   * Collecte le détail des jobs d'import de `textos.list_documents@1`, projeté sur
+   * les cinq champs autorisés. Contenu métier privé : jamais dans le reçu, et
+   * seulement sur demande explicite de l'opérateur.
+   */
+  readonly collectDocumentsDetail?: boolean;
 }
 
 const DEFAULT_MAX_PAGES = 50;
@@ -448,6 +461,9 @@ export async function readCapability(
   const pages: PageRecord[] = [];
   const notes: string[] = [];
   const traceIds: string[] = [];
+  const documentsDetail: Record<string, unknown>[] = [];
+  const wantsDetail =
+    opts.collectDocumentsDetail === true && capability.capabilityId === "textos.list_documents@1";
   const seenCursors = new Set<string>();
 
   let payload: Record<string, unknown> = { ...capability.initialPayload };
@@ -479,6 +495,12 @@ export async function readCapability(
     if (raw.verdict === "received" && raw.shape?.ok) {
       itemCount += raw.shape.itemCount;
       pageNotes.push(...raw.shape.notes);
+      if (wantsDetail && Array.isArray(raw.result)) {
+        for (const doc of raw.result) {
+          const projected = projectDocumentDetail(doc);
+          if (projected) documentsDetail.push(projected);
+        }
+      }
       if (capability.nextCursor) {
         nextCursorValue = capability.nextCursor(raw.result);
         if (nextCursorValue === null) cursorState = "null";
@@ -593,6 +615,7 @@ export async function readCapability(
     traceIds,
     notes,
     pages,
+    ...(wantsDetail ? { documentsDetail } : {}),
   };
 }
 

@@ -14,6 +14,8 @@ import {
   CAPABILITIES,
   CAPABILITY_IDS,
   CLIENT_VERSION,
+  DOCUMENT_DETAIL_FIELDS,
+  projectDocumentDetail,
   resolveCapability,
 } from "@/scripts/textos-api/capabilities";
 import {
@@ -960,6 +962,133 @@ describe("âge de la référence runtime", () => {
     const tampered = JSON.parse(JSON.stringify(r));
     tampered.runtimeReference.sha = "a".repeat(64);
     expect(auditReceiptRedaction(tampered).length).toBeGreaterThan(0);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("export de détail des documents — hors reçu, sur demande explicite", () => {
+  const docs = [
+    {
+      jobId: "job_1",
+      originalName: "contrat-prive.docx",
+      status: "failed",
+      createdAt: "2026-12-01T00:00:00Z",
+      failureCode: "parse_error",
+      provenance: "assistant",
+      secretInterne: "ne doit pas sortir",
+      texteExtrait: "corps metier prive",
+    },
+  ];
+
+  it("ne collecte RIEN sans le drapeau", async () => {
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", docs)),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.itemCount).toBe(1);
+    expect(out.documentsDetail).toBeUndefined();
+    expect(JSON.stringify(out)).not.toMatch(/contrat-prive/);
+  });
+
+  it("collecte UNIQUEMENT les cinq champs autorisés avec le drapeau", async () => {
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", docs)),
+    ]);
+    const out = await readCapability(
+      "textos.list_documents@1",
+      opts(fetchImpl, { collectDocumentsDetail: true }),
+    );
+    expect(out.documentsDetail).toEqual([
+      {
+        jobId: "job_1",
+        originalName: "contrat-prive.docx",
+        status: "failed",
+        createdAt: "2026-12-01T00:00:00Z",
+        failureCode: "parse_error",
+      },
+    ]);
+    // La projection est une allowlist : tout le reste est écarté.
+    const serialized = JSON.stringify(out.documentsDetail);
+    expect(serialized).not.toMatch(/secretInterne/);
+    expect(serialized).not.toMatch(/texteExtrait/);
+    expect(serialized).not.toMatch(/provenance/);
+  });
+
+  it("le drapeau n'affecte aucune autre des cinq lectures", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_accepted_briefs@1", { briefs: [{ id: "b", titre: "privé" }] }),
+        ),
+    ]);
+    const out = await readCapability(
+      "textos.list_accepted_briefs@1",
+      opts(fetchImpl, { collectDocumentsDetail: true }),
+    );
+    expect(out.documentsDetail).toBeUndefined();
+    expect(JSON.stringify(out)).not.toMatch(/privé/);
+  });
+
+  it("le détail n'entre JAMAIS dans le reçu, et le garde-fou le rejetterait", async () => {
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", docs)),
+    ]);
+    const out = await readCapability(
+      "textos.list_documents@1",
+      opts(fetchImpl, { collectDocumentsDetail: true }),
+    );
+    const receipt = buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: {
+        value: "e",
+        provenance: "p",
+        automaticallyVerified: false,
+      },
+      executor: { value: "e", provenance: "p", automaticallyVerified: false },
+      runtimeReference: {
+        deploymentId: "dpl_SYNTH",
+        sha: "0".repeat(40),
+        ref: null,
+        observedAtUtc: null,
+        provenance: "p",
+        observedByThisClient: false,
+        caveat: "c",
+      },
+      outcomes: [out],
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+    });
+    const serialized = JSON.stringify(receipt);
+    expect(serialized).not.toMatch(/contrat-prive/);
+    expect(serialized).not.toMatch(/documentsDetail/);
+    expect(serialized).not.toMatch(/job_1/);
+    expect(auditReceiptRedaction(JSON.parse(serialized))).toEqual([]);
+
+    // Et si quelqu'un tentait de l'y greffer, le garde-fou refuserait.
+    const tampered = JSON.parse(serialized);
+    tampered.entries[0].documentsDetail = out.documentsDetail;
+    const violations = auditReceiptRedaction(tampered);
+    expect(violations.length).toBeGreaterThan(0);
+    expect(violations.map((v) => v.reason).join(" | ")).toMatch(
+      /hors allowlist : documentsDetail|clé interdite : originalName/,
+    );
+  });
+
+  it("la projection écarte les entrées non tabulaires et les champs absents", () => {
+    expect(projectDocumentDetail(null)).toBeNull();
+    expect(projectDocumentDetail("x")).toBeNull();
+    expect(projectDocumentDetail([])).toBeNull();
+    expect(projectDocumentDetail({ jobId: "j" })).toEqual({ jobId: "j" });
+    expect(DOCUMENT_DETAIL_FIELDS).toEqual([
+      "jobId",
+      "originalName",
+      "status",
+      "createdAt",
+      "failureCode",
+    ]);
   });
 });
 

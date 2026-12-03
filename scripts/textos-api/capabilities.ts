@@ -258,6 +258,35 @@ const listGithubConnections: CapabilityDescriptor = {
   },
 };
 
+/**
+ * Les SEULS champs d'un job d'import qu'un export de détail peut porter.
+ * Demandés par F1 pour qualifier un import en échec (lot B). Toute autre clé est
+ * écartée : la projection est une allowlist, pas un filtre.
+ */
+export const DOCUMENT_DETAIL_FIELDS: readonly string[] = Object.freeze([
+  "jobId",
+  "originalName",
+  "status",
+  "createdAt",
+  "failureCode",
+]);
+
+/**
+ * Projette un job d'import sur les cinq champs autorisés.
+ *
+ * ATTENTION : `originalName` est un TITRE DE DOCUMENT, donc un contenu métier privé.
+ * Cette projection n'alimente JAMAIS le reçu — seulement un export de détail
+ * explicitement demandé, écrit dans un fichier distinct, hors dépôt.
+ */
+export function projectDocumentDetail(doc: unknown): Record<string, unknown> | null {
+  if (!isPlainObject(doc)) return null;
+  const out: Record<string, unknown> = {};
+  for (const field of DOCUMENT_DETAIL_FIELDS) {
+    if (field in doc) out[field] = doc[field];
+  }
+  return out;
+}
+
 /** Les cinq lectures, figées, dans l'ordre d'exécution du reçu. */
 export const CAPABILITIES: readonly CapabilityDescriptor[] = Object.freeze([
   getOpportunities,

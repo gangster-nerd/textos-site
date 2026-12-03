@@ -17,7 +17,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { CAPABILITY_IDS } from "./capabilities";
+import { CAPABILITY_IDS, DOCUMENT_DETAIL_FIELDS } from "./capabilities";
 import { type ClientOptions, type ReadOutcome, readCapability } from "./client";
 import {
   type DeclaredIdentity,
@@ -92,6 +92,11 @@ async function main(): Promise<number> {
         "  --timeout-ms <n>         délai par appel (défaut 30000)",
         "  --out <chemin>           reçu texte (défaut .artifacts/textos-api/receipt-<horodatage>.txt)",
         "  --json-out <chemin>      reçu JSON (défaut à côté du reçu texte)",
+        "  --export-documents-detail <chemin>",
+        "                           écrit à part le détail des jobs d'import",
+        `                           (${DOCUMENT_DETAIL_FIELDS.join(", ")}).`,
+        "                           CONTENU MÉTIER PRIVÉ : hors reçu, hors dépôt,",
+        "                           jamais produit sans ce drapeau.",
         "",
         `Les cinq lectures figées : ${CAPABILITY_IDS.join(", ")}`,
         "",
@@ -173,7 +178,18 @@ async function main(): Promise<number> {
   const toRun =
     selected && selected !== "true" ? [selected] : [...CAPABILITY_IDS];
 
-  const clientOptions: ClientOptions = { host, workspaceId, maxPages, timeoutMs };
+  // Export de détail des jobs d'import : CONTENU MÉTIER PRIVÉ (dont des titres de
+  // documents). Hors du reçu, dans un fichier distinct, sur demande explicite.
+  const detailPath = args.get("export-documents-detail");
+  const wantsDetail = detailPath !== undefined && detailPath !== "true";
+
+  const clientOptions: ClientOptions = {
+    host,
+    workspaceId,
+    maxPages,
+    timeoutMs,
+    collectDocumentsDetail: wantsDetail,
+  };
 
   const outcomes: ReadOutcome[] = [];
   for (const capabilityId of toRun) {
@@ -199,6 +215,42 @@ async function main(): Promise<number> {
     process.stderr.write("GARDE-FOU DE RÉDACTION — aucun reçu écrit. Violations :\n");
     for (const v of violations) process.stderr.write(`  · ${v.path} : ${v.reason}\n`);
     return 2;
+  }
+
+  if (wantsDetail) {
+    const documents = outcomes.find((o) => o.capabilityId === "textos.list_documents@1");
+    const rows = documents?.documentsDetail ?? [];
+    const target = resolve(detailPath as string);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(
+      target,
+      `${JSON.stringify(
+        {
+          exportKind: "textos-lot-a-documents-detail",
+          warning:
+            "CONTENU MÉTIER PRIVÉ — contient des titres de documents (originalName). " +
+            "Ce fichier n'est PAS un reçu : il ne porte aucune attestation de réception. " +
+            "Ne pas committer, ne pas coller dans une conversation.",
+          fields: DOCUMENT_DETAIL_FIELDS,
+          calledAtUtc: receipt.calledAtUtc,
+          host,
+          workspaceId,
+          capabilityId: "textos.list_documents@1",
+          verdict: documents?.verdict ?? "not_run",
+          completeness: documents?.completeness ?? null,
+          windowCaveat:
+            "au maximum les 50 jobs d'import les plus récents, sans curseur — ne dit rien des documents plus anciens",
+          rowCount: rows.length,
+          rows,
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    process.stderr.write(
+      `export détail documents : ${target} (CONTENU MÉTIER PRIVÉ — hors reçu, ne pas committer)\n`,
+    );
   }
 
   const stamp = receipt.calledAtUtc.replace(/[:.]/g, "-");
