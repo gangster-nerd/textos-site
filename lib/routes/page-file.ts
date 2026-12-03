@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { LOCALES, localeRouteGroup, type Locale } from "@/lib/i18n/locales";
+import { CONTENT_LOCALES, localeRouteGroup, type ContentLocale } from "@/lib/i18n/locales";
 
 /**
  * Résolution ROUTE → FICHIER, en un seul endroit.
@@ -20,7 +20,7 @@ import { LOCALES, localeRouteGroup, type Locale } from "@/lib/i18n/locales";
 /** Racines candidates d'une route, par ordre de recherche. */
 function searchRoots(root: string): string[] {
   return [
-    ...LOCALES.map((locale) => path.join(root, "app", localeRouteGroup(locale))),
+    ...CONTENT_LOCALES.map((locale) => path.join(root, "app", localeRouteGroup(locale))),
     path.join(root, "app"),
   ];
 }
@@ -62,8 +62,8 @@ export function dynamicPageFileExists(root: string, collection: string): boolean
  * Renvoie `null` pour une route qui n'est portée par aucun groupe de locale (p. ex. un fichier
  * resté à la racine de `app/`).
  */
-export function routeLocale(root: string, segments: readonly string[]): Locale | null {
-  for (const locale of LOCALES) {
+export function routeLocale(root: string, segments: readonly string[]): ContentLocale | null {
+  for (const locale of CONTENT_LOCALES) {
     const base = path.join(root, "app", localeRouteGroup(locale));
     const exact = path.join(base, ...segments, "page.tsx");
     const dynamic =

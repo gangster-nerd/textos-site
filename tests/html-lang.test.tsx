@@ -31,7 +31,7 @@ import { describe, expect, test } from "vitest";
 
 import { SiteDocument } from "@/components/site/SiteDocument";
 import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
-import { LOCALES, type Locale } from "@/lib/i18n/locales";
+import { CONTENT_LOCALES, type ContentLocale } from "@/lib/i18n/locales";
 import { routeLocale } from "@/lib/routes/page-file";
 
 import EnglishRootLayout from "@/app/(en)/layout";
@@ -49,7 +49,7 @@ function renderDocument(element: React.ReactElement) {
 // ── A. Le document rendu ────────────────────────────────────────────────────────────────────────
 
 describe("A. <html lang> sur le document RENDU", () => {
-  const roots: ReadonlyArray<{ name: string; locale: Locale; element: React.ReactElement }> = [
+  const roots: ReadonlyArray<{ name: string; locale: ContentLocale; element: React.ReactElement }> = [
     { name: "app/(fr)/layout.tsx", locale: "fr", element: <FrenchRootLayout><p /></FrenchRootLayout> },
     { name: "app/(en)/layout.tsx", locale: "en", element: <EnglishRootLayout><p /></EnglishRootLayout> },
     { name: "app/not-found.tsx", locale: "en", element: <NotFound /> },
@@ -66,7 +66,7 @@ describe("A. <html lang> sur le document RENDU", () => {
 
     test(`${root.name} ne déclare AUCUNE autre locale sur <html>`, () => {
       const $ = renderDocument(root.element);
-      for (const other of LOCALES.filter((l) => l !== root.locale)) {
+      for (const other of CONTENT_LOCALES.filter((l) => l !== root.locale)) {
         expect($("html").attr("lang")).not.toBe(other);
       }
     });
@@ -78,7 +78,7 @@ describe("A. <html lang> sur le document RENDU", () => {
       expect(skip.text().trim()).toBe(LAYOUT_STRINGS[root.locale].skipToContent);
       // …et PAS le texte d'une autre locale : c'était l'état du site français, dont le premier
       // élément focusable annonçait « Skip to content ».
-      for (const other of LOCALES.filter((l) => l !== root.locale)) {
+      for (const other of CONTENT_LOCALES.filter((l) => l !== root.locale)) {
         expect(skip.text().trim()).not.toBe(LAYOUT_STRINGS[other].skipToContent);
       }
     });
@@ -100,7 +100,7 @@ describe("A. <html lang> sur le document RENDU", () => {
   // LE garde-fou de dérivation : `SiteDocument` rend la locale qu'on lui DONNE, pour chacune.
   // Un retour à un littéral codé en dur fait échouer au moins une itération — c'est précisément
   // ce qu'un test de chaîne de source ne pouvait pas faire.
-  for (const locale of LOCALES) {
+  for (const locale of CONTENT_LOCALES) {
     test(`SiteDocument rend la locale reçue (${locale}), sans valeur en dur`, () => {
       const $ = renderDocument(
         <SiteDocument locale={locale}>
@@ -157,7 +157,7 @@ describe("B. <html lang> dans l'EXPORT STATIQUE (out/)", () => {
           relative === "404.html" ? "en" : routeLocale(ROOT, segmentsOf(relative));
 
         expect(declared, `${relative} : <html> sans attribut lang`).toBeTruthy();
-        expect(LOCALES as readonly string[], `${relative} : lang="${declared}" hors LOCALES`).toContain(
+        expect(CONTENT_LOCALES as readonly string[], `${relative} : lang="${declared}" hors CONTENT_LOCALES`).toContain(
           declared,
         );
         expect(

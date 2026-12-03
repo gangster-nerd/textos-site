@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { PRODUCT_SIGN_IN_LABEL } from "@/lib/conversion/product-entry";
 import { LAYOUT_STRINGS, foreignLabelLang } from "@/lib/i18n/layout-strings";
-import type { Locale } from "@/lib/i18n/locales";
+import type { ContentLocale } from "@/lib/i18n/locales";
 import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
 
 /**
@@ -25,7 +25,7 @@ import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
  * les pages derrière eux sont anglaises, et un libellé traduit mentirait sur sa destination
  * (cf. `lib/i18n/layout-strings.ts`).
  */
-export function SiteHeader({ locale }: { locale: Locale }) {
+export function SiteHeader({ locale }: { locale: ContentLocale }) {
   const signIn = productSignInForHeader();
   const foreign = foreignLabelLang(locale);
   return (

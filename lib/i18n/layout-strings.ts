@@ -1,4 +1,4 @@
-import type { Locale } from "./locales";
+import type { ContentLocale } from "./locales";
 
 /**
  * Textes du LAYOUT (le cadre du document), par locale.
@@ -25,7 +25,7 @@ export interface LayoutStrings {
   legalNavLabel: string;
 }
 
-export const LAYOUT_STRINGS: Record<Locale, LayoutStrings> = {
+export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
   fr: {
     skipToContent: "Aller au contenu",
     mainNavLabel: "Navigation principale",
@@ -42,6 +42,6 @@ export const LAYOUT_STRINGS: Record<Locale, LayoutStrings> = {
  * Langue à déclarer sur un libellé anglais inséré dans un document d'une autre locale.
  * `undefined` quand le document est déjà anglais : un `lang="en"` redondant n'apporte rien.
  */
-export function foreignLabelLang(documentLocale: Locale): "en" | undefined {
+export function foreignLabelLang(documentLocale: ContentLocale): "en" | undefined {
   return documentLocale === "en" ? undefined : "en";
 }

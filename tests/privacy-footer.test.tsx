@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 
 import { SiteDocument } from "@/components/site/SiteDocument";
 import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
-import { LOCALES } from "@/lib/i18n/locales";
+import { CONTENT_LOCALES } from "@/lib/i18n/locales";
 import { resolvePageFile } from "@/lib/routes/page-file";
 
 const ROOT = process.cwd();
@@ -61,7 +61,7 @@ describe("pied de page public — routes réelles seulement", () => {
   // rien du montage — on vérifie donc sur le DOCUMENT RENDU, pour chaque racine.
   test("le composant existe et est monté par chaque racine documentaire", () => {
     expect(existsSync(footer)).toBe(true);
-    for (const locale of LOCALES) {
+    for (const locale of CONTENT_LOCALES) {
       const markup = renderToStaticMarkup(
         <SiteDocument locale={locale}>
           <p />
