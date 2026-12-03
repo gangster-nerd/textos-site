@@ -77,7 +77,97 @@ inchangées. Nous étions d'accord sur l'URL ; nous divergions sur la langue.
 
 ---
 
-## 2. Ce que je reprends d'elle, fichier par fichier
+## 2. Le recouvrement, mesuré fichier par fichier
+
+Chiffre refait moi-même plutôt que repris : **19 fichiers touchés par les deux branches, 16 avec un
+contenu différent, 3 IDENTIQUES AU SHA PRÈS.** (Le relevé transmis disait 18 / 14 ; il datait d'avant
+mes derniers commits et d'avant l'ajout de `copy-guards.ts`.)
+
+### Les trois fichiers identiques — convergence totale, sans concertation
+
+```
+app/(fr)/legal/cgv/page.tsx              IDENTIQUE
+app/(fr)/legal/page.tsx                  IDENTIQUE
+lib/commit-to-content/publishability.ts  IDENTIQUE
+```
+
+Deux branches, deux jours d'écart, aucune communication : **le même octet**. Les deux ont déplacé
+les pages légales sous `(fr)` et recalé la même référence de chemin. C'est la meilleure
+confirmation que ces trois-là sont justes.
+
+### Les seize fichiers divergents, et ce que j'en fais
+
+| Fichier | Décision | Raison |
+|---|---|---|
+| `app/layout.tsx` | **supprimé des deux côtés** | Next.js interdit un layout racine au-dessus de plusieurs racines. Même conclusion, indépendamment |
+| `app/(fr)/layout.tsx` | **le mien**, enrichi d'elle | Même mécanisme (groupe de routes, coquille partagée). J'y reprends **une chose** : la métadonnée paramétrée par locale — voir §2 bis, c'est un défaut réel qu'elle avait vu et pas moi |
+| `app/(en)/layout.tsx` | **le mien**, idem | Idem |
+| `app/not-found.tsx` | **le mien — convergence** | Elle a trouvé indépendamment que `not-found.tsx` perd son statut global sous layouts racines multiples et lui a donné sa propre coquille. Identique en intention, divergent en code. Rien à prendre |
+| `app/(fr)/page.tsx` | **le mien** | Le sien porte le lien de version en dur ; le mien monte `LocaleSwitcher`, rendu depuis la table d'alternatives |
+| `app/(en)/en/page.tsx` | **le mien** | Idem |
+| `lib/i18n/locales.ts` | **le mien** | Le sien déduit la langue du CHEMIN (`siteLocaleOfPath`) ; le mien la tient du contenu et la vérifie sur le texte rendu. C'est la déduction par chemin qui a produit les 13 désaccords de §1 |
+| `lib/i18n/copy-guards.ts` | **le SIEN**, adapté sur un nom | Voir §3. Le défaut est réel et je ne l'avais pas vu. Aucun motif ajouté, retiré ni modifié ; provenance en en-tête |
+| `lib/content/attribution-manifest.ts` | **le mien — convergence** | Même défaut trouvé des deux côtés, et elle le décrit mieux que moi : « le manifeste d'attribution rendait une liste VIDE sans rien signaler ». Le mien passe par `resolvePageFile`, le sien par `route-source.ts` |
+| `lib/conversion/delivery-context.ts` | **le mien — convergence** | Idem : `routeExists()` aurait répondu `false` partout |
+| `tests/accueil-fr.test.ts` | **le mien** | Le mien remplace en plus le garde-fou de chaîne de source, qui est l'objet de D1 |
+| `tests/a2-reference-surface.test.tsx` | **le mien** | Même remappage de chemin, via `resolvePageFile` |
+| `tests/attribution-manifest.test.ts` | **le mien** | Idem |
+| `tests/measurement-request.test.ts` | **le mien** | Idem |
+| `tests/methodology-cluster.test.ts` | **le mien** | Idem |
+| `tests/value-story.test.ts` | **le mien** | Idem |
+
+Et trois fichiers qui n'existent que chez elle, examinés puis écartés — `lib/site/route-source.ts`,
+`app/(en)/not-found.tsx`, son 404 français : raisons dans le tableau de §3.
+
+**Aucune fusion automatique.** Aucun `git merge`, aucun `cherry-pick`, aucun force-push. Les deux
+fichiers repris ont été copiés et relus ligne à ligne.
+
+---
+
+## 2 bis. Le défaut qu'elle avait vu et moi pas — mais plus étroit qu'elle ne l'écrit
+
+Son commit `5594d1f` dit corriger « les métadonnées de la racine étaient en ANGLAIS pour la page
+française servie à `/` ». **Mesuré sur mon export avant correction, c'est faux pour `/`** — cette
+page pose ses propres métadonnées, entièrement françaises, `og:locale` compris.
+
+Mais le défaut existe, ailleurs et en plus petit :
+
+```
+AVANT                og:locale   og:title
+/            (fr)    fr_FR       TextOS — GEO : la visibilité de votre marque…      ✓
+/legal       (fr)    (absent)    TextOS — Authority Intelligence System             ✗ ANGLAIS
+/legal/cgv   (fr)    (absent)    TextOS — Authority Intelligence System             ✗ ANGLAIS
+```
+
+`rootMetadata()` posait `og:title` et `og:description` **en dur, en anglais, pour toutes les
+locales**, et ils **écrasaient** ceux des pages. Les deux pages légales françaises — dont les CGV —
+annonçaient donc un titre de partage anglais et aucune langue.
+
+**Le remède n'est pas de traduire l'accroche** : écrire une accroche française serait une décision
+éditoriale, pas une correction d'accessibilité. Pour le français, les deux champs sont **omis** —
+Next.js les dérive alors du titre et de la description de la page, déjà français et déjà
+approuvés. **Rien n'est inventé, un littéral est retiré.**
+
+```
+APRÈS                og:locale   og:title
+/            (fr)    fr_FR       TextOS — GEO : la visibilité de votre marque…
+/legal       (fr)    fr_FR       Documents légaux — TextOS | TextOS
+/legal/cgv   (fr)    fr_FR       Conditions générales de vente et d'utilisation — TextOS…
+/en          (en)    en_US       TextOS — Authority Intelligence System
+/faq         (en)    en_US       TextOS — Authority Intelligence System
+
+/en : og:title identique=true   og:description identique=true
+```
+
+**Une fausse route, et je la consigne parce qu'elle a failli passer.** Ma première version omettait
+les deux champs pour TOUTES les locales. Les pages françaises étaient réparées — et l'`og:description`
+**anglaise changeait**, passant de l'accroche à la description de page. C'est de la copie publique
+réécrite, exactement ce que je m'étais interdit. Repris : l'anglais garde ses deux chaînes du SHA
+`6c3add64` au caractère près, le français n'en a aucune. Épinglé par un test.
+
+---
+
+## 3. Ce que je reprends d'elle, fichier par fichier
 
 | Fichier | Décision | Raison |
 |---|---|---|
@@ -96,7 +186,7 @@ force-push. Les deux fichiers repris ont été copiés et relus ligne à ligne, 
 
 ---
 
-## 3. Le même défaut était dans MON code, et elle me l'a fait trouver
+## 4. Le même défaut était dans MON code, et elle me l'a fait trouver
 
 Son correctif `cf0618d` porte sur les gardes de copie. **Mon détecteur de langue avait le même
 défaut, et je ne l'avais pas vu.**
@@ -124,7 +214,7 @@ ayant cessé d'éprouver le cas. Elle est donc écrite en échappement `́`, ave
 
 ---
 
-## 4. Vérification demandée par Marc — sur LE MÊME export
+## 5. Vérification demandée par Marc — sur LE MÊME export
 
 Un seul `out/`, construit une fois, 28 pages.
 
@@ -149,7 +239,7 @@ copie (la sienne) et le détecteur de langue (le mien, corrigé par le sien).
 
 ---
 
-## 5. Portes
+## 6. Portes
 
 ```
 $ pnpm typecheck                                           exit 0
@@ -160,7 +250,7 @@ diff d'échecs vs 6c3add64 : 34 / 34, NOUVEAUX 0
 Aucune dépendance ajoutée. Rien dans `legal/`, rien dans `textos-v0`, aucun contact avec l'autre
 branche ni avec la lane Multilingue.
 
-## 6. Ce qui reste ouvert
+## 7. Ce qui reste ouvert
 
 - **Les 13 pages en désaccord** : ma classification est celle de l'export, et elle est en vigueur
   sur cette branche. Si l'intention produit est que ces pages **deviennent** françaises, c'est une

@@ -5,7 +5,7 @@ import { SiteDocument } from "@/components/site/SiteDocument";
 import { rootMetadata } from "@/lib/config/root-metadata";
 import "../globals.css";
 
-export const metadata: Metadata = rootMetadata();
+export const metadata: Metadata = rootMetadata("en");
 
 /**
  * Racine documentaire ANGLAISE. Sert toutes les autres pages publiées — `/en`, `/faq`, `/insights`,
