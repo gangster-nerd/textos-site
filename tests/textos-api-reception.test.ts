@@ -2009,6 +2009,20 @@ describe("contrôle de sortie : aucun identifiant interne dans les fichiers suiv
       motif: /\bBearer\s+[A-Za-z0-9._~+/=-]{24,}/g,
       pourquoi: "forme d'un jeton porteur en clair — `Bearer realm=\"…\"` ne compte pas",
     },
+    // AJOUTÉ le 2026-12-03 : le format NATIF des clés machine, gabarit fourni par F1
+    // depuis le code produit, aucune valeur. C'était la troisième forme manquante, et
+    // celle qui compte le plus ici — mes deux premières sont génériques.
+    //
+    // POURQUOI LES TROIS PARTIES ET LEURS LONGUEURS, et pas le seul préfixe : un motif
+    // sur `txos_v1` seul se déclencherait sur toute documentation qui nomme le format,
+    // y compris ce commentaire. Trois parties aux longueurs minimales ne se satisfont
+    // pas par accident, ce qui rend le motif utilisable dans un dépôt qui parle de ses
+    // propres jetons. Une garde trop large est une garde morte.
+    {
+      quoi: "clé machine au format natif",
+      motif: /\btxos_v1\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{32,}/g,
+      pourquoi: "forme complète d'une clé machine : préfixe, keyPrefix, secret",
+    },
   ];
 
   const racine = process.cwd();
@@ -2019,6 +2033,34 @@ describe("contrôle de sortie : aucun identifiant interne dans les fichiers suiv
   })
     .split("\0")
     .filter((chemin) => chemin.length > 0);
+
+  /**
+   * La forme native est éprouvée sur une valeur ASSEMBLÉE À L'EXÉCUTION, jamais écrite
+   * en entier dans ce fichier : une valeur complète ici ferait échouer le contrôle de
+   * sortie sur son propre test. C'est la même règle que « ne recrée pas la fuite dans
+   * une fixture », appliquée à une valeur qui ne fuit rien mais casserait l'instrument.
+   */
+  it("la forme native se déclenche sur une valeur complète et sur rien d'autre", () => {
+    const forme = FORMES_INTERDITES.find((f) => f.quoi === "clé machine au format natif");
+    expect(forme, "la forme native doit être déclarée").toBeDefined();
+    const motif = new RegExp(forme!.motif.source);
+
+    const complete = ["txos_v1", "A".repeat(12), "B".repeat(43)].join(".");
+    expect(motif.test(complete), "doit se déclencher sur la forme complète").toBe(true);
+
+    // Ce qui NE doit pas se déclencher : la documentation qui nomme le format.
+    for (const innocent of [
+      "txos_v1",
+      "le format natif est txos_v1.<keyPrefix>.<secret>",
+      ["txos_v1", "A".repeat(12)].join("."), // deux parties seulement
+      ["txos_v1", "A".repeat(11), "B".repeat(43)].join("."), // keyPrefix trop court
+      ["txos_v1", "A".repeat(12), "B".repeat(31)].join("."), // secret trop court
+    ]) {
+      expect(motif.test(innocent), `ne doit pas se déclencher sur : ${innocent.slice(0, 40)}`).toBe(
+        false,
+      );
+    }
+  });
 
   it("borne tous les fichiers suivis, et il y en a", () => {
     expect(suivis.length).toBeGreaterThan(20);
