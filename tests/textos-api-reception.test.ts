@@ -1988,6 +1988,27 @@ describe("contrôle de sortie : aucun identifiant interne dans les fichiers suiv
       pourquoi: "désigne un espace de travail réel",
       tolere: estSynthetique,
     },
+    // AJOUTÉ le 2026-12-03 après relecture de Marc. J'avais écrit « aucune valeur de
+    // jeton n'est exposée, confirmé » — or ce contrôle ne cherchait QUE des identifiants
+    // d'environnement, de déploiement, d'espace et d'hôte. Il n'a jamais cherché un
+    // jeton. L'affirmation dépassait donc ce que la mesure établissait, et elle penchait
+    // du côté rassurant. Ces deux formes la rendent mesurable.
+    //
+    // Elles décrivent des VALEURS, pas des mots : la documentation de ce dépôt nomme
+    // `Bearer` et `Authorization` dans son tableau de triage, et doit continuer à le
+    // faire. `Bearer realm="…"` ne doit pas déclencher ; `Bearer` suivi d'une longue
+    // chaîne opaque, oui. C'est la leçon du matin où mon garde-fou a rejeté ma propre
+    // prose : on resserre le motif, on ne censure pas le vocabulaire.
+    {
+      quoi: "jeton d'API préfixé, de longueur réelle",
+      motif: /\b(?:sk|pk|ghp|gho|ghs|github_pat)_[A-Za-z0-9_-]{16,}/g,
+      pourquoi: "forme d'une clé d'API ou d'un jeton GitHub porteur",
+    },
+    {
+      quoi: "valeur opaque derrière le mot Bearer",
+      motif: /\bBearer\s+[A-Za-z0-9._~+/=-]{24,}/g,
+      pourquoi: "forme d'un jeton porteur en clair — `Bearer realm=\"…\"` ne compte pas",
+    },
   ];
 
   const racine = process.cwd();
