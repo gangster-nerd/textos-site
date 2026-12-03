@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { PRODUCT_SIGN_IN_LABEL } from "@/lib/conversion/product-entry";
+import { LAYOUT_STRINGS, foreignLabelLang } from "@/lib/i18n/layout-strings";
+import type { ContentLocale } from "@/lib/i18n/locales";
 import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
 
 /**
@@ -17,21 +19,27 @@ import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
  * Pas de menu mobile repliable : quatre liens courts tiennent sur une seule ligne à 375 px. Un `<details>`
  * ou un bouton d'ouverture ajouterait de l'état, du JavaScript et un piège de focus pour cacher ce
  * qui est déjà lisible.
+ *
+ * LOCALE : l'en-tête suit la locale du document pour ce qu'il ÉCRIT lui-même (`aria-label`). Les
+ * libellés de destination restent en anglais et sont marqués `lang="en"` hors document anglais —
+ * les pages derrière eux sont anglaises, et un libellé traduit mentirait sur sa destination
+ * (cf. `lib/i18n/layout-strings.ts`).
  */
-export function SiteHeader() {
+export function SiteHeader({ locale }: { locale: ContentLocale }) {
   const signIn = productSignInForHeader();
+  const foreign = foreignLabelLang(locale);
   return (
     <header className="site-header">
       <div className="site-header__inner">
         <Link href="/" className="site-header__mark">
           TextOS
         </Link>
-        <nav className="site-header__nav" aria-label="Main">
-          <Link href="/insights">Insights</Link>
-          <Link href="/methodology/authority-presence">Methodology</Link>
-          <Link href="/faq">FAQ</Link>
+        <nav className="site-header__nav" aria-label={LAYOUT_STRINGS[locale].mainNavLabel}>
+          <Link href="/insights" lang={foreign}>Insights</Link>
+          <Link href="/methodology/authority-presence" lang={foreign}>Methodology</Link>
+          <Link href="/faq" lang={foreign}>FAQ</Link>
           {signIn.kind === "render" && (
-            <a href={signIn.href} rel="noopener" data-cta-variant="product_sign_in" data-cta-position="header">
+            <a href={signIn.href} rel="noopener" lang={foreign} data-cta-variant="product_sign_in" data-cta-position="header">
               {PRODUCT_SIGN_IN_LABEL}
             </a>
           )}

@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
+import { pageFileExists } from "@/lib/routes/page-file";
 
 import { conversionConfig } from "./conversion-config";
 import type { CtaDeliveryContext } from "./cta-resolver";
@@ -18,8 +17,10 @@ import type { CtaDeliveryContext } from "./cta-resolver";
 export function deliveryContext(): CtaDeliveryContext {
   return {
     mode: conversionConfig.mode,
-    routeExists: (route) =>
-      existsSync(path.join(process.cwd(), "app", ...route.split("/").filter(Boolean), "page.tsx")),
+    // Résolution déléguée à `lib/routes/page-file` : depuis que chaque locale a sa propre racine
+    // documentaire, une route vit dans `app/(fr)/…` ou `app/(en)/…`. Reconstruire le chemin ici
+    // répondrait `false` pour TOUTES les routes et éteindrait les CTA en silence.
+    routeExists: (route) => pageFileExists(process.cwd(), route.split("/").filter(Boolean)),
     endpointConfigured: conversionConfig.formEndpoint !== null,
     legalNoticePublished: conversionConfig.legalNoticePublished,
   };

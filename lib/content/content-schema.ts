@@ -24,6 +24,31 @@ export const ContentFrontmatterSchema = z
     contentType: ContentTypeSchema,
     language: z.enum(["en", "fr"]),
 
+    /**
+     * FAMILLE DE TRADUCTIONS — l'identité du document À TRAVERS ses langues.
+     *
+     * C'est une RELATION, pas un couple d'URL. Deux documents de même `translationFamilyId` sont
+     * deux versions linguistiques du MÊME document ; ils gardent chacun leur `slug`, leur
+     * `language` et leur route. Rien d'autre ne porte cette information : `relatedContentIds` dit
+     * « en rapport avec », ce qui n'est pas « est la version X de ».
+     *
+     * OPTIONNEL, et c'est l'état réel du corpus : les 17 documents publiés sont tous `en`, aucun
+     * n'a de contrepartie. Un champ obligatoire forcerait à inventer une famille pour des
+     * documents qui n'en ont pas.
+     *
+     * CE QUE CE CHAMP NE PORTE PAS, DÉLIBÉRÉMENT : ni la langue source, ni l'état de
+     * synchronisation d'une traduction avec sa source. Le site PUBLIE des traductions, il n'en
+     * fabrique pas ; la forme qui fait autorité sur « quelle version est la source » et « cette
+     * traduction est-elle à jour » appartient au chantier Multilingue du produit, et sera
+     * raccordée (jonction P1). L'ajouter ici maintenant inventerait un contrat que rien
+     * n'exercerait et qu'il faudrait défaire au raccord. La forme dont le site a besoin est
+     * décrite dans `docs/chantiers/i18n-20261203/L3-langue-du-contenu.md`.
+     */
+    translationFamilyId: z
+      .string()
+      .regex(/^[a-z0-9-]+$/, "identifiant de famille en minuscules, chiffres et tirets")
+      .optional(),
+
     editorialStatus: EditorialStatusSchema,
     indexingPolicy: IndexingPolicySchema,
 

@@ -14,6 +14,7 @@ import {
   toManifestEntries,
 } from "@/lib/content/attribution-manifest";
 import { loadDocument, type ResolvedDocument } from "@/lib/content/content-loader";
+import { resolvePageFile } from "@/lib/routes/page-file";
 import { conversionConfig } from "@/lib/conversion/conversion-config";
 
 const ROOT = process.cwd();
@@ -24,8 +25,10 @@ describe("périmètre du manifeste", () => {
     const collections = routedCollections(ROOT);
     expect(collections).toContain("faq");
     for (const collection of collections) {
-      const route = path.join(ROOT, "app", collection, "[slug]", "page.tsx");
-      expect(readFileSync(route, "utf8").length).toBeGreaterThan(0);
+      // Résolu dans son groupe de locale : `app/(en)/faq/[slug]/page.tsx` aujourd'hui.
+      const route = resolvePageFile(ROOT, [collection, "[slug]"]);
+      expect(route, collection).not.toBeNull();
+      expect(readFileSync(route as string, "utf8").length).toBeGreaterThan(0);
     }
   });
 
