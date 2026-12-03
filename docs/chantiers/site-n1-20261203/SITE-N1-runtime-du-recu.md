@@ -1,6 +1,7 @@
 # SITE-N1 — Le reçu déclare le runtime sur lequel il a été produit
 
-**Date** 03/12/2026 · **Base** `6c3add64` (`origin/main`) · **Branche** `chantier/site-n1-runtime-du-recu`
+**Date** 03/12/2026 · **Branche** `chantier/site-n1-runtime-du-recu`
+**Base** `f1/ci-node-24-20261203`, elle-même issue de `origin/main` — voir §7.
 **Write-set** `gangster-nerd/textos-site` seul, sur branche isolée. Rien n'est fusionné, aucune PR.
 
 ---
@@ -56,18 +57,18 @@ compatibilité ESM/Node 24/Vercel à instruire — le mécanisme est interne et 
 |---|---|
 | `.nvmrc` | créé, `24` — la référence unique |
 | `package.json` | `engines: { "node": ">=24" }`, convention de `textos-v0` |
-| `.github/workflows/ci.yml` | `node-version: 22` → `24`, deux jobs |
 | `scripts/delivery-certification.ts` | `assessRuntime()`, fonction pure + provenance |
 | `scripts/verify-delivery.ts` | lit `.nvmrc`, annonce l'écart **avant** les constructions, l'inscrit au reçu |
 | `tests/delivery-certification.test.ts` | six gardes, les deux branches éprouvées |
 
-**Non bloquant, et pourquoi la CI fait exception.** Aucune lane ne peut changer le Node de son
-conteneur depuis le dépôt : échouer sur cette condition arrêterait toute mesure sur un défaut
-qu'aucune lane ne peut corriger, et mesurer en connaissant la condition vaut mieux que ne pas
-mesurer. **La CI est le seul runtime que le dépôt gouverne**, donc elle est alignée au lieu d'être
-laissée à déclarer un écart permanent. C'est la raison — et la seule — pour laquelle ce lot touche
-`ci.yml`, ce qui dépasse son périmètre initial : sans cela, le dépôt déclarerait `engines >=24`
-pendant que sa propre CI exécute 22, une contradiction que ce lot aurait **introduite**.
+**Non bloquant.** Aucune lane ne peut changer le Node de son conteneur depuis le dépôt : échouer
+sur cette condition arrêterait toute mesure sur un défaut qu'aucune lane ne peut corriger, et
+mesurer en connaissant la condition vaut mieux que ne pas mesurer.
+
+**L'alignement de la CI n'est pas porté par ce lot** — voir §7. Il l'a été dans une première
+version de cette branche, et il est maintenant porté par la branche en dessous, sur décision de
+Marc. Le mécanisme ci-dessus en dépend : une épingle `engines >=24` au-dessus d'une CI en 22 ferait
+mentir le dépôt sur ce que sa propre CI exécute.
 
 **Schéma du reçu : `textos-site-local-ci@1`, inchangé.** Ajout additif, et c'est le précédent de
 `textos-v0`, qui a gardé `textos-local-ci@1` en ajoutant ces mêmes champs. Mesuré : aucun
@@ -104,7 +105,8 @@ aucune version. Mettez `22` dans `.nvmrc` : les six gardes tiennent, la garde de
 simplement que `engines` et la CI disent `22` à leur tour. L'instrument enregistre la condition
 d'une mesure contre la référence que le dépôt déclare, quelle qu'elle soit.
 
-**Ce qui est une décision — la valeur `24`,** aux trois endroits : `.nvmrc`, `engines`, `ci.yml`.
+**Ce qui est une décision — la valeur `24`,** aux deux endroits que porte ce lot : `.nvmrc` et
+`engines`. Le troisième, `ci.yml`, a été tranché par Marc et est porté par la branche en dessous.
 
 **Pourquoi je l'ai posée plutôt que laissée en blanc.** Non par préférence, mais parce que la
 mesure ne laisse pas la question ouverte :
@@ -126,7 +128,32 @@ valide**, jamais ce qui est servi. Vercel construit avec son propre réglage de 
 **Si l'arbitrage tranche autrement**, un seul geste suffit, et le mécanisme survit :
 
 ```
-.nvmrc → 22 · package.json engines → ">=22" · ci.yml → inchangée à 22
+.nvmrc → 22 · package.json engines → ">=22"
 ```
 
 Rien n'est fusionné, aucune PR : cette branche est une proposition, pas un état de fait.
+
+## 7. Pourquoi cette branche est empilée sur une autre
+
+Ce lot a d'abord aligné `ci.yml` lui-même (`22 → 24`), avec le raisonnement du §6. Il se trouve que
+**Marc avait tranché l'alignement de la CI pendant que ce lot était en cours**, et qu'il a été poussé
+en parallèle sur `f1/ci-node-24-20261203` : deux lignes, identiques aux miennes. Deux branches
+changeaient donc les mêmes deux lignes sans le savoir.
+
+**Une seule doit les porter, et ce n'est pas celle-ci** — pour une raison qui n'est ni technique ni
+discutable : *Marc a demandé l'alignement de la CI ; il n'a pas demandé d'épingler `engines` et
+`.nvmrc`.* Une branche qui porte les deux lui interdit de prendre l'un sans l'autre.
+
+**Mais retirer `ci.yml` en restant sur `main` rendrait ce lot rouge**, et par sa propre garde : la
+garde de dérive exige que chaque `node-version:` de la CI s'accorde avec `.nvmrc`. C'est exactement
+la mutation M2 de `PREUVES.md`, déjà prouvée rouge. Une épingle `>=24` au-dessus d'une CI en 22 est
+précisément l'incohérence que ce lot existe pour rendre visible.
+
+**D'où l'empilement.** Cette branche part de `f1/ci-node-24-20261203` : son propre diff ne touche
+plus `ci.yml`, et sa garde reste verte parce que l'arbre, lui, est cohérent. Les deux décisions
+restent séparables — dans le seul ordre qui le soit :
+
+1. `f1/ci-node-24-20261203` seule → la CI valide ce que Vercel construit. Décision de Marc, rendue.
+2. puis celle-ci → le dépôt déclare sa cible et le reçu enregistre la condition de sa mesure.
+
+L'inverse n'est pas disponible, et ne devrait pas l'être.
