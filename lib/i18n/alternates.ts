@@ -51,6 +51,22 @@ export const LOCALISED_DOCUMENTS: readonly LocalisedDocument[] = [
   { id: "homepage", urls: { fr: "/", en: "/en" } },
 ];
 
+/**
+ * CE MODULE NE CONNAÎT QUE LES PAGES ÉCRITES À LA MAIN.
+ *
+ * Les documents de `content/` portent leur relation de traduction sur eux-mêmes
+ * (`translationFamilyId`), et `lib/i18n/content-families.ts` en dérive les familles et leurs URL.
+ * Rien n'est recopié ici : une URL de corpus écrite à la main dériverait au premier renommage de
+ * slug, et le sélecteur proposerait un lien mort.
+ *
+ * La CONSOMMATION de ces familles — sélecteur sur une page de contenu, `hreflang`, `sitemap` par
+ * locale — est le lot suivant. J'ai d'abord écrit ici un point d'injection avec un état mutable de
+ * module ; je l'ai retiré : personne ne l'appelait, et un état global mutable dans un build
+ * statique est dépendant de l'ordre d'import. Le raccord se fera en passant les familles en
+ * paramètre, quand il y aura une famille à passer. **Il n'y en a aucune aujourd'hui** — mesuré :
+ * 17 documents, tous `en`, aucun `translationFamilyId`.
+ */
+
 /** Toutes les paires (locale, URL) de la table, à plat. */
 function entries(): ReadonlyArray<{ id: string; locale: ContentLocale; url: string }> {
   return LOCALISED_DOCUMENTS.flatMap((doc) =>
