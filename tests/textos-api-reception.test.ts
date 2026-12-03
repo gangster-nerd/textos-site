@@ -975,6 +975,11 @@ describe("le reçu", () => {
       timeoutMs: 30_000,
     });
     expect(receipt.clientVersion).toBe(CLIENT_VERSION);
+    // La version doit avoir bougé depuis la première : le reçu a changé de forme et de
+    // sémantique plusieurs fois, et deux comportements différents ne doivent pas se
+    // déclarer sous la même version — un reçu est lu plus tard, sans son code.
+    expect(CLIENT_VERSION).not.toBe("lot-a-reception/1.0.0");
+    expect(CLIENT_VERSION).toMatch(/^lot-a-reception\/\d+\.\d+\.\d+$/);
     expect(receipt.calledAtUtc).toMatch(/Z$/);
     expect(receipt.host).toBe(HOST);
     expect(receipt.workspaceId).toBe(WORKSPACE);

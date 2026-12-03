@@ -10,8 +10,25 @@
  * ces cinq opérations sont `inline`.
  */
 
-/** Version du client opérateur, reportée dans chaque reçu. */
-export const CLIENT_VERSION = "lot-a-reception/1.0.0";
+/**
+ * Version du client opérateur, reportée dans chaque reçu.
+ *
+ * RÈGLE : elle change dès que la FORME ou la SÉMANTIQUE d'un reçu change, pas seulement
+ * quand le code change. Un reçu est lu plus tard, souvent sans son code : si deux
+ * comportements différents se déclarent sous la même version, on ne peut plus savoir ce
+ * qu'un vieux reçu affirmait.
+ *
+ * Elle était restée à 1.0.0 pendant que le reçu gagnait l'âge de la référence runtime,
+ * la qualification, les décomptes par section et le modèle à trois états — de sorte que
+ * le reçu de référence du matin et celui de l'après-midi se déclaraient identiques en
+ * affirmant des choses différentes. C'est le défaut que cette règle ferme.
+ *
+ * 1.0.0  cinq lectures, reçu, garde-fou de rédaction
+ * 1.1.0  référence runtime datée, fenêtre de fraîcheur
+ * 1.2.0  qualification des documents, hors des cinq
+ * 1.3.0  décomptes par section, trois états, « vide » exige des sections décomptées
+ */
+export const CLIENT_VERSION = "lot-a-reception/1.3.0";
 
 /** Mode de complétude attendu d'une lecture, selon son contrat réel. */
 export type PaginationMode =
