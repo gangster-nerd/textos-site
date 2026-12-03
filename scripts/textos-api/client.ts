@@ -197,6 +197,12 @@ export interface ClientOptions {
    * seulement sur demande explicite de l'opérateur.
    */
   readonly collectDocumentsDetail?: boolean;
+  /**
+   * Ajoute les TITRES de documents au détail collecté. Contenu métier privé :
+   * second accord explicite, distinct de `collectDocumentsDetail`, et destiné à un
+   * fichier local — jamais à une transmission.
+   */
+  readonly includeDocumentTitles?: boolean;
 }
 
 const DEFAULT_MAX_PAGES = 50;
@@ -502,7 +508,7 @@ export async function readCapability(
       pageNotes.push(...raw.shape.notes);
       if (wantsDetail && Array.isArray(raw.result)) {
         for (const doc of raw.result) {
-          const projected = projectDocumentDetail(doc);
+          const projected = projectDocumentDetail(doc, opts.includeDocumentTitles === true);
           if (projected) documentsDetail.push(projected);
         }
       }

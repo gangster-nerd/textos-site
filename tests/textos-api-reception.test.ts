@@ -15,6 +15,7 @@ import {
   CAPABILITY_IDS,
   CLIENT_VERSION,
   DOCUMENT_DETAIL_FIELDS,
+  DOCUMENT_TITLE_FIELDS,
   projectDocumentDetail,
   resolveCapability,
 } from "@/scripts/textos-api/capabilities";
@@ -998,7 +999,7 @@ describe("export de détail des documents — hors reçu, sur demande explicite"
     expect(JSON.stringify(out)).not.toMatch(/contrat-prive/);
   });
 
-  it("collecte UNIQUEMENT les cinq champs autorisés avec le drapeau", async () => {
+  it("avec le drapeau, collecte les QUATRE champs structurels et AUCUN titre", async () => {
     const { fetchImpl } = stubFetch([
       () => jsonResponse(resultEnvelope("textos.list_documents@1", docs)),
     ]);
@@ -1009,17 +1010,78 @@ describe("export de détail des documents — hors reçu, sur demande explicite"
     expect(out.documentsDetail).toEqual([
       {
         jobId: "job_1",
-        originalName: "contrat-prive.docx",
         status: "failed",
         createdAt: "2026-12-01T00:00:00Z",
         failureCode: "parse_error",
       },
     ]);
-    // La projection est une allowlist : tout le reste est écarté.
+    // Le titre n'y est PAS : cet export est transmissible par construction.
     const serialized = JSON.stringify(out.documentsDetail);
+    expect(serialized).not.toMatch(/contrat-prive/);
+    expect(serialized).not.toMatch(/originalName/);
     expect(serialized).not.toMatch(/secretInterne/);
     expect(serialized).not.toMatch(/texteExtrait/);
     expect(serialized).not.toMatch(/provenance/);
+  });
+
+  it("les titres exigent un SECOND accord, distinct du premier", async () => {
+    // Le drapeau des titres SEUL ne collecte rien : il ne contourne pas le premier.
+    const a = stubFetch([() => jsonResponse(resultEnvelope("textos.list_documents@1", docs))]);
+    const sansExport = await readCapability(
+      "textos.list_documents@1",
+      opts(a.fetchImpl, { includeDocumentTitles: true }),
+    );
+    expect(sansExport.documentsDetail).toBeUndefined();
+    expect(JSON.stringify(sansExport)).not.toMatch(/contrat-prive/);
+
+    // Les deux ensemble ajoutent le titre, et rien d'autre.
+    const b = stubFetch([() => jsonResponse(resultEnvelope("textos.list_documents@1", docs))]);
+    const avecTitres = await readCapability(
+      "textos.list_documents@1",
+      opts(b.fetchImpl, { collectDocumentsDetail: true, includeDocumentTitles: true }),
+    );
+    expect(avecTitres.documentsDetail).toEqual([
+      {
+        jobId: "job_1",
+        status: "failed",
+        createdAt: "2026-12-01T00:00:00Z",
+        failureCode: "parse_error",
+        originalName: "contrat-prive.docx",
+      },
+    ]);
+    const serialized = JSON.stringify(avecTitres.documentsDetail);
+    expect(serialized).not.toMatch(/secretInterne/);
+    expect(serialized).not.toMatch(/texteExtrait/);
+  });
+
+  it("qualifier par ÉLIMINATION ne demande aucun titre", async () => {
+    // Trois jobs, un seul en échec : il s'identifie sans titre.
+    const fenetre = [
+      { jobId: "job_a", originalName: "a.docx", status: "ready", createdAt: "2026-12-01T00:00:00Z" },
+      {
+        jobId: "job_b",
+        originalName: "b.pdf",
+        status: "failed",
+        createdAt: "2026-12-02T00:00:00Z",
+        failureCode: "parse_error",
+      },
+      { jobId: "job_c", originalName: "c.md", status: "ready", createdAt: "2026-12-03T00:00:00Z" },
+    ];
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", fenetre)),
+    ]);
+    const out = await readCapability(
+      "textos.list_documents@1",
+      opts(fetchImpl, { collectDocumentsDetail: true }),
+    );
+    const rows = out.documentsDetail ?? [];
+    expect(rows).toHaveLength(3);
+    const enEchec = rows.filter((r) => r.status === "failed");
+    expect(enEchec).toHaveLength(1);
+    expect(enEchec[0].jobId).toBe("job_b");
+    expect(enEchec[0].failureCode).toBe("parse_error");
+    // Aucun titre n'a servi, et aucun n'est présent.
+    expect(JSON.stringify(rows)).not.toMatch(/\.docx|\.pdf|\.md|originalName/);
   });
 
   it("le drapeau n'affecte aucune autre des cinq lectures", async () => {
@@ -1088,13 +1150,16 @@ describe("export de détail des documents — hors reçu, sur demande explicite"
     expect(projectDocumentDetail("x")).toBeNull();
     expect(projectDocumentDetail([])).toBeNull();
     expect(projectDocumentDetail({ jobId: "j" })).toEqual({ jobId: "j" });
-    expect(DOCUMENT_DETAIL_FIELDS).toEqual([
-      "jobId",
-      "originalName",
-      "status",
-      "createdAt",
-      "failureCode",
-    ]);
+    // Les champs structurels ne contiennent AUCUN titre.
+    expect(DOCUMENT_DETAIL_FIELDS).toEqual(["jobId", "status", "createdAt", "failureCode"]);
+    expect(DOCUMENT_TITLE_FIELDS).toEqual(["originalName"]);
+    expect(DOCUMENT_DETAIL_FIELDS).not.toContain("originalName");
+    // Et la projection par défaut écarte le titre même s'il est présent.
+    expect(projectDocumentDetail({ jobId: "j", originalName: "x.docx" })).toEqual({ jobId: "j" });
+    expect(projectDocumentDetail({ jobId: "j", originalName: "x.docx" }, true)).toEqual({
+      jobId: "j",
+      originalName: "x.docx",
+    });
   });
 });
 

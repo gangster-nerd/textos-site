@@ -167,26 +167,44 @@ qui porte une violation (sortie `2`).
 Deux fichiers sont produits, sous `.artifacts/textos-api/` (ignoré par git) : le reçu
 texte pour lecture humaine, et le reçu JSON pour reprise automatique.
 
-## Export de détail des documents — hors reçu, et jamais par défaut
+## Export de détail des documents — deux niveaux, pas un
 
 Le lot B a besoin du détail des jobs d'import pour qualifier un import en échec. Or
 `originalName` est un **titre de document**, donc un contenu métier privé que le reçu
-exclut. Les deux besoins ne sont pas conciliables dans un même fichier, donc ils ne le
-sont pas :
+exclut. La réponse n'est pas de choisir entre les deux, c'est de **qualifier par
+élimination** : en qualifiant *tous* les jobs de la fenêtre, un job unique en échec
+s'identifie sans aucun titre.
 
 ```bash
+# Niveau 1 — champs structurels, transmissible
 pnpm textos:read-five --executant "<étiquette>" \
   --export-documents-detail .artifacts/textos-api/documents-detail.json
 ```
 
 - Le drapeau est **obligatoire** : sans lui, rien n'est collecté — pas même en mémoire.
-- La projection est une **allowlist** de cinq champs (`jobId`, `originalName`, `status`,
-  `createdAt`, `failureCode`). Tout autre champ du job est écarté, y compris
-  `provenance` et tout texte extrait.
-- Le fichier est **distinct du reçu**, porte un avertissement en tête, et **n'atteste
-  rien** : il n'est pas un reçu de réception.
-- Il va sous `.artifacts/` (ignoré par git). **Ne pas committer, ne pas coller dans une
-  conversation.**
+- La projection est une **allowlist** de quatre champs structurels : `jobId`, `status`,
+  `createdAt`, `failureCode`. **Aucun titre, aucun contenu rédactionnel.** Tout autre
+  champ est écarté, `provenance` et tout texte extrait compris.
+- Ce niveau est **transmissible par construction** : il ne peut pas porter de titre,
+  donc il ne peut pas en faire fuiter un par inadvertance.
+
+```bash
+# Niveau 2 — titres inclus, fichier LOCAL seulement
+pnpm textos:read-five --executant "<étiquette>" \
+  --export-documents-detail .artifacts/textos-api/documents-detail.json \
+  --include-document-titles
+```
+
+- Second accord **explicite et distinct** du premier. Le drapeau des titres **seul** ne
+  collecte rien : il ne contourne pas le premier.
+- `originalName` est alors ajouté, et **rien d'autre**. Le fichier devient un **contenu
+  métier privé** : fichier local, à ne pas transmettre, à ne pas coller dans une
+  conversation.
+- L'export porte `containsDocumentTitles` et un avertissement en tête qui change selon
+  le niveau, pour qu'on sache ce qu'on a en main sans l'ouvrir.
+
+Dans les deux cas, le fichier est **distinct du reçu**, **n'atteste rien**, et va sous
+`.artifacts/` (ignoré par git).
 
 Le reçu, lui, reste propre : un contrôle vérifie qu'aucun champ de document n'y entre
 même quand l'export est produit, et que le garde-fou refuserait le reçu si quelqu'un
@@ -217,14 +235,15 @@ chaque fusion dans le tronc, et passez `--runtime-deployment`, `--runtime-sha`,
 npx vitest run tests/textos-api-reception.test.ts
 ```
 
-61 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+63 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
 fenêtre des 50 documents, enveloppe `{ documents }` refusée, `originSubjects` absent
 signalé, `providerVerification` inattendu signalé, garde-fou de rédaction, cloisonnement
 des surfaces publiques, direction de l'inférence d'exposition, âge de la référence
-runtime, isolation de l'export de détail des documents.
+runtime, isolation de l'export de détail des documents et séparation de ses deux niveaux,
+qualification par élimination.
 
 **Limites de ces contrôles** : toutes leurs données sont **synthétiques** et le `fetch`
 est injecté. Ils testent le **client** — le découpage des réponses, la pagination, la

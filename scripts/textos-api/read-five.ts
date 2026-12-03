@@ -17,7 +17,11 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { CAPABILITY_IDS, DOCUMENT_DETAIL_FIELDS } from "./capabilities";
+import {
+  CAPABILITY_IDS,
+  DOCUMENT_DETAIL_FIELDS,
+  DOCUMENT_TITLE_FIELDS,
+} from "./capabilities";
 import { type ClientOptions, type ReadOutcome, readCapability } from "./client";
 import {
   type DeclaredIdentity,
@@ -95,8 +99,11 @@ async function main(): Promise<number> {
         "  --export-documents-detail <chemin>",
         "                           écrit à part le détail des jobs d'import",
         `                           (${DOCUMENT_DETAIL_FIELDS.join(", ")}).`,
-        "                           CONTENU MÉTIER PRIVÉ : hors reçu, hors dépôt,",
-        "                           jamais produit sans ce drapeau.",
+        "                           Hors reçu, hors dépôt, jamais sans ce drapeau.",
+        "  --include-document-titles",
+        `                           ajoute ${DOCUMENT_TITLE_FIELDS.join(", ")} à l'export.`,
+        "                           CONTENU MÉTIER PRIVÉ : fichier LOCAL seulement,",
+        "                           ne pas transmettre. Second accord, distinct.",
         "",
         `Les cinq lectures figées : ${CAPABILITY_IDS.join(", ")}`,
         "",
@@ -182,6 +189,9 @@ async function main(): Promise<number> {
   // documents). Hors du reçu, dans un fichier distinct, sur demande explicite.
   const detailPath = args.get("export-documents-detail");
   const wantsDetail = detailPath !== undefined && detailPath !== "true";
+  // Second accord, DISTINCT du premier : les titres sont un contenu privé réservé à un
+  // fichier local. L'export par défaut ne les porte pas, donc il est transmissible.
+  const wantsTitles = wantsDetail && args.get("include-document-titles") === "true";
 
   const clientOptions: ClientOptions = {
     host,
@@ -189,6 +199,7 @@ async function main(): Promise<number> {
     maxPages,
     timeoutMs,
     collectDocumentsDetail: wantsDetail,
+    includeDocumentTitles: wantsTitles,
   };
 
   const outcomes: ReadOutcome[] = [];
@@ -227,11 +238,17 @@ async function main(): Promise<number> {
       `${JSON.stringify(
         {
           exportKind: "textos-lot-a-documents-detail",
-          warning:
-            "CONTENU MÉTIER PRIVÉ — contient des titres de documents (originalName). " +
-            "Ce fichier n'est PAS un reçu : il ne porte aucune attestation de réception. " +
-            "Ne pas committer, ne pas coller dans une conversation.",
-          fields: DOCUMENT_DETAIL_FIELDS,
+          containsDocumentTitles: wantsTitles,
+          warning: wantsTitles
+            ? "CONTENU MÉTIER PRIVÉ — contient des titres de documents (originalName). " +
+              "Fichier LOCAL : ne pas committer, ne pas transmettre, ne pas coller dans une " +
+              "conversation. Ce fichier n'est PAS un reçu et n'atteste aucune réception."
+            : "Champs STRUCTURELS seulement — aucun titre de document, aucun contenu " +
+              "rédactionnel. Transmissible pour qualifier les imports par élimination. " +
+              "Ce fichier n'est PAS un reçu et n'atteste aucune réception.",
+          fields: wantsTitles
+            ? [...DOCUMENT_DETAIL_FIELDS, ...DOCUMENT_TITLE_FIELDS]
+            : DOCUMENT_DETAIL_FIELDS,
           calledAtUtc: receipt.calledAtUtc,
           host,
           workspaceId,
@@ -249,7 +266,11 @@ async function main(): Promise<number> {
       "utf8",
     );
     process.stderr.write(
-      `export détail documents : ${target} (CONTENU MÉTIER PRIVÉ — hors reçu, ne pas committer)\n`,
+      `export détail documents : ${target} (${
+        wantsTitles
+          ? "CONTENU MÉTIER PRIVÉ, titres inclus — fichier local, ne pas transmettre"
+          : "champs structurels seulement, aucun titre — transmissible"
+      }, hors reçu, ne pas committer)\n`,
     );
   }
 

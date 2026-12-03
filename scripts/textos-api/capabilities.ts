@@ -259,29 +259,45 @@ const listGithubConnections: CapabilityDescriptor = {
 };
 
 /**
- * Les SEULS champs d'un job d'import qu'un export de détail peut porter.
- * Demandés par F1 pour qualifier un import en échec (lot B). Toute autre clé est
- * écartée : la projection est une allowlist, pas un filtre.
+ * Champs STRUCTURELS d'un job d'import : les seuls que l'export porte par défaut.
+ * Aucun n'est un contenu rédactionnel, donc cet ensemble est transmissible.
+ *
+ * Suffisent à qualifier un import en échec par ÉLIMINATION : en qualifiant tous les
+ * jobs de la fenêtre, un job unique en échec s'identifie sans aucun titre. C'est
+ * l'arbitrage retenu avec F1 — il évite la décision sur les titres au lieu de la
+ * prendre à la place de l'humain.
  */
 export const DOCUMENT_DETAIL_FIELDS: readonly string[] = Object.freeze([
   "jobId",
-  "originalName",
   "status",
   "createdAt",
   "failureCode",
 ]);
 
 /**
- * Projette un job d'import sur les cinq champs autorisés.
- *
- * ATTENTION : `originalName` est un TITRE DE DOCUMENT, donc un contenu métier privé.
- * Cette projection n'alimente JAMAIS le reçu — seulement un export de détail
- * explicitement demandé, écrit dans un fichier distinct, hors dépôt.
+ * Champs de TITRE : contenu métier privé. Jamais dans le reçu, jamais dans l'export
+ * par défaut, et jamais transmis dans une conversation. Ils n'entrent dans l'export
+ * local que sur un second accord explicite, distinct de celui de l'export.
  */
-export function projectDocumentDetail(doc: unknown): Record<string, unknown> | null {
+export const DOCUMENT_TITLE_FIELDS: readonly string[] = Object.freeze(["originalName"]);
+
+/**
+ * Projette un job d'import sur les champs autorisés.
+ *
+ * Par défaut : les quatre champs structurels seulement. `includeTitles` ajoute les
+ * titres — contenu privé, réservé à un fichier local, sur demande explicite.
+ * Cette projection n'alimente JAMAIS le reçu.
+ */
+export function projectDocumentDetail(
+  doc: unknown,
+  includeTitles = false,
+): Record<string, unknown> | null {
   if (!isPlainObject(doc)) return null;
+  const fields = includeTitles
+    ? [...DOCUMENT_DETAIL_FIELDS, ...DOCUMENT_TITLE_FIELDS]
+    : DOCUMENT_DETAIL_FIELDS;
   const out: Record<string, unknown> = {};
-  for (const field of DOCUMENT_DETAIL_FIELDS) {
+  for (const field of fields) {
     if (field in doc) out[field] = doc[field];
   }
   return out;
