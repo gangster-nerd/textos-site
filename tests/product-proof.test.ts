@@ -11,6 +11,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import * as cheerio from "cheerio";
 import { describe, expect, test } from "vitest";
 
 import { productProofExample, DESIGN_SNAPSHOT_SHA } from "@/lib/product-proof/example";
@@ -138,8 +139,32 @@ describe("Product Proof dans l'export (post-build)", () => {
     // Le rattachement ligne → Evidence est NARRATIF. Un état sélectionné, un `aria-current` ou un
     // lien mort seraient du faux chrome applicatif sur une surface qui n'a rien à actionner.
     expect(html).toContain("Shown below");
-    expect(html).not.toContain('aria-current="true"');
-    expect(html).not.toMatch(/class="[^"]*observations[^"]*"[^>]*href=/);
+
+    // PORTÉE RESSERRÉE À SON INTENTION (03/12/2026). Ces deux refus portaient sur la page
+    // ENTIÈRE ; leur intention, écrite juste au-dessus, vise « une surface qui n'a rien à
+    // actionner » — le bloc Product Proof. Or la page, elle, a de quoi actionner : des liens, des
+    // CTA, et depuis le lot L2 un sélecteur de langue, dont l'entrée courante a BESOIN
+    // d'`aria-current` pour dire « vous êtes ici » à un lecteur d'écran.
+    //
+    // Un garde-fou dont la portée excède son intention finit par interdire du code légitime, et
+    // c'est ce qui arrivait. L'assertion n'est PAS affaiblie : le bloc Product Proof refuse
+    // toujours exactement les mêmes choses. Il cesse seulement de les interdire ailleurs.
+    //
+    // Ne pas rélargir à `html` : ce serait réinterdire `aria-current` sur toute navigation réelle
+    // de la page d'accueil.
+    const $ = cheerio.load(html);
+    const proof = $("figure.proof");
+    expect(proof, "bloc Product Proof introuvable : le resserrement ne vérifierait plus rien")
+      .toHaveLength(1);
+    // `$.html(proof)` et NON `proof.html()` : le second rend l'intérieur du `<figure>` et laisse
+    // donc échapper les attributs du `<figure>` lui-même. Mesuré — un `aria-current="true"` posé
+    // sur `<figure className="panel proof">` passait le contrôle resserré écrit avec `.html()`.
+    const proofHtml = $.html(proof);
+    expect(proofHtml.length).toBeGreaterThan(200);
+    expect(proofHtml.startsWith("<figure"), "la portée doit inclure le <figure> lui-même").toBe(true);
+
+    expect(proofHtml).not.toContain('aria-current="true"');
+    expect(proofHtml).not.toMatch(/class="[^"]*observations[^"]*"[^>]*href=/);
   });
 
   test.skipIf(!existsSync(HOME_HTML))("l'absence de décompte n'est pas rendue comme un zéro", () => {

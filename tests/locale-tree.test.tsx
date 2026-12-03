@@ -114,9 +114,11 @@ describe("B. le sélecteur de langue", () => {
         renderToStaticMarkup(<LocaleSwitcher locale={locale} currentUrl={url} />),
       );
       expect($(".locale-switcher__current").text().trim()).toBe(LAYOUT_STRINGS[locale].endonym);
-      // La langue courante n'est PAS un lien : c'est ce qui la désigne, faute d'`aria-current`
-      // (collision avec tests/product-proof.test.ts:141, expliquée dans le composant).
-      expect($(`.locale-switcher__current`).is("a")).toBe(false);
+      // « Vous êtes ici », pour qui n'a pas l'œil : l'entrée courante n'est pas un lien (visible)
+      // ET porte `aria-current` (audible). Les deux, parce qu'ils ne s'adressent pas au même
+      // visiteur.
+      expect($(".locale-switcher__current").attr("aria-current")).toBe("true");
+      expect($(".locale-switcher__current").is("a")).toBe(false);
       expect($(".locale-switcher a").length).toBe(alternatesFor(url).length);
 
       const liens = $(".locale-switcher__link");

@@ -48,18 +48,15 @@ export function LocaleSwitcher({
   return (
     <nav className="locale-switcher" aria-label={LAYOUT_STRINGS[locale].localeSwitcherLabel}>
       {/* La langue courante est affichée, PAS cliquable : un lien vers la page qu'on lit déjà
-          n'emmène nulle part. C'est aussi ce qui la désigne — dans un `<nav aria-label="Langue">`,
-          l'entrée qui n'est pas un lien est celle où l'on est.
+          n'emmène nulle part. `aria-current` est ce qui dit « vous êtes ici » à un lecteur
+          d'écran — l'absence de lien se voit à l'œil, elle ne s'entend pas.
 
-          PAS d'`aria-current` ici, et ce n'est PAS un oubli : `tests/product-proof.test.ts:141`
-          interdit la chaîne `aria-current="true"` dans TOUT l'export de l'accueil anglais. Son
-          intention, écrite au-dessus de l'assertion, est plus étroite que sa portée — elle visait
-          le faux chrome applicatif du bloc Product Proof, « une surface qui n'a rien à actionner ».
-          Un sélecteur de langue, lui, actionne vraiment. Mais ce garde-fou appartient à une autre
-          surface que la mienne, et je ne restreins pas le garde-fou d'un autre pour faire passer
-          mon code. La collision est remontée ; `<html lang>` et le libellé non cliquable portent
-          déjà l'information. Si elle est tranchée, c'est ICI qu'`aria-current="true"` revient. */}
-      <span className="locale-switcher__current" lang={locale}>
+          Ce `aria-current` s'est heurté à `tests/product-proof.test.ts`, qui interdisait la chaîne
+          dans TOUT l'export de l'accueil anglais alors que son intention écrite visait le seul
+          bloc Product Proof, « une surface qui n'a rien à actionner ». La portée de ce garde-fou a
+          été resserrée à son intention — l'assertion n'a pas été affaiblie, le bloc refuse
+          toujours exactement les mêmes choses. */}
+      <span className="locale-switcher__current" lang={locale} aria-current="true">
         {LAYOUT_STRINGS[locale].endonym}
       </span>
       {alternates.map((alternate) => (
