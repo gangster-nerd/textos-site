@@ -133,27 +133,42 @@ valide**, jamais ce qui est servi. Vercel construit avec son propre réglage de 
 
 Rien n'est fusionné, aucune PR : cette branche est une proposition, pas un état de fait.
 
-## 7. Pourquoi cette branche est empilée sur une autre
+## 7. Pourquoi cette branche est empilée sur une autre — et pourquoi la raison a changé
 
-Ce lot a d'abord aligné `ci.yml` lui-même (`22 → 24`), avec le raisonnement du §6. Il se trouve que
-**Marc avait tranché l'alignement de la CI pendant que ce lot était en cours**, et qu'il a été poussé
-en parallèle sur `f1/ci-node-24-20261203` : deux lignes, identiques aux miennes. Deux branches
-changeaient donc les mêmes deux lignes sans le savoir.
+Ce lot a d'abord aligné `ci.yml` lui-même (`22 → 24`), avec le raisonnement du §6. Marc avait en
+fait tranché l'alignement pendant que ce lot était en cours, et il a été poussé en parallèle sur
+`f1/ci-node-24-20261203` : deux lignes, identiques aux miennes. **Deux branches changeaient les
+mêmes deux lignes sans le savoir.**
 
-**Une seule doit les porter, et ce n'est pas celle-ci** — pour une raison qui n'est ni technique ni
-discutable : *Marc a demandé l'alignement de la CI ; il n'a pas demandé d'épingler `engines` et
-`.nvmrc`.* Une branche qui porte les deux lui interdit de prendre l'un sans l'autre.
+**La raison invoquée pour rebaser était fausse, et elle a été mesurée fausse.** On supposait une
+collision. La commande la contredit, dans les deux sens :
 
-**Mais retirer `ci.yml` en restant sur `main` rendrait ce lot rouge**, et par sa propre garde : la
-garde de dérive exige que chaque `node-version:` de la CI s'accorde avec `.nvmrc`. C'est exactement
-la mutation M2 de `PREUVES.md`, déjà prouvée rouge. Une épingle `>=24` au-dessus d'une CI en 22 est
-précisément l'incohérence que ce lot existe pour rendre visible.
+```
+git merge-tree --write-tree f1/ci-node-24-20261203 <ce lot, version autonome>   → exit 0
+git merge-tree --write-tree <ce lot, version autonome> f1/ci-node-24-20261203   → exit 0
+```
 
-**D'où l'empilement.** Cette branche part de `f1/ci-node-24-20261203` : son propre diff ne touche
-plus `ci.yml`, et sa garde reste verte parce que l'arbre, lui, est cohérent. Les deux décisions
-restent séparables — dans le seul ordre qui le soit :
+Deux modifications identiques des mêmes lignes fusionnent sans heurt. Il n'y avait rien à défaire.
 
-1. `f1/ci-node-24-20261203` seule → la CI valide ce que Vercel construit. Décision de Marc, rendue.
-2. puis celle-ci → le dépôt déclare sa cible et le reçu enregistre la condition de sa mesure.
+**La seconde raison invoquée ne survit pas non plus**, et c'est moi qui l'avais écrite ici :
+« séparer pour que Marc puisse prendre l'un sans l'autre ». L'empilement **ne procure pas** cette
+séparabilité — il rend au contraire l'épingle tributaire de la branche de la CI. Et il ne peut pas
+la procurer : une épingle `>=24` au-dessus d'une CI en 22 est exactement l'incohérence que ce lot
+existe pour rendre visible, et sa propre garde la refuse (mutation M2 de `PREUVES.md`, prouvée
+rouge). Prétendre le contraire, comme le faisait la version précédente de ce paragraphe, était une
+justification qui ne tenait pas.
 
-L'inverse n'est pas disponible, et ne devrait pas l'être.
+**Ce que l'empilement procure réellement**, et qui suffit à le garder :
+
+1. Le diff de ce lot ne contient que son propre contenu — il ne redéclare pas deux lignes qu'une
+   autre branche porte déjà.
+2. Sa garde de dérive est verte sur sa propre base, sans artifice.
+3. **Et la version rebasée est la seule à porter les corrections de `PREUVES.md`** : la version
+   autonome annonce encore « 66 tests », chiffres pollués par les copies d'arbres de travail (§4 du
+   relevé). Revenir à elle livrerait un relevé de preuves aux chiffres faux.
+
+**C'est donc un changement fait pour une raison qui s'est révélée vide, et conservé pour une autre,
+qui est réelle.** Consigné ainsi plutôt que rangé derrière la raison d'après : un enregistrement qui
+réécrit son motif après coup ne vaut pas mieux qu'un reçu qui ne dit pas sa condition.
+
+L'ordre reste : `f1/ci-node-24-20261203` (la CI, décision de Marc, rendue), puis celle-ci.
