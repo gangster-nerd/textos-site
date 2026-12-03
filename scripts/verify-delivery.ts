@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { assessDelivery, deliveryEnvironment, type Conversion, type DeliveryMode, type ModeReceipt } from "./delivery-certification";
+import { assessDelivery, assessRuntime, deliveryEnvironment, type Conversion, type DeliveryMode, type ModeReceipt } from "./delivery-certification";
 
 const root = process.cwd();
 const git = (args: string[], cwd = root) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -10,6 +10,15 @@ if (git(["status", "--porcelain"])) {
   process.exit(2);
 }
 const source = { sha: git(["rev-parse", "HEAD"]), tree: git(["rev-parse", "HEAD^{tree}"]) };
+// The runtime is measured and announced BEFORE the builds: this gate runs for half an hour, and a
+// lane must learn the condition of its measurement before waiting on it, not from the receipt after.
+const nvmrcPath = path.join(root, ".nvmrc");
+const runtime = assessRuntime(fs.existsSync(nvmrcPath) ? fs.readFileSync(nvmrcPath, "utf8") : null, process.version);
+if (!runtime.nodeMatch)
+  console.log(`RUNTIME WARNING: Node ${process.version} here, major ${runtime.nodeExpected} expected (.nvmrc).\n`
+    + "    This receipt does NOT certify production's runtime. Recorded as nodeMatch=false; not blocking,\n"
+    + "    because no lane can change its container's Node from the repo.");
+
 const args = process.argv.slice(2);
 const selected = args.length === 2 && args[0] === "--conversion" ? args[1] : null;
 if (args.length && selected !== "off" && selected !== "demo") throw new Error("usage: verify:delivery [--conversion off|demo]");
@@ -63,7 +72,7 @@ if (git(["rev-parse", "HEAD"]) !== source.sha || git(["status", "--porcelain"]))
   assessment.failures.push("parent_source_changed");
 }
 const receipt = { schemaVersion: "textos-site-local-ci@1", ...source, startedAt,
-  finishedAt: new Date().toISOString(), node: process.version, ...assessment, modes: receipts, runRoot };
+  finishedAt: new Date().toISOString(), node: process.version, ...runtime, ...assessment, modes: receipts, runRoot };
 const receiptPath = path.resolve(".artifacts", "local-ci", `${source.sha}.json`);
 fs.writeFileSync(path.join(runRoot, "receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
 fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n");

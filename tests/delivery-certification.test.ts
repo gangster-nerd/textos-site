@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { assessDelivery, deliveryEnvironment, type ModeReceipt } from "../scripts/delivery-certification";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { assessDelivery, assessRuntime, deliveryEnvironment, type ModeReceipt } from "../scripts/delivery-certification";
 
 const source = { sha: "a".repeat(40), tree: "b".repeat(40) };
 function receipt(mode: "editorial" | "production", conversion: "off" | "demo"): ModeReceipt {
@@ -59,5 +61,60 @@ describe("delivery is cumulative, source-pinned and isolated", () => {
     expect(actual.NODE_ENV).toBe("production");
     expect(actual).not.toHaveProperty("CONTENT_PREVIEW_MODE");
     expect(env.CONTENT_PREVIEW_MODE).toBe("true");
+  });
+});
+
+// RUNTIME OF THE RECEIPT.
+//
+// These guards exist because the receipt recorded `node` and compared it to nothing: it could say
+// PASS without saying "on a runtime other than production's". Both branches are exercised, because
+// a guard whose false branch has never been seen is a guard that has not been measured.
+describe("the receipt states the runtime it was produced on", () => {
+  test("a matching major is no divergence", () => {
+    expect(assessRuntime("24\n", "v24.22.3")).toEqual({ nodeExpected: "24", nodeMatch: true });
+  });
+
+  test("DECISIVE: a differing major is recorded as a divergence, and the expectation is carried", () => {
+    // The failing half. Without it, a guard stuck on `true` would look identical from the outside.
+    expect(assessRuntime("24\n", "v22.23.5")).toEqual({ nodeExpected: "24", nodeMatch: false });
+  });
+
+  test("no reference is not a divergence: absence claims nothing", () => {
+    // An absent or empty .nvmrc must not manufacture a gap against a version nobody declared.
+    expect(assessRuntime(null, "v22.23.5")).toEqual({ nodeExpected: null, nodeMatch: true });
+    expect(assessRuntime("  \n", "v22.23.5")).toEqual({ nodeExpected: null, nodeMatch: true });
+  });
+
+  test("the comparison is on the major alone, and a non-major reference declares a divergence", () => {
+    expect(assessRuntime("24", "v24.0.0").nodeMatch).toBe(true);
+    expect(assessRuntime("24", "v24.99.99").nodeMatch).toBe(true);
+    // Pinned deliberately: `lts/*` names no major this comparison can satisfy, so it reads as a gap
+    // rather than silently passing. Changing that is a decision, not a detail.
+    expect(assessRuntime("lts/*", "v24.22.3")).toEqual({ nodeExpected: "lts/*", nodeMatch: false });
+  });
+
+  test("DECISIVE: every runtime this repo declares agrees with .nvmrc", () => {
+    // Compares SETS, not the two jobs that exist today: a third job added later with another
+    // version fails here instead of quietly certifying on a runtime production does not run.
+    const expected = readFileSync(path.join(process.cwd(), ".nvmrc"), "utf8").trim();
+    expect(expected).toMatch(/^\d+$/);
+
+    const workflow = readFileSync(path.join(process.cwd(), ".github", "workflows", "ci.yml"), "utf8");
+    const declared = [...workflow.matchAll(/^\s*node-version:\s*"?([^"\s]+)"?\s*$/gm)].map(m => m[1]);
+    expect(declared.length).toBeGreaterThan(0);
+    for (const value of declared) expect(value, `CI pins Node ${value} while .nvmrc says ${expected}`).toBe(expected);
+
+    const engines = JSON.parse(readFileSync(path.join(process.cwd(), "package.json"), "utf8")).engines?.node;
+    expect(engines, "package.json must declare engines.node").toBeTruthy();
+    expect(engines).toBe(`>=${expected}`);
+  });
+
+  test("the gate cannot stop recording the runtime without failing here", () => {
+    // Structural lock, in the spirit of tests/ci-contract.test.ts: a perfectly correct field that
+    // the writer no longer spreads into the receipt protects nothing, and its removal is silent.
+    const runner = readFileSync(path.join(process.cwd(), "scripts/verify-delivery.ts"), "utf8");
+    expect(runner).toContain("assessRuntime(");
+    expect(runner).toContain("...runtime");
+    expect(runner).toContain('path.join(root, ".nvmrc")');
   });
 });

@@ -16,6 +16,11 @@ import {
   pickTextosContentPassProfile,
 } from "@/lib/content-surface-engine/conformance/content-pass";
 import { evaluateMarkdownFidelityPass } from "@/lib/content-surface-engine/conformance/fidelity-pass";
+import {
+  fidelityState,
+  notMeasuredFidelityPass,
+  type FidelityState,
+} from "@/lib/content-surface-engine/conformance/fidelity-not-measured";
 import { resolveContentSurface } from "@/lib/content-surface-engine/composition/resolve-content-surface";
 import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surface-policy";
 import { RenderReferenceBody } from "@/lib/content-surface-engine/renderer";
@@ -40,6 +45,8 @@ interface Row {
   contentPass: boolean;
   contentPassIssues: string[];
   fidelityPass: boolean;
+  /** PASS | FAIL | NOT_MEASURED — an absent measurement is its own state, never a pass. */
+  fidelityState: FidelityState;
   fidelityPassIssues: string[];
   surfacePass: boolean;
   surfacePassIssues: string[];
@@ -71,8 +78,11 @@ function main(): void {
     const profile = pickTextosContentPassProfile(doc);
     const cp = evaluateContentPass({ document: doc, profile });
 
-    // Fidelity — rerun the Markdown oracle on the on-disk .md if present ; else
-    // stamp a green (already certified by the a1r-fidelity-corpus test).
+    // Fidelity — rerun the Markdown oracle on the on-disk .md when the authoritative source is
+    // there. When it is NOT, this report used to stamp a green on the strength of a comment
+    // invoking the a1r-fidelity-corpus test, without reading any receipt bound to this revision:
+    // a success declared where nothing was compared. An absent source now yields the explicit
+    // NOT_MEASURED state instead, which is neither a pass nor a measured failure.
     const mdPath = path.join("content/insights", `${doc.identity.slug}.md`);
     let fp;
     if (existsSync(mdPath)) {
@@ -83,14 +93,11 @@ function main(): void {
         compiledDocument: doc,
       });
     } else {
-      fp = {
+      fp = notMeasuredFidelityPass({
         documentId: doc.identity.documentId,
-        producerKind: "markdown-textos-insights" as const,
-        sourceFingerprint: "0".repeat(64),
-        documentFingerprint: "0".repeat(64),
-        passed: true,
-        issues: [] as never[],
-      };
+        producerKind: "markdown-textos-insights",
+        reason: `no authoritative Markdown source at ${mdPath}`,
+      });
     }
 
     // Surface — attempt to render.
@@ -164,6 +171,7 @@ function main(): void {
       contentPass: p.cp.passed,
       contentPassIssues: p.cp.issues.map((i) => i.code),
       fidelityPass: p.fp.passed,
+      fidelityState: fidelityState(p.fp),
       fidelityPassIssues: p.fp.issues.map((i) => i.code),
       surfacePass: p.surfacePassed,
       surfacePassIssues: p.surfaceReasons,
@@ -185,7 +193,10 @@ function main(): void {
   }
 
   const contentPassCount = rows.filter((r) => r.contentPass).length;
-  const fidelityPassCount = rows.filter((r) => r.fidelityPass).length;
+  const fidelityPassCount = rows.filter((r) => r.fidelityState === "PASS").length;
+  // Counted and printed separately : an absence folded into the failures reads as a measured
+  // failure, and folded into the passes it reads as a verified document. It is neither.
+  const fidelityNotMeasuredCount = rows.filter((r) => r.fidelityState === "NOT_MEASURED").length;
   const surfacePassCount = rows.filter((r) => r.surfacePass).length;
   const publicationPassCount = rows.filter((r) => r.publicationPass).length;
   const indexableCount = rows.filter((r) => r.indexable).length;
@@ -224,6 +235,7 @@ function main(): void {
       documents: rows.length,
       contentPassCount,
       fidelityPassCount,
+      fidelityNotMeasuredCount,
       surfacePassCount,
       publicationPassCount,
       indexableCount,
@@ -241,7 +253,7 @@ function main(): void {
     "utf8",
   );
   console.log(
-    `[a3r-report] ${rows.length} rows | CP=${contentPassCount} FP=${fidelityPassCount} SP=${surfacePassCount} PP=${publicationPassCount} IX=${indexableCount}`,
+    `[a3r-report] ${rows.length} rows | CP=${contentPassCount} FP=${fidelityPassCount} FP_NOT_MEASURED=${fidelityNotMeasuredCount} SP=${surfacePassCount} PP=${publicationPassCount} IX=${indexableCount}`,
   );
 }
 
