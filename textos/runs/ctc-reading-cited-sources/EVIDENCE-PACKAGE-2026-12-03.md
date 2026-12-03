@@ -13,6 +13,20 @@ Produit par CTC P06 sur mandat de F1, instruction de Marc du 2026-12-03.
 | Jetons | `GO COMMIT`, `GO PUSH`, puis `GO MERGE` (Marc, 2026-12-03) |
 | Fusion | **`GO MERGE` délivré, non exercé.** Interrogé sur l'objet, Marc a tranché : on ne fusionne rien pour l'instant. Aucune PR n'existe pour cette branche ; la PR #25 est `draft` et `mergeable: false` (`dirty`) ; `5e57b04a` n'est pas dans `origin/main`, donc fusionner amènerait les 24 commits et onze notes, pas ces deux fichiers ; et le défaut `F1` est toujours dans `section-1:body`, `humanReview` toujours `pending` |
 | Publication | aucune publication publique. Branche poussée sur `origin` ; pas de merge, pas de PR, pas de relance programmée |
+
+**Correction d'une affirmation de ce document.** Une version antérieure de ce paquet écrivait que
+ce `GO MERGE` avait atteint F1 *aussi*, et qu'il s'agissait du troisième jeton du jour à toucher deux
+acteurs. **Cette session ne peut pas observer le canal de F1.** F1 rapporte (2026-12-03) que sa
+conversation avec Marc ne contient aucun `GO MERGE`, sur aucun objet ; le compte « troisième » était
+lui aussi une inférence. Ce qui est réellement soutenu : **seul `GO PUSH` est attesté comme ayant
+atteint les deux acteurs**, et seulement par le récit que F1 fait de son propre canal ; `GO MERGE`
+n'a atteint que cette session. Les deux énoncés reposent sur un canal que cette session ne lit pas,
+et sont consignés à cette portée.
+
+C'est plus net que l'affirmation d'origine et dans le mauvais sens : **le jeton le plus conséquent
+n'est allé qu'à l'acteur dont le mandat disait explicitement qu'il ne l'aurait pas.** Sans spéculer
+sur la raison. Et la formulation d'origine était exactement le défaut que ce paquet reproche ailleurs
+(`F1`, `F2`, `F3`) : un énoncé plus large que la preuve placée sous lui.
 | Pendant machine-lisible | `evidence-review-2026-12-03.json` (même dossier) |
 
 ## 1. SHA produit épinglé, et pourquoi

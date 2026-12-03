@@ -384,7 +384,14 @@
         "5e57b04a is not an ancestor of origin/main (6c3add64), so merging this branch into main would carry all 24 commits of PR #25 and eleven CTC note dossiers, not only this review's two files.",
         "The F1 defect is still present verbatim in content-document.json section-1:body, the brief's publication.humanReview.status is still pending, and the writer's pass has not run. Merging toward main would move an article this package calls factually defective closer to a reader."
       ],
-      "mergeTokenUnderTheMandate": "F1. This GO MERGE reached this session as well as F1 — the third token of the day to reach two actors at once."
+      "mergeTokenUnderTheMandate": "F1, under the mandate that opened this session.",
+      "correctionOfAnEarlierClaimInThisFile": {
+        "whatThisFileAsserted": "That this GO MERGE reached F1 as well as this session, and that it was the third token of the day to reach two actors at once.",
+        "whyItWasWrong": "This session cannot observe F1's channel. F1 reports (2026-12-03) that its conversation with Marc contains no GO MERGE on any object. The 'third token' count was also an inference, not an observation.",
+        "whatIsActuallySupported": "Only GO PUSH is attested as reaching both actors, and only by F1's own account of its channel on 2026-12-03. GO MERGE reached this session alone, on the same account. Both statements rest on F1's report of a channel this session cannot read, and are recorded at that scope.",
+        "consequence": "Sharper than the original claim and in the worse direction: the most consequential token went only to the actor whose mandate said explicitly it would not have it. The record says this without speculating on why.",
+        "note": "The original wording was exactly the fault this package audits elsewhere — an assertion wider than the evidence under it (see F1, F2, F3). It is corrected here rather than left standing."
+      }
     },
     "pushStatus": "Pushed to origin on the work branch ctc/p06-paquet-preuves-reading-cited-sources-20261203 under GO PUSH. An earlier attempt, made before the token existed, was refused by this session's permission classifier and was neither retried nor worked around at that time; the token, not a workaround, is what changed.",
     "durability": "Sealed on origin. Before the push, the full text of both files was relayed to F1 for preservation: the markdown verified byte-exact end to end, and the json required three of its seven parts to be resent after F1's per-part digests located them. That relay is now redundant with the branch, and is recorded because it is how the package survived the window in which it existed only in an ephemeral container."
