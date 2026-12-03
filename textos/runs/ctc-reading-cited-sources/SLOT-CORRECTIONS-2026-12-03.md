@@ -35,10 +35,21 @@ lancer la chaîne, ou une session qui en a déjà un et consomme ce fichier.
 
 > « The reading step has its own limits on requests and duration and sends one request at a time to a
 > given origin. **It is idempotent per brief and key**: resuming one identified preparation does not
-> re-send a request that preparation already sent. **The guarantee does not extend further**: it is
-> not a promise that a page is fetched only once per brief, because a later preparation identified by
-> a different key falls outside it. A preparation can be resumed after an interruption, or
-> cancelled. »
+> re-send a request that preparation already sent. **It is not a promise that a page is fetched only
+> once per brief.** A preparation can be resumed after an interruption, or cancelled. »
+
+**Clause causale retirée le 2026-12-03.** J'avais écrit « *because a later preparation identified by a
+different key falls outside it* ». F1 a mesuré l'inverse de ce que cette clause suggérait : un
+instantané périmé est **refetché**, et un instantané frais est réutilisé **à travers les clés**, la
+réutilisation étant portée par le brief. La clause aurait conduit le lecteur à conclure qu'un jour
+nouveau refetche tout.
+
+Le mécanisme lui-même n'est **pas** écrit : il faudrait une preuve qui le porte, et `section-1`
+n'admet que `ev-rs-01` et `ev-rs-03`. Ajouter une preuve changerait `intake.json`, donc
+`executionPlanHash` — autre lot.
+
+Les deux phrases qui restent sont portées par « idempotente par (brief, clé) ». **Aucune raison n'est
+offerte, donc aucune raison fausse ne l'est.**
 
 *Écrit dans* `responses/section-1.json` : `s1`–`s4` **factual** sur `ev-rs-01`, `s5` **factual** sur
 `ev-rs-03`, `s6` **editorial**. Les phrases sont resserrées par rapport à la première version de ce

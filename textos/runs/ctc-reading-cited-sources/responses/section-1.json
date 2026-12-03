@@ -1,5 +1,5 @@
 {
-  "text": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. The guarantee does not extend further: it is not a promise that a page is fetched only once per brief, because a later preparation identified by a different key falls outside it. A preparation can be resumed after an interruption, or cancelled.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.",
+  "text": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. It is not a promise that a page is fetched only once per brief. A preparation can be resumed after an interruption, or cancelled.\n\nThe date a page was read is shown without promising that the page is still current. A page that was right last week can change tomorrow, and the reader of an article deserves to know when it was read.",
   "statements": [
     {
       "id": "s1",
@@ -35,7 +35,7 @@
     },
     {
       "id": "s3",
-      "text": "The guarantee does not extend further: it is not a promise that a page is fetched only once per brief, because a later preparation identified by a different key falls outside it.",
+      "text": "It is not a promise that a page is fetched only once per brief.",
       "kind": "factual",
       "subject": {
         "kind": "tracked_brand",
