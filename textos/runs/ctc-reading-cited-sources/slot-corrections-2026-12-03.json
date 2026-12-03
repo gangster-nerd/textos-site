@@ -12,10 +12,21 @@
     "productTruthPinned": "2faf90e681c1b0ccf345a80ea6e637fd89be88ab"
   },
   "regenerationBlocked": {
-    "what": "The corrected bytes cannot be turned into regenerated artifacts from this session.",
-    "why": "scripts/textos/run.ts refuses to start unless --textos-path points at a checkout of gangster-nerd/textos-v0 sitting at exactly the writer pin in textos/tool.json (2faf90e681c1b0ccf345a80ea6e637fd89be88ab) with a clean working tree. scripts/textos/steps/write.ts is what writes receipt.json and the rest. No such checkout exists in this container, and this session has no read access to textos-v0 (gh api → HTTP 403; add_repo refused by this session's permission classifier).",
-    "whatWasNotDone": "content-document.json, resolved-surface.json, receipt.json, lineage.json and HUMAN-REVIEW.md were NOT edited. Hand-editing the document would leave receipt.json's contentDocumentSha256 (0d20288e…) describing bytes that no longer exist — a dossier whose own digests lie. No historical digest is recycled as proof of new bytes.",
-    "whatIsNeeded": "Either a textos-v0 checkout at 2faf90e6 available to a session that can run the chain, or a session that already has one consuming this file."
+    "status": "RESOLVED on 2026-12-03 — this block is kept for the record of why it existed.",
+    "wasBlockedBecause": "The writer chain refuses to start without a checkout of the product repository at the writer pin with a clean tree, and this session has no read access to it.",
+    "howItWasResolved": "F1 ran the chain from its own checkouts, on this branch at 2d23b0d, and pushed the regenerated artifacts as 375c6b5. This session authored the chain's input (responses/** and the brief's figure boundary) and never ran the chain.",
+    "outcome": {
+      "truthCheck": "pass",
+      "cmoV2": "pass",
+      "ctcEditorialQuality": "pass with 6 signals, none blocking",
+      "releaseAllowed": true,
+      "publicationChannel": "controlled_preview",
+      "slots": 11,
+      "sources": 5,
+      "figures": 1,
+      "tookTwoRuns": "The first run, on 16086ce, was refused: see C4's revisedAfterChainRefusal and F12."
+    },
+    "verifiedHereNotTakenOnTrust": "Each digest in the regenerated receipt was recomputed from the bytes at 375c6b5 in this session: contentDocumentSha256, lineageSha256, resolvedSurfaceSha256 and articleReviewSha256 all match, and the figure's own sha256 matches both the receipt and its filename. No digest from the historical receipt is reused anywhere. executionPlanHash is unchanged, which is the proof that intake.json was never touched."
   },
   "corrections": [
     {
@@ -202,5 +213,22 @@
   "pr25": {
     "status": "open, draft, not the route",
     "note": "Per F1: the webmaster receives this content, its figure and its relations in a review branch. Nothing here depends on merging #25 in full. This session merged nothing."
+  },
+  "newDigests": {
+    "contentDocumentSha256": "ea32ec646988946a70001619b62cdc83b342e211fc5e00b645ea336acfa126bf",
+    "lineageSha256": "61c1ea1cbbaddec23aa6a782caf08fdadd3336fc20348f6fa04ac1a52f85c456",
+    "resolvedSurfaceSha256": "554a7d73b13173fad60fb7f45e9478c16895323cbcb612d602855670c7a5dcfa",
+    "articleReviewSha256": "ee208bcfcc2b125d16c8e0ff7463a31782c7ff3714390cc7846742611d2d5e0c",
+    "structuredContentHash": "ca6b559c195ccc43f6a925613a932de5d535441d826a9ea5b7f9e5125e954bfa",
+    "figure.cited-page-path": "2b9db75cf60a4ecc3698f3e0b054754cb615d5207ac715fe50d59e864e83dd76"
+  },
+  "governanceUnchangedAfterRegeneration": {
+    "publicationStatus": "draft",
+    "sourceAuthority": "UNCERTIFIED",
+    "indexingIntent": "noindex",
+    "conversionAllowed": false,
+    "relatedContentIds": [],
+    "briefHumanReview": "pending",
+    "note": "Verified in the regenerated document here. Nothing about this run is a publication, and the human editorial review is neither this session's nor F1's."
   }
 }
