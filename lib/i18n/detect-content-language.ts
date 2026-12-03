@@ -58,6 +58,35 @@ const STOPWORDS: Readonly<Record<ContentLocale, ReadonlySet<string>>> = {
 };
 
 /**
+ * REPLI DES ACCENTS, des DEUX côtés — le texte ET la liste.
+ *
+ * Reprise d'un correctif mesuré sur une autre branche de ce dépôt,
+ * `site/langue-racine-et-registre-20261201` @ `cf0618da` (`lib/i18n/copy-guards.ts`), elle-même
+ * orientée par une mesure de la lane espagnole de `textos-v0`. Le défaut : **une lettre accentuée
+ * a deux formes Unicode**, `é` précomposé (U+00E9) et `e` + accent combinant (U+0065 U+0301).
+ * Elles diffèrent en octets. Un texte collé depuis une source en forme décomposée ne correspond
+ * donc à aucune entrée accentuée de la liste, en silence.
+ *
+ * MESURÉ SUR CE DÉTECTEUR, pas supposé — avant le repli, sur une phrase française réelle :
+ *   précomposé → fr, 11 marqueurs
+ *   décomposé  → fr,  9 marqueurs     ← `très`, `précises`, `après`, `méthode` perdus
+ *
+ * La marge tenait sur cette phrase ; elle ne tiendrait pas sur un texte court. Et la portée est
+ * connue : la liste `fr` compte 3 entrées accentuées sur 53 (`après`, `très`, `être`), la liste
+ * `en` zéro — ce qui recoupe exactement le relevé de la lane espagnole (fr 3/53, en 0/41).
+ *
+ * Le repli ÉLARGIT les correspondances, donc peut produire des faux positifs. Ici le risque est
+ * nul dans le sens qui compte : aucune des trois entrées repliées (`apres`, `tres`, `etre`) n'est
+ * un mot anglais, donc le repli ne peut pas faire marquer l'anglais sur du français ni l'inverse.
+ */
+const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Les listes, repliées une fois au chargement. Le texte est replié à chaque appel. */
+const FOLDED_STOPWORDS: Readonly<Record<ContentLocale, ReadonlySet<string>>> = Object.fromEntries(
+  CONTENT_LOCALES.map((locale) => [locale, new Set([...STOPWORDS[locale]].map(fold))] as const),
+) as unknown as Record<ContentLocale, ReadonlySet<string>>;
+
+/**
  * Nombre minimal de marqueurs, et facteur de marge sur la langue suivante.
  *
  * Reprend la règle du produit — « au moins 2 mots-outils, et le double de la langue suivante » —
@@ -84,11 +113,11 @@ export interface LanguageVerdict {
  * contrôle bloquant.
  */
 export function detectContentLanguage(text: string): LanguageVerdict {
-  const words = text.toLowerCase().match(/[\p{L}'’-]+/gu) ?? [];
+  const words = fold(text.toLowerCase()).match(/[\p{L}'’-]+/gu) ?? [];
   const markers = Object.fromEntries(
     CONTENT_LOCALES.map((locale) => [
       locale,
-      words.filter((word) => STOPWORDS[locale].has(word)).length,
+      words.filter((word) => FOLDED_STOPWORDS[locale].has(word)).length,
     ]),
   ) as Record<ContentLocale, number>;
 
