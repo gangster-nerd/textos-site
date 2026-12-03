@@ -152,7 +152,7 @@ function computeSurfaceImpact(
 function affectedFilesFor(surface: ImpactSurface): string[] {
   switch (surface) {
     case "homepage":
-      return ["app/page.tsx", "components/site/**"];
+      return ["app/(fr)/page.tsx", "components/site/**"];
     case "product_proof":
       return ["components/product/**", "lib/product-proof/**"];
     case "faq":

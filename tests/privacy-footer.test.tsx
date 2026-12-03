@@ -7,12 +7,29 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+
+import { SiteDocument } from "@/components/site/SiteDocument";
+import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
+import { LOCALES } from "@/lib/i18n/locales";
+import { resolvePageFile } from "@/lib/routes/page-file";
 
 const ROOT = process.cwd();
 
+/**
+ * Chemin ABSOLU du fichier d'une route, résolu dans son groupe de locale. Lève si la route
+ * n'existe plus : un `path.join` en dur renverrait un ENOENT muet sur le changement de groupe.
+ */
+function requirePageFile(segments: readonly string[]): string {
+  const file = resolvePageFile(ROOT, segments);
+  if (file === null) throw new Error(`route introuvable dans tout groupe de locale : /${segments.join("/")}`);
+  return file;
+}
+
+
 describe("/privacy — jamais de donnée inventée", () => {
-  const privacyPage = path.join(ROOT, "app", "privacy", "page.tsx");
+  const privacyPage = requirePageFile(["privacy"]);
   const src = readFileSync(privacyPage, "utf8");
 
   test("la page existe et est statique", () => {
@@ -38,10 +55,21 @@ describe("pied de page public — routes réelles seulement", () => {
   const footer = path.join(ROOT, "components", "site", "SiteFooter.tsx");
   const src = readFileSync(footer, "utf8");
 
-  test("le composant existe et est monté par le layout racine", () => {
+  // Il y a désormais UNE racine documentaire PAR LOCALE (`app/(fr)/layout.tsx`,
+  // `app/(en)/layout.tsx`) : `app/layout.tsx` n'existe plus, Next.js l'interdit au-dessus de
+  // plusieurs racines. Chercher `SiteFooter` dans le texte d'un layout ne prouverait d'ailleurs
+  // rien du montage — on vérifie donc sur le DOCUMENT RENDU, pour chaque racine.
+  test("le composant existe et est monté par chaque racine documentaire", () => {
     expect(existsSync(footer)).toBe(true);
-    const layout = readFileSync(path.join(ROOT, "app", "layout.tsx"), "utf8");
-    expect(layout).toContain("SiteFooter");
+    for (const locale of LOCALES) {
+      const markup = renderToStaticMarkup(
+        <SiteDocument locale={locale}>
+          <p />
+        </SiteDocument>,
+      );
+      expect(markup, locale).toContain('class="site-footer"');
+      expect(markup, locale).toContain(LAYOUT_STRINGS[locale].legalNavLabel);
+    }
   });
 
   test("chaque lien du pied de page correspond à une route exportée", () => {
@@ -50,18 +78,12 @@ describe("pied de page public — routes réelles seulement", () => {
     for (const href of hrefs) {
       const segments = href.split("/").filter(Boolean);
       // Route statique directe (ex. /privacy, /faq)…
-      const staticFile = path.join(ROOT, "app", ...segments, "page.tsx");
+      const staticFile = resolvePageFile(ROOT, segments);
       // …ou route dynamique dont le dernier segment est le slug (ex. /methodology/[slug]).
-      const dynamicFile = path.join(
-        ROOT,
-        "app",
-        ...segments.slice(0, -1),
-        "[slug]",
-        "page.tsx"
-      );
+      const dynamicFile = resolvePageFile(ROOT, [...segments.slice(0, -1), "[slug]"]);
       expect(
-        existsSync(staticFile) || existsSync(dynamicFile),
-        `${href} → ni ${staticFile} ni ${dynamicFile}`
+        staticFile !== null || dynamicFile !== null,
+        `${href} → aucune route réelle dans aucun groupe de locale`
       ).toBe(true);
     }
   });
