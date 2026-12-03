@@ -332,8 +332,8 @@ dans un commit — mais le chiffre est faux si on ne nettoie pas avant de mesure
 ### Interdits de Marc — contrôle sur l'export
 
 ```
-$ grep -ril "pierre.allard\|pierre allard" out/ lib/ app/ components/ tests/ content/
-(aucune sortie)
+$ grep -ril "<nom de l'organisation interdite>" out/ lib/ app/ components/ tests/ content/
+(aucune sortie)   # motif rédigé : dépôt public, cf. D1-html-lang.md
 $ grep -riEl "neon\.tech|postgres://|DATABASE_URL" out/
 (aucune sortie)
 $ grep -rn "localStorage\|sessionStorage\|document.cookie" components/site/ lib/i18n/

@@ -463,8 +463,11 @@ AUCUNE différence dans pnpm-lock.yaml
 $ grep -rl "<SHA du dépôt>\|<identifiant de session>" out/
 (aucune sortie — aucun identifiant interne dans l'export)
 
-$ grep -ril "pierre.allard\|pierre allard" out/ lib/ app/ components/ tests/ content/ content-bundles/
+$ grep -ril "<nom de l'organisation interdite>" out/ lib/ app/ components/ tests/ content/ content-bundles/
 (aucune sortie)
+# Le MOTIF est rédigé ici comme le sont le SHA et l'identifiant de session deux lignes plus
+# haut : ce dépôt est public, et transcrire le motif publierait le nom que l'interdiction
+# protège. La valeur de preuve est le compte — zéro — jamais la chaîne cherchée.
 
 $ grep -riEl "neon\.tech|postgres://|DATABASE_URL" out/
 (aucune sortie)
