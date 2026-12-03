@@ -1,0 +1,185 @@
+# Lot A — Client opérateur des cinq lectures TextOS
+
+Client **minimal, testé**, qui exécute cinq lectures **déjà exposées** de l'API TextOS
+et rend un **reçu exploitable** au webmaster.
+
+Rien dans le navigateur, le rendu, ni le build public. **Aucun appel privé depuis une
+surface publique** : ces modules vivent sous `scripts/`, ne sont importés par aucun
+fichier de `app/`, `components/` ou `lib/`, et un contrôle automatisé le vérifie
+(`tests/textos-api-reception.test.ts`).
+
+## Le jeton
+
+**L'en-tête `Authorization` est injecté par le proxy réseau de l'environnement, pour cet
+hôte.** Ce client ne l'écrit pas, ne le lit pas, ne le journalise pas. Aucun identifiant,
+aucun secret, aucun fichier d'authentification n'entre dans le dépôt ni dans le reçu.
+Les reçus sont écrits sous `.artifacts/`, qui est ignoré par git.
+
+Une injection de secret dans **un** environnement ne prouve aucun accès depuis **un
+autre** : le reçu porte l'identité *déclarée* de l'environnement, jamais une
+identification vérifiée.
+
+## Cible
+
+| | |
+|---|---|
+| hôte | `textos-git-cert-textos-v1-e2e-20261023-marcprp-5751s-projects.vercel.app` |
+| espace | `bb15b7e0-5319-4fb7-8e11-be14bd596221` |
+| route | `POST https://<hôte>/api/v1/workspaces/<espace>/invoke` (`content-type: application/json`) |
+
+Hôte **unique**, en un seul morceau. Un autre alias sert le même déploiement mais
+**n'est pas le même nom d'hôte**, et le secret réseau est enregistré par hôte. Le client
+utilise `redirect: "manual"` et **ne suit aucune redirection**.
+
+## Usage
+
+```bash
+pnpm textos:read-five --executant "<étiquette de l'exécutant>"
+
+# une seule lecture
+pnpm textos:read-five --executant "<étiquette>" --capability textos.list_documents@1
+
+# bornes
+pnpm textos:read-five --executant "<étiquette>" --max-pages 10 --timeout-ms 15000
+```
+
+`--executant` est **obligatoire** : le reçu doit porter l'identité déclarée de
+l'exécutant. `--help` liste toutes les options.
+
+Codes de sortie : `0` les cinq lectures reçues et non partielles · `1` reçu produit mais
+réception incomplète · `2` erreur interne ou violation du garde-fou de rédaction (aucun
+reçu écrit).
+
+## Les cinq lectures, et leurs contrats réels
+
+| `capabilityId` | payload initial | scope | forme de `result` |
+|---|---|---|---|
+| `textos.get_opportunities@1` | `{}` | `authority:read` | objet `{ scope, persistedBriefs, runOpportunities, originSubjects }` |
+| `textos.list_competitor_candidates@1` | `{"limit":100}` | `authority:read` | `{ items, next: string\|null }` |
+| `textos.list_accepted_briefs@1` | `{}` | **`content:write`** | `{ briefs }` |
+| `textos.list_documents@1` | `{}` | **`content:write`** | **un tableau directement**, pas `{ documents }` |
+| `textos.list_github_connections@1` | `{"limit":100}` | `authority:read` | `{ connections, nextCursor: string\|null, providerVerification: "not_checked" }` |
+
+Deux lectures exigent `content:write` : le vocabulaire de scopes machine V1.1 n'a pas de
+`content:read`. **Ce contrat n'autorise aucune écriture.** Les cinq `capabilityId` sont
+figés en dur dans `capabilities.ts` ; le client n'en appelle aucun autre et refuse toute
+autre valeur **avant** de toucher au réseau.
+
+Aucun `Idempotency-Key`, aucun `trustGrantId`, aucun appel à `/decisions` : ces cinq
+opérations sont `inline`.
+
+## Pagination — et ce qu'une interruption ne devient jamais
+
+- **Candidats concurrents** : `result.next` est reporté dans `payload.after`, **sans
+  transformation**. Curseur de 64 caractères hexadécimaux, limite 1–100 (défaut 40). La
+  liste ne contient que les candidats **ayant une ancre**, et chaque item porte l'ancre
+  **la plus récente**, pas son histoire.
+- **Connexions GitHub** : `result.nextCursor` est reporté dans `payload.after`. Limite
+  1–100 (défaut 25), curseur opaque de 128 caractères au plus.
+- Pour ces deux-là, le parcours se poursuit jusqu'au curseur `null`. Un curseur
+  **répété**, une page invalide, une erreur intermédiaire ou la **borne de sécurité**
+  atteinte termine la lecture comme **`partial`**, avec le nombre de pages
+  **réellement reçues**. **Une interruption ne devient jamais une liste complète.** La
+  pagination ne garantit pas une photographie transactionnelle si les données changent
+  pendant le parcours — le reçu le dit.
+- **Documents** : au maximum les **50 jobs d'import les plus récents, sans curseur**
+  (`jobId`, `originalName`, `status`, `createdAt`, `failureCode`, et `provenance` pour
+  les textes transmis par un assistant). Un résultat de 50 ne dit **rien** du nombre de
+  documents plus anciens : la complétude est `recent_window` et le reçu n'annonce
+  **jamais** un inventaire historique exhaustif. Un document listé en échec ne contient
+  pas forcément de texte exploitable.
+- **Briefs acceptés** : `result.briefs`, sans pagination. Les identifiants liés aux
+  mesures peuvent être nuls selon l'origine. La présence d'un brouillon n'établit **ni sa
+  qualité ni sa publication**.
+- **Opportunités** : `originSubjects` est renseigné **avant** les branches liées à la
+  disponibilité des mesures, donc `runOpportunities.status = "no_panel_selected"` ne
+  signifie **pas** « aucune source ». Si `originSubjects` manque, le client le
+  **signale** au lieu de l'effacer.
+
+## Réception et diagnostics
+
+**Réussite conforme** : HTTP `200` + JSON + `kind: "result"` + le `capabilityId` demandé
++ un `result` de la forme attendue + un `traceId` non vide.
+
+Un `result` bien formé mais **vide est une réussite métier vide**, jamais une panne
+(`businessEmpty: true`). HTTP 200 avec du HTML, une autre capacité ou une forme
+inattendue **n'est pas reçu**. HTTP 202 avec `kind: "job"` ne correspond pas au contrat
+inline.
+
+Les erreurs de `/invoke` sont des **problèmes JSON** avec `code`, `status` et `traceId`
+**au niveau supérieur** — le client les lit là, et ne retombe sur `error.code` qu'en
+dernier ressort : un lecteur qui n'inspecterait que `error.code` perdrait le diagnostic.
+
+| observation | diagnostic permis | à ne jamais écrire |
+|---|---|---|
+| 401 `invalid_bearer_token` | authentification non reçue dans cet exécutant | « API indisponible », « accès métier validé » |
+| 403 | refus applicatif — lire le code précis (`capability_not_enabled`, `operation_disabled`, refus de contrat) | « scope absent » sur le seul statut |
+| 404 `not_found` | **ne distingue pas** à lui seul une capacité non exposée, un espace non autorisé masqué, ou une ressource absente — conserver `traceId`, capacité, hôte, espace, puis vérifier le cas exact | « capacité non exposée » comme conclusion |
+| 503 `api_temporarily_disabled` | interrupteur runtime/capacité à faire vérifier | « jeton faux » |
+| 503 `api_control_plane_not_ready` | control plane à vérifier | liste vide |
+| redirection, HTML, non-JSON | transport ou contrat inattendu | réponse métier |
+| erreur réseau, délai dépassé | appel non reçu, détail technique borné | « absence de sources » |
+
+Ce tableau est **dans le code** (`PERMITTED_DIAGNOSIS` et `NEVER_WRITE` de `client.ts`),
+reporté dans chaque reçu, et vérifié par les contrôles.
+
+## Le reçu
+
+**Contient** : date UTC de l'appel, hôte, espace, **identité déclarée de l'environnement
+et de l'exécutant avec sa provenance** (une étiquette fournie n'est jamais présentée
+comme une identification vérifiée automatiquement : `automaticallyVerified: false`),
+référence runtime de F1 et sa provenance (`observedByThisClient: false`), version du
+client, capacité, statut HTTP, code de problème, `traceId`, nombre de pages et d'items,
+état de complétude, limites, refus attribués.
+
+**Ne contient pas**, par défaut : corps métier privés, extraits de concurrents, noms de
+dépôts, titres de documents, en-têtes, messages d'erreur arbitraires, valeurs de curseur,
+ni aucune valeur de jeton.
+
+Ce n'est pas qu'une intention : `auditReceiptRedaction()` applique une **allowlist de
+clés** et des motifs interdits au reçu sérialisé, et **le CLI refuse d'écrire** un reçu
+qui porte une violation (sortie `2`).
+
+Deux fichiers sont produits, sous `.artifacts/textos-api/` (ignoré par git) : le reçu
+texte pour lecture humaine, et le reçu JSON pour reprise automatique.
+
+## Référence runtime
+
+Le reçu reporte la référence fournie par F1 — déploiement et SHA — **avec sa
+provenance**. C'est une **référence attendue, pas un SHA observé par ce script** :
+l'alias suit la branche et peut avoir changé depuis le relevé. Elle n'est **jamais**
+présentée comme une mesure (`observedByThisClient: false`, plus une réserve explicite
+dans le reçu).
+
+## Contrôles
+
+```bash
+npx vitest run tests/textos-api-reception.test.ts
+```
+
+49 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
+et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
+plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
+fenêtre des 50 documents, enveloppe `{ documents }` refusée, `originSubjects` absent
+signalé, `providerVerification` inattendu signalé, garde-fou de rédaction, cloisonnement
+des surfaces publiques.
+
+**Limites de ces contrôles** : toutes leurs données sont **synthétiques** et le `fetch`
+est injecté. Ils testent le **client** — le découpage des réponses, la pagination, la
+classification, la rédaction du reçu. Ils ne testent **ni** le réseau réel, **ni** le
+proxy, **ni** l'injection du jeton, **ni** les formes réellement renvoyées par le
+déploiement, **ni** l'autorisation de l'espace. **Des données synthétiques testent le
+client ; elles ne sont jamais présentées comme des résultats dogfood.**
+
+La **réception P01** n'est établie que par un premier vrai `200 kind: result` obtenu
+depuis l'exécutant du webmaster identifié, avec le jeton machine raccordé.
+
+## Fichiers
+
+| fichier | rôle |
+|---|---|
+| `capabilities.ts` | les cinq capacités figées : payload, scope, forme attendue, validation de curseur, limites |
+| `client.ts` | transport (`redirect: manual`), classification de réception, tableau des diagnostics permis, pagination bornée |
+| `receipt.ts` | assemblage du reçu, garde-fou de rédaction, rendu texte |
+| `read-five.ts` | CLI opérateur |

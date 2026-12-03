@@ -1,0 +1,209 @@
+#!/usr/bin/env tsx
+/**
+ * Lot A — Exécutant opérateur : les cinq lectures, puis un reçu pour le webmaster.
+ *
+ * Usage :
+ *   pnpm textos:read-five --executant "<étiquette>" [options]
+ *
+ * Le jeton n'est NI passé NI lu ici : l'en-tête `Authorization` est injecté par le
+ * proxy réseau de cet environnement, pour cet hôte. Aucun identifiant, aucun secret,
+ * aucun fichier d'authentification n'est écrit.
+ *
+ * Codes de sortie :
+ *   0  reçu produit, les cinq lectures reçues et non partielles
+ *   1  reçu produit, réception incomplète (refus, non reçu, ou partielle)
+ *   2  erreur interne, ou violation du garde-fou de rédaction (aucun reçu écrit)
+ */
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { CAPABILITY_IDS } from "./capabilities";
+import { type ClientOptions, type ReadOutcome, readCapability } from "./client";
+import {
+  type DeclaredIdentity,
+  type RuntimeReference,
+  auditReceiptRedaction,
+  buildReceipt,
+  renderReceiptText,
+} from "./receipt";
+
+/** Cible du mandat. Hôte unique, en un seul morceau. */
+const DEFAULT_HOST =
+  "textos-git-cert-textos-v1-e2e-20261023-marcprp-5751s-projects.vercel.app";
+const DEFAULT_WORKSPACE = "bb15b7e0-5319-4fb7-8e11-be14bd596221";
+
+/** Référence runtime fournie par F1 : ATTENDUE, pas observée par ce script. */
+const F1_DEPLOYMENT = "dpl_EFTRhhJWDZGizmSdaiswWeD6cuTV";
+const F1_SHA = "2988d95532bd753bdcd2f892696c009085722d90";
+
+function parseArgs(argv: readonly string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (!arg.startsWith("--")) continue;
+    const eq = arg.indexOf("=");
+    if (eq !== -1) {
+      out.set(arg.slice(2, eq), arg.slice(eq + 1));
+    } else {
+      const next = argv[i + 1];
+      if (next !== undefined && !next.startsWith("--")) {
+        out.set(arg.slice(2), next);
+        i += 1;
+      } else {
+        out.set(arg.slice(2), "true");
+      }
+    }
+  }
+  return out;
+}
+
+async function main(): Promise<number> {
+  const args = parseArgs(process.argv.slice(2));
+
+  if (args.has("help")) {
+    process.stdout.write(
+      [
+        "Usage: tsx scripts/textos-api/read-five.ts --executant \"<étiquette>\" [options]",
+        "",
+        "  --executant <v>          étiquette DÉCLARÉE de l'exécutant (obligatoire)",
+        "  --environment <v>        étiquette DÉCLARÉE de l'environnement (défaut: $CCR_ENVIRONMENT_ID ou \"non déclarée\")",
+        "  --environment-provenance <v>  d'où vient cette étiquette (reporté tel quel dans le reçu)",
+        "  --executant-provenance <v>    d'où vient l'étiquette de l'exécutant",
+        "  --host <v>               hôte, en un seul morceau",
+        "  --workspace <v>          identifiant d'espace",
+        "  --capability <v>         n'exécuter qu'une des cinq lectures",
+        "  --max-pages <n>          borne de sécurité de pagination (défaut 50)",
+        "  --timeout-ms <n>         délai par appel (défaut 30000)",
+        "  --out <chemin>           reçu texte (défaut .artifacts/textos-api/receipt-<horodatage>.txt)",
+        "  --json-out <chemin>      reçu JSON (défaut à côté du reçu texte)",
+        "",
+        `Les cinq lectures figées : ${CAPABILITY_IDS.join(", ")}`,
+        "",
+        "Le jeton n'est ni passé ni lu : le proxy réseau injecte Authorization pour cet hôte.",
+      ].join("\n") + "\n",
+    );
+    return 0;
+  }
+
+  const executantLabel = args.get("executant");
+  if (!executantLabel || executantLabel === "true") {
+    process.stderr.write(
+      "erreur : --executant est obligatoire. Le reçu doit porter l'identité DÉCLARÉE de l'exécutant.\n",
+    );
+    return 2;
+  }
+
+  const host = args.get("host") ?? DEFAULT_HOST;
+  const workspaceId = args.get("workspace") ?? DEFAULT_WORKSPACE;
+  const maxPages = Number(args.get("max-pages") ?? 50);
+  const timeoutMs = Number(args.get("timeout-ms") ?? 30_000);
+
+  if (!Number.isInteger(maxPages) || maxPages < 1) {
+    process.stderr.write("erreur : --max-pages doit être un entier ≥ 1.\n");
+    return 2;
+  }
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1) {
+    process.stderr.write("erreur : --timeout-ms doit être un entier ≥ 1.\n");
+    return 2;
+  }
+
+  const declaredEnvironment =
+    args.get("environment") ??
+    process.env.CCR_ENVIRONMENT_ID ??
+    "non déclarée";
+
+  // La provenance peut être précisée par l'opérateur : le reçu doit dire D'OÙ vient
+  // l'étiquette, sans jamais la présenter comme vérifiée par ce client.
+  const environment: DeclaredIdentity = {
+    value: declaredEnvironment,
+    provenance:
+      args.get("environment-provenance") ??
+      (args.has("environment")
+        ? "étiquette passée en argument --environment par l'opérateur ; origine non précisée"
+        : process.env.CCR_ENVIRONMENT_ID
+          ? "variable d'environnement CCR_ENVIRONMENT_ID du processus appelant"
+          : "aucune étiquette fournie"),
+    automaticallyVerified: false,
+  };
+
+  const executor: DeclaredIdentity = {
+    value: executantLabel,
+    provenance:
+      args.get("executant-provenance") ??
+      "étiquette passée en argument --executant par l'opérateur ; origine non précisée",
+    automaticallyVerified: false,
+  };
+
+  const runtimeReference: RuntimeReference = {
+    deploymentId: args.get("runtime-deployment") ?? F1_DEPLOYMENT,
+    sha: args.get("runtime-sha") ?? F1_SHA,
+    provenance:
+      "fournie par F1 (session d'orchestration d'intégration), relevé du 03/12/2026 ; non mesurée par ce client",
+    observedByThisClient: false,
+    caveat:
+      "référence ATTENDUE : l'alias suit la branche et peut avoir changé depuis le relevé — ne pas présenter comme une mesure",
+  };
+
+  const selected = args.get("capability");
+  if (selected && selected !== "true" && !CAPABILITY_IDS.includes(selected)) {
+    process.stderr.write(
+      `erreur : --capability hors périmètre Lot A. Les cinq lectures figées : ${CAPABILITY_IDS.join(", ")}\n`,
+    );
+    return 2;
+  }
+  const toRun =
+    selected && selected !== "true" ? [selected] : [...CAPABILITY_IDS];
+
+  const clientOptions: ClientOptions = { host, workspaceId, maxPages, timeoutMs };
+
+  const outcomes: ReadOutcome[] = [];
+  for (const capabilityId of toRun) {
+    process.stderr.write(`→ ${capabilityId}\n`);
+    outcomes.push(await readCapability(capabilityId, clientOptions));
+  }
+
+  const receipt = buildReceipt({
+    host,
+    workspaceId,
+    environment,
+    executor,
+    runtimeReference,
+    outcomes,
+    maxPagesBound: maxPages,
+    timeoutMs,
+  });
+
+  // Garde-fou : aucun reçu n'est écrit s'il porte un corps métier, un en-tête,
+  // une valeur de curseur ou quoi que ce soit ressemblant à un jeton.
+  const violations = auditReceiptRedaction(receipt);
+  if (violations.length > 0) {
+    process.stderr.write("GARDE-FOU DE RÉDACTION — aucun reçu écrit. Violations :\n");
+    for (const v of violations) process.stderr.write(`  · ${v.path} : ${v.reason}\n`);
+    return 2;
+  }
+
+  const stamp = receipt.calledAtUtc.replace(/[:.]/g, "-");
+  const textPath = resolve(args.get("out") ?? `.artifacts/textos-api/receipt-${stamp}.txt`);
+  const jsonPath = resolve(args.get("json-out") ?? textPath.replace(/\.txt$/, ".json"));
+  const text = renderReceiptText(receipt);
+
+  mkdirSync(dirname(textPath), { recursive: true });
+  writeFileSync(textPath, text, "utf8");
+  mkdirSync(dirname(jsonPath), { recursive: true });
+  writeFileSync(jsonPath, `${JSON.stringify(receipt, null, 2)}\n`, "utf8");
+
+  process.stdout.write(`${text}\n`);
+  process.stderr.write(`reçu texte : ${textPath}\nreçu JSON  : ${jsonPath}\n`);
+
+  return receipt.summary.allFiveReceived ? 0 : 1;
+}
+
+main()
+  .then((code) => process.exit(code))
+  .catch((err) => {
+    // Détail technique borné : pas de corps, pas d'en-tête, pas de pile complète.
+    process.stderr.write(
+      `erreur interne : ${err instanceof Error ? err.name : "inconnue"} — appel non reçu ou reçu non produit\n`,
+    );
+    process.exit(2);
+  });

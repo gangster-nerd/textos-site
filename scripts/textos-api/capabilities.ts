@@ -1,0 +1,282 @@
+/**
+ * Lot A — Les cinq lectures TextOS, figées.
+ *
+ * Ce module fixe EN DUR les cinq `capabilityId` que l'outil opérateur sait appeler.
+ * Il n'en appelle aucune autre. Aucune des cinq n'écrit : ce contrat n'autorise
+ * aucune écriture, y compris pour les deux lectures qui exigent le scope
+ * `content:write` (le vocabulaire de scopes machine V1.1 n'a pas de `content:read`).
+ *
+ * Aucun `Idempotency-Key`, aucun `trustGrantId`, aucun appel à `/decisions` :
+ * ces cinq opérations sont `inline`.
+ */
+
+/** Version du client opérateur, reportée dans chaque reçu. */
+export const CLIENT_VERSION = "lot-a-reception/1.0.0";
+
+/** Mode de complétude attendu d'une lecture, selon son contrat réel. */
+export type PaginationMode =
+  /** Une seule réponse, pas de curseur au contrat. */
+  | "single_page"
+  /** Curseur `result.next` → `payload.after`, poursuivre jusqu'à `null`. */
+  | "cursor_next"
+  /** Curseur `result.nextCursor` → `payload.after`, poursuivre jusqu'à `null`. */
+  | "cursor_next_cursor"
+  /** Fenêtre bornée côté serveur, sans curseur : les N plus récents. */
+  | "recent_window";
+
+/** Issue d'une validation de forme : conforme, ou non reçue avec le motif. */
+export type ShapeCheck =
+  | { ok: true; itemCount: number; notes: string[] }
+  | { ok: false; reason: string };
+
+export interface CapabilityDescriptor {
+  readonly capabilityId: string;
+  /** Payload du premier appel, littéral. */
+  readonly initialPayload: Readonly<Record<string, unknown>>;
+  /** Scope machine V1.1 exigé par la capacité. */
+  readonly scope: "authority:read" | "content:write";
+  readonly pagination: PaginationMode;
+  /** Description humaine de la forme de `result`, pour le reçu et la doc. */
+  readonly resultShape: string;
+  /**
+   * Valide la forme de `result` et compte les items.
+   * Ne renvoie JAMAIS de contenu métier — seulement un compte et des notes
+   * structurelles (ex. « originSubjects absent »).
+   */
+  readonly checkShape: (result: unknown) => ShapeCheck;
+  /** Extrait le curseur de page suivante. `undefined` si la capacité n'en a pas. */
+  readonly nextCursor?: (result: unknown) => unknown;
+  /** Valide la forme d'un curseur non nul. */
+  readonly validateCursor?: (cursor: unknown) => { ok: true } | { ok: false; reason: string };
+  /** Limites documentées, reportées dans le reçu. */
+  readonly limits: string;
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+const HEX64 = /^[0-9a-f]{64}$/;
+
+/**
+ * `textos.get_opportunities@1` — objet avec `scope`, `persistedBriefs`,
+ * `runOpportunities`, `originSubjects`.
+ *
+ * `originSubjects` est renseigné AVANT les branches liées à la disponibilité des
+ * mesures : `runOpportunities.status === "no_panel_selected"` ne signifie donc PAS
+ * « aucune source ». Si `originSubjects` manque, on le SIGNALE au lieu de l'effacer.
+ */
+const getOpportunities: CapabilityDescriptor = {
+  capabilityId: "textos.get_opportunities@1",
+  initialPayload: {},
+  scope: "authority:read",
+  pagination: "single_page",
+  resultShape: "objet { scope, persistedBriefs, runOpportunities, originSubjects }",
+  limits: "pas de pagination au contrat",
+  checkShape(result) {
+    if (!isPlainObject(result)) return { ok: false, reason: "result n'est pas un objet" };
+    const notes: string[] = [];
+    for (const key of ["scope", "persistedBriefs", "runOpportunities"]) {
+      if (!(key in result)) return { ok: false, reason: `champ attendu absent : ${key}` };
+    }
+    // `originSubjects` : absence signalée, jamais effacée silencieusement.
+    if (!("originSubjects" in result)) {
+      notes.push("originSubjects ABSENT de la réponse — signalé, non interprété comme « aucune source »");
+    } else if (!Array.isArray(result.originSubjects)) {
+      notes.push("originSubjects présent mais n'est pas un tableau — signalé");
+    } else {
+      notes.push(`originSubjects: ${result.originSubjects.length} entrée(s)`);
+    }
+    const run = result.runOpportunities;
+    if (isPlainObject(run) && typeof run.status === "string") {
+      notes.push(`runOpportunities.status = ${JSON.stringify(run.status)}`);
+      if (run.status === "no_panel_selected") {
+        notes.push(
+          "no_panel_selected porte sur la disponibilité des mesures — n'implique PAS « aucune source »",
+        );
+      }
+    }
+    const persisted = result.persistedBriefs;
+    notes.push(
+      `persistedBriefs: ${Array.isArray(persisted) ? `${persisted.length} entrée(s)` : "forme non tabulaire"}`,
+    );
+    return { ok: true, itemCount: Array.isArray(result.originSubjects) ? result.originSubjects.length : 0, notes };
+  },
+};
+
+/**
+ * `textos.list_competitor_candidates@1` — `{ items, next }`.
+ *
+ * La liste ne contient que les candidats AYANT UNE ANCRE, et chaque item porte
+ * l'ancre LA PLUS RÉCENTE, pas son histoire.
+ */
+const listCompetitorCandidates: CapabilityDescriptor = {
+  capabilityId: "textos.list_competitor_candidates@1",
+  initialPayload: { limit: 100 },
+  scope: "authority:read",
+  pagination: "cursor_next",
+  resultShape: "{ items: [...], next: string|null }",
+  limits:
+    "limite 1–100 (défaut 40) ; curseur `next` = 64 caractères hexadécimaux ; " +
+    "seuls les candidats ayant une ancre, chacun avec son ancre la plus récente (pas l'historique)",
+  checkShape(result) {
+    if (!isPlainObject(result)) return { ok: false, reason: "result n'est pas un objet" };
+    if (!Array.isArray(result.items)) return { ok: false, reason: "result.items n'est pas un tableau" };
+    if (!("next" in result)) return { ok: false, reason: "champ `next` absent" };
+    const next = result.next;
+    if (next !== null && typeof next !== "string") {
+      return { ok: false, reason: "`next` n'est ni une chaîne ni null" };
+    }
+    return { ok: true, itemCount: result.items.length, notes: [] };
+  },
+  nextCursor: (result) => (isPlainObject(result) ? result.next : undefined),
+  validateCursor(cursor) {
+    if (typeof cursor !== "string") return { ok: false, reason: "curseur non textuel" };
+    if (!HEX64.test(cursor)) {
+      return { ok: false, reason: "curseur hors contrat (64 hexadécimaux attendus)" };
+    }
+    return { ok: true };
+  },
+};
+
+/**
+ * `textos.list_accepted_briefs@1` — `{ briefs }`, scope `content:write`, sans pagination.
+ *
+ * Les identifiants liés aux mesures peuvent être nuls selon l'origine.
+ * La présence d'un brouillon n'établit NI sa qualité NI sa publication.
+ */
+const listAcceptedBriefs: CapabilityDescriptor = {
+  capabilityId: "textos.list_accepted_briefs@1",
+  initialPayload: {},
+  scope: "content:write",
+  pagination: "single_page",
+  resultShape: "{ briefs: [...] }",
+  limits:
+    "pas de pagination ; identifiants de mesure possiblement nuls selon l'origine ; " +
+    "la présence d'un brouillon n'établit ni sa qualité ni sa publication",
+  checkShape(result) {
+    if (!isPlainObject(result)) return { ok: false, reason: "result n'est pas un objet" };
+    if (!Array.isArray(result.briefs)) return { ok: false, reason: "result.briefs n'est pas un tableau" };
+    return { ok: true, itemCount: result.briefs.length, notes: [] };
+  },
+};
+
+/**
+ * `textos.list_documents@1` — UN TABLEAU DIRECTEMENT, pas `{ documents: [...] }`.
+ * Scope `content:write`.
+ *
+ * Au maximum les 50 jobs d'import les plus récents, SANS curseur. Un résultat de 50
+ * ne dit RIEN du nombre de documents plus anciens. Un document listé en échec ne
+ * contient pas forcément de texte exploitable.
+ */
+const DOCUMENTS_WINDOW = 50;
+
+const listDocuments: CapabilityDescriptor = {
+  capabilityId: "textos.list_documents@1",
+  initialPayload: {},
+  scope: "content:write",
+  pagination: "recent_window",
+  resultShape: "tableau directement (PAS { documents: [...] })",
+  limits:
+    `au maximum les ${DOCUMENTS_WINDOW} jobs d'import les plus récents, sans curseur ; ` +
+    "un résultat plein ne dit rien des documents plus anciens — aucun inventaire historique exhaustif ; " +
+    "un document en échec ne contient pas forcément de texte exploitable",
+  checkShape(result) {
+    if (!Array.isArray(result)) {
+      // Piège de contrat : refuser explicitement l'enveloppe { documents: [...] }.
+      if (isPlainObject(result) && Array.isArray(result.documents)) {
+        return {
+          ok: false,
+          reason: "result est { documents: [...] } alors que le contrat attend un tableau direct",
+        };
+      }
+      return { ok: false, reason: "result n'est pas un tableau" };
+    }
+    const notes: string[] = [];
+    if (result.length >= DOCUMENTS_WINDOW) {
+      notes.push(
+        `fenêtre atteinte (${result.length} ≥ ${DOCUMENTS_WINDOW}) — ne dit rien des documents plus anciens`,
+      );
+    }
+    let failed = 0;
+    let withProvenance = 0;
+    for (const doc of result) {
+      if (!isPlainObject(doc)) continue;
+      if (doc.status === "failed" || typeof doc.failureCode === "string") failed += 1;
+      if (doc.provenance !== undefined && doc.provenance !== null) withProvenance += 1;
+    }
+    notes.push(`jobs en échec : ${failed} (un échec ne garantit aucun texte exploitable)`);
+    notes.push(`jobs portant une provenance (texte transmis par un assistant) : ${withProvenance}`);
+    return { ok: true, itemCount: result.length, notes };
+  },
+};
+
+/**
+ * `textos.list_github_connections@1` — `{ connections, nextCursor, providerVerification }`.
+ *
+ * `providerVerification: "not_checked"` INTERDIT de conclure que l'accès au
+ * fournisseur GitHub a été testé : cette lecture n'appelle pas GitHub.
+ */
+const listGithubConnections: CapabilityDescriptor = {
+  capabilityId: "textos.list_github_connections@1",
+  initialPayload: { limit: 100 },
+  scope: "authority:read",
+  pagination: "cursor_next_cursor",
+  resultShape: '{ connections: [...], nextCursor: string|null, providerVerification: "not_checked" }',
+  limits:
+    "limite 1–100 (défaut 25) ; curseur `nextCursor` opaque, 128 caractères au plus ; " +
+    'providerVerification "not_checked" — cette lecture n\'appelle pas GitHub, ' +
+    "aucune conclusion sur l'accès au fournisseur",
+  checkShape(result) {
+    if (!isPlainObject(result)) return { ok: false, reason: "result n'est pas un objet" };
+    if (!Array.isArray(result.connections)) {
+      return { ok: false, reason: "result.connections n'est pas un tableau" };
+    }
+    if (!("nextCursor" in result)) return { ok: false, reason: "champ `nextCursor` absent" };
+    const cursor = result.nextCursor;
+    if (cursor !== null && typeof cursor !== "string") {
+      return { ok: false, reason: "`nextCursor` n'est ni une chaîne ni null" };
+    }
+    const notes: string[] = [];
+    if (result.providerVerification === "not_checked") {
+      notes.push(
+        'providerVerification = "not_checked" — accès au fournisseur GitHub NON testé par cette lecture',
+      );
+    } else {
+      notes.push(
+        `providerVerification = ${JSON.stringify(result.providerVerification)} — valeur inattendue, signalée`,
+      );
+    }
+    return { ok: true, itemCount: result.connections.length, notes };
+  },
+  nextCursor: (result) => (isPlainObject(result) ? result.nextCursor : undefined),
+  validateCursor(cursor) {
+    if (typeof cursor !== "string") return { ok: false, reason: "curseur non textuel" };
+    if (cursor.length === 0) return { ok: false, reason: "curseur vide" };
+    if (cursor.length > 128) return { ok: false, reason: "curseur hors contrat (> 128 caractères)" };
+    return { ok: true };
+  },
+};
+
+/** Les cinq lectures, figées, dans l'ordre d'exécution du reçu. */
+export const CAPABILITIES: readonly CapabilityDescriptor[] = Object.freeze([
+  getOpportunities,
+  listCompetitorCandidates,
+  listAcceptedBriefs,
+  listDocuments,
+  listGithubConnections,
+]);
+
+export const CAPABILITY_IDS: readonly string[] = Object.freeze(CAPABILITIES.map((c) => c.capabilityId));
+
+/** Résout un `capabilityId` parmi les cinq. Toute autre valeur est refusée ici, pas sur le réseau. */
+export function resolveCapability(capabilityId: string): CapabilityDescriptor {
+  const found = CAPABILITIES.find((c) => c.capabilityId === capabilityId);
+  if (!found) {
+    throw new Error(
+      `capabilityId hors périmètre Lot A : ${JSON.stringify(capabilityId)}. ` +
+        `Les cinq lectures figées sont : ${CAPABILITY_IDS.join(", ")}`,
+    );
+  }
+  return found;
+}

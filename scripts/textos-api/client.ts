@@ -1,0 +1,585 @@
+/**
+ * Lot A — Client opérateur minimal pour les cinq lectures de `/invoke`.
+ *
+ * LE JETON : l'en-tête `Authorization` est injecté par le proxy réseau de cet
+ * environnement, pour cet hôte. Ce module ne l'écrit pas, ne le lit pas, ne le
+ * journalise pas. Aucun en-tête de réponse n'est conservé.
+ *
+ * TRANSPORT : `redirect: "manual"`. Aucune redirection n'est suivie — un autre alias
+ * sert le même déploiement mais n'est PAS le même nom d'hôte, et le secret réseau est
+ * enregistré par hôte.
+ */
+
+import {
+  CAPABILITIES,
+  type CapabilityDescriptor,
+  type ShapeCheck,
+  resolveCapability,
+} from "./capabilities";
+
+/** Verdict de réception d'un appel unitaire. */
+export type Verdict = "received" | "refused" | "not_received";
+
+/**
+ * Codes de diagnostic. Chacun est adossé à une ligne du tableau de diagnostics
+ * permis : voir `PERMITTED_DIAGNOSIS` / `NEVER_WRITE`.
+ */
+export type DiagnosticCode =
+  | "ok"
+  | "refused_401_invalid_bearer_token"
+  | "refused_403"
+  | "refused_404_not_found"
+  | "refused_503_api_temporarily_disabled"
+  | "refused_503_api_control_plane_not_ready"
+  | "refused_other_problem"
+  | "redirect_not_followed"
+  | "http_ok_html"
+  | "http_ok_non_json"
+  | "http_ok_wrong_kind"
+  | "http_202_job_not_inline"
+  | "http_ok_capability_mismatch"
+  | "http_ok_shape_unexpected"
+  | "http_ok_missing_trace_id"
+  | "non_json_body"
+  | "network_error"
+  | "timeout";
+
+/** Diagnostic PERMIS pour chaque observation. */
+export const PERMITTED_DIAGNOSIS: Readonly<Record<DiagnosticCode, string>> = Object.freeze({
+  ok: "réussite conforme au contrat inline",
+  refused_401_invalid_bearer_token:
+    "authentification non reçue dans cet exécutant",
+  refused_403:
+    "refus applicatif — lire le code précis (capability_not_enabled, operation_disabled, refus de contrat)",
+  refused_404_not_found:
+    "404 not_found ne distingue PAS à lui seul une capacité non exposée, un espace non autorisé masqué, ou une ressource absente — vérifier le cas exact (traceId, capacité, hôte, espace conservés)",
+  refused_503_api_temporarily_disabled: "interrupteur runtime/capacité à faire vérifier",
+  refused_503_api_control_plane_not_ready: "control plane à vérifier",
+  refused_other_problem: "refus JSON au niveau supérieur — conserver code, status, traceId",
+  redirect_not_followed: "transport ou contrat inattendu — redirection non suivie",
+  http_ok_html: "transport ou contrat inattendu — HTML en 200, pas une réponse métier",
+  http_ok_non_json: "transport ou contrat inattendu — corps non JSON",
+  http_ok_wrong_kind: "contrat inattendu — `kind` n'est pas \"result\"",
+  http_202_job_not_inline: "HTTP 202 kind:job ne correspond pas au contrat inline de ces cinq lectures",
+  http_ok_capability_mismatch: "contrat inattendu — capabilityId renvoyé différent du capabilityId demandé",
+  http_ok_shape_unexpected: "contrat inattendu — forme de `result` non conforme ; non reçu",
+  http_ok_missing_trace_id: "contrat inattendu — traceId absent ou vide ; non reçu",
+  non_json_body: "transport ou contrat inattendu — corps non JSON",
+  network_error: "appel non reçu — détail technique borné",
+  timeout: "appel non reçu — délai dépassé, détail technique borné",
+});
+
+/** Formulations INTERDITES, par observation. Reportées dans le reçu comme garde-fou. */
+export const NEVER_WRITE: Readonly<Record<DiagnosticCode, readonly string[]>> = Object.freeze({
+  ok: [],
+  refused_401_invalid_bearer_token: ["API indisponible", "accès métier validé"],
+  refused_403: ["scope absent (sur le seul statut)"],
+  refused_404_not_found: ["capacité non exposée (comme conclusion)"],
+  refused_503_api_temporarily_disabled: ["jeton faux"],
+  refused_503_api_control_plane_not_ready: ["liste vide"],
+  refused_other_problem: [],
+  redirect_not_followed: ["réponse métier"],
+  http_ok_html: ["réponse métier"],
+  http_ok_non_json: ["réponse métier"],
+  http_ok_wrong_kind: ["réponse métier"],
+  http_202_job_not_inline: ["réponse métier"],
+  http_ok_capability_mismatch: ["réponse métier"],
+  http_ok_shape_unexpected: ["réponse métier"],
+  http_ok_missing_trace_id: ["réponse métier"],
+  non_json_body: ["réponse métier"],
+  network_error: ["absence de sources"],
+  timeout: ["absence de sources"],
+});
+
+/** État de complétude d'une lecture. */
+export type Completeness =
+  /** Curseur épuisé jusqu'à `null`. */
+  | "complete"
+  /** Interrompue : curseur répété, page invalide, erreur intermédiaire, ou borne atteinte. */
+  | "partial"
+  /** Pas de pagination au contrat. */
+  | "single_page"
+  /** Fenêtre bornée côté serveur (50 jobs les plus récents, sans curseur). */
+  | "recent_window";
+
+/** Problème JSON de `/invoke` : `code`, `status`, `traceId` AU NIVEAU SUPÉRIEUR. */
+export interface ProblemSummary {
+  readonly type: string | null;
+  readonly title: string | null;
+  /** Statut porté par le corps du problème (niveau supérieur), distinct du statut HTTP. */
+  readonly bodyStatus: number | null;
+  readonly code: string | null;
+  readonly traceId: string | null;
+}
+
+/** Trace d'une page reçue. Ne porte AUCUN corps métier. */
+export interface PageRecord {
+  readonly pageIndex: number;
+  readonly httpStatus: number | null;
+  readonly verdict: Verdict;
+  readonly diagnostic: DiagnosticCode;
+  readonly traceId: string | null;
+  readonly itemCount: number;
+  /** Présence/forme du curseur renvoyé, jamais sa valeur. */
+  readonly cursorState: "absent" | "null" | "present_valid" | "present_invalid" | "repeated";
+  readonly notes: readonly string[];
+  readonly problem: ProblemSummary | null;
+  readonly durationMs: number;
+}
+
+/** Résultat d'une lecture complète (une capacité, une ou plusieurs pages). */
+export interface ReadOutcome {
+  readonly capabilityId: string;
+  readonly scope: CapabilityDescriptor["scope"];
+  readonly resultShape: string;
+  readonly limits: string;
+  readonly verdict: Verdict;
+  readonly diagnostic: DiagnosticCode;
+  readonly permittedDiagnosis: string;
+  readonly neverWrite: readonly string[];
+  readonly completeness: Completeness;
+  /** Motif de l'interruption, quand `completeness === "partial"`. */
+  readonly partialReason: string | null;
+  /** Pages RÉELLEMENT reçues (pas demandées). */
+  readonly pagesReceived: number;
+  readonly itemCount: number;
+  /** Réussite métier vide : `result` bien formé mais vide. Jamais une panne. */
+  readonly businessEmpty: boolean;
+  readonly traceIds: readonly string[];
+  readonly notes: readonly string[];
+  readonly pages: readonly PageRecord[];
+}
+
+export interface ClientOptions {
+  /** Hôte, en un seul morceau, sans schéma. */
+  readonly host: string;
+  readonly workspaceId: string;
+  /** Borne de sécurité sur le nombre de pages d'une lecture paginée. */
+  readonly maxPages?: number;
+  readonly timeoutMs?: number;
+  /** Injection pour les contrôles locaux. Par défaut : `globalThis.fetch`. */
+  readonly fetchImpl?: typeof fetch;
+}
+
+const DEFAULT_MAX_PAGES = 50;
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+export function invokeUrl(host: string, workspaceId: string): string {
+  return `https://${host}/api/v1/workspaces/${workspaceId}/invoke`;
+}
+
+function readProblem(body: unknown, httpStatus: number): ProblemSummary {
+  const o = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  // Les erreurs de /invoke portent code/status/traceId AU NIVEAU SUPÉRIEUR.
+  // Un lecteur qui n'inspecterait que `error.code` perdrait le diagnostic :
+  // on lit le niveau supérieur, et on ne retombe sur `error.code` qu'en dernier ressort.
+  const nested = (typeof o.error === "object" && o.error !== null ? o.error : {}) as Record<string, unknown>;
+  const code =
+    typeof o.code === "string" ? o.code : typeof nested.code === "string" ? nested.code : null;
+  return {
+    type: typeof o.type === "string" ? o.type : null,
+    title: typeof o.title === "string" ? o.title : null,
+    bodyStatus: typeof o.status === "number" ? o.status : httpStatus,
+    code,
+    traceId: typeof o.traceId === "string" && o.traceId.length > 0 ? o.traceId : null,
+  };
+}
+
+function classifyProblem(httpStatus: number, problem: ProblemSummary): DiagnosticCode {
+  if (httpStatus === 401 && problem.code === "invalid_bearer_token") {
+    return "refused_401_invalid_bearer_token";
+  }
+  if (httpStatus === 403) return "refused_403";
+  if (httpStatus === 404 && problem.code === "not_found") return "refused_404_not_found";
+  if (httpStatus === 503 && problem.code === "api_temporarily_disabled") {
+    return "refused_503_api_temporarily_disabled";
+  }
+  if (httpStatus === 503 && problem.code === "api_control_plane_not_ready") {
+    return "refused_503_api_control_plane_not_ready";
+  }
+  return "refused_other_problem";
+}
+
+function looksLikeHtml(text: string): boolean {
+  const head = text.slice(0, 512).trimStart().toLowerCase();
+  return head.startsWith("<!doctype html") || head.startsWith("<html") || head.startsWith("<!--");
+}
+
+interface RawPage {
+  readonly httpStatus: number | null;
+  readonly verdict: Verdict;
+  readonly diagnostic: DiagnosticCode;
+  readonly traceId: string | null;
+  readonly problem: ProblemSummary | null;
+  /** `result` brut, utilisé en mémoire seulement. Jamais écrit dans un reçu. */
+  readonly result: unknown;
+  readonly shape: ShapeCheck | null;
+  readonly durationMs: number;
+}
+
+/** Un appel unitaire. Ne suit aucune redirection. */
+async function callOnce(
+  capability: CapabilityDescriptor,
+  payload: Record<string, unknown>,
+  opts: ClientOptions,
+): Promise<RawPage> {
+  const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
+  const url = invokeUrl(opts.host, opts.workspaceId);
+  const started = Date.now();
+  const body = JSON.stringify({ capabilityId: capability.capabilityId, payload });
+
+  let response: Response;
+  try {
+    response = await fetchImpl(url, {
+      method: "POST",
+      // Aucun en-tête `Authorization` : le proxy réseau l'injecte pour cet hôte.
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    });
+  } catch (err) {
+    const durationMs = Date.now() - started;
+    const isTimeout =
+      err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    return {
+      httpStatus: null,
+      verdict: "not_received",
+      diagnostic: isTimeout ? "timeout" : "network_error",
+      traceId: null,
+      problem: null,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  const httpStatus = response.status;
+  const durationMs = Date.now() - started;
+
+  // Redirection : jamais suivie. `redirect: "manual"` peut aussi rendre status 0 (opaqueredirect).
+  if ((httpStatus >= 300 && httpStatus < 400) || response.type === "opaqueredirect" || httpStatus === 0) {
+    return {
+      httpStatus,
+      verdict: "not_received",
+      diagnostic: "redirect_not_followed",
+      traceId: null,
+      problem: null,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    return {
+      httpStatus,
+      verdict: "not_received",
+      diagnostic: "network_error",
+      traceId: null,
+      problem: null,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  let parsed: unknown;
+  let jsonOk = true;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    jsonOk = false;
+  }
+
+  if (!jsonOk) {
+    const isHtml = looksLikeHtml(text);
+    return {
+      httpStatus,
+      verdict: "not_received",
+      diagnostic: httpStatus === 200 ? (isHtml ? "http_ok_html" : "http_ok_non_json") : "non_json_body",
+      traceId: null,
+      problem: null,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  // HTTP non-2xx avec JSON : refus applicatif, lu au niveau supérieur.
+  if (httpStatus >= 400) {
+    const problem = readProblem(parsed, httpStatus);
+    return {
+      httpStatus,
+      verdict: "refused",
+      diagnostic: classifyProblem(httpStatus, problem),
+      traceId: problem.traceId,
+      problem,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  const envelope = (typeof parsed === "object" && parsed !== null ? parsed : {}) as Record<string, unknown>;
+  const traceId =
+    typeof envelope.traceId === "string" && envelope.traceId.length > 0 ? envelope.traceId : null;
+
+  // HTTP 202 kind:job — ne correspond pas au contrat inline de ces cinq lectures.
+  if (httpStatus === 202 || envelope.kind === "job") {
+    return {
+      httpStatus,
+      verdict: "not_received",
+      diagnostic: "http_202_job_not_inline",
+      traceId,
+      problem: null,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  if (envelope.kind !== "result") {
+    return {
+      httpStatus,
+      verdict: "not_received",
+      diagnostic: "http_ok_wrong_kind",
+      traceId,
+      problem: null,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  if (envelope.capabilityId !== capability.capabilityId) {
+    return {
+      httpStatus,
+      verdict: "not_received",
+      diagnostic: "http_ok_capability_mismatch",
+      traceId,
+      problem: null,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  if (traceId === null) {
+    return {
+      httpStatus,
+      verdict: "not_received",
+      diagnostic: "http_ok_missing_trace_id",
+      traceId: null,
+      problem: null,
+      result: undefined,
+      shape: null,
+      durationMs,
+    };
+  }
+
+  const shape = capability.checkShape(envelope.result);
+  if (!shape.ok) {
+    return {
+      httpStatus,
+      verdict: "not_received",
+      diagnostic: "http_ok_shape_unexpected",
+      traceId,
+      problem: null,
+      result: undefined,
+      shape,
+      durationMs,
+    };
+  }
+
+  return {
+    httpStatus,
+    verdict: "received",
+    diagnostic: "ok",
+    traceId,
+    problem: null,
+    result: envelope.result,
+    shape,
+    durationMs,
+  };
+}
+
+/**
+ * Exécute UNE des cinq lectures, pagination incluse.
+ *
+ * Une interruption ne devient JAMAIS une liste complète : curseur répété, page
+ * invalide, erreur intermédiaire ou borne de sécurité atteinte ⇒ `completeness: "partial"`,
+ * avec le nombre de pages RÉELLEMENT reçues.
+ *
+ * La pagination ne garantit pas une photographie transactionnelle si les données
+ * changent pendant le parcours : c'est reporté dans les notes des lectures paginées.
+ */
+export async function readCapability(
+  capabilityId: string,
+  opts: ClientOptions,
+): Promise<ReadOutcome> {
+  const capability = resolveCapability(capabilityId);
+  const maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES;
+  const paginated = capability.pagination === "cursor_next" || capability.pagination === "cursor_next_cursor";
+
+  const pages: PageRecord[] = [];
+  const notes: string[] = [];
+  const traceIds: string[] = [];
+  const seenCursors = new Set<string>();
+
+  let payload: Record<string, unknown> = { ...capability.initialPayload };
+  let itemCount = 0;
+  let completeness: Completeness =
+    capability.pagination === "single_page"
+      ? "single_page"
+      : capability.pagination === "recent_window"
+        ? "recent_window"
+        : "complete";
+  let partialReason: string | null = null;
+  let verdict: Verdict = "received";
+  let diagnostic: DiagnosticCode = "ok";
+
+  if (paginated) {
+    notes.push(
+      "pagination : pas de photographie transactionnelle garantie si les données changent pendant le parcours",
+    );
+  }
+
+  for (let pageIndex = 0; ; pageIndex += 1) {
+    const raw = await callOnce(capability, payload, opts);
+    if (raw.traceId) traceIds.push(raw.traceId);
+
+    let cursorState: PageRecord["cursorState"] = "absent";
+    let nextCursorValue: unknown;
+    const pageNotes: string[] = [];
+
+    if (raw.verdict === "received" && raw.shape?.ok) {
+      itemCount += raw.shape.itemCount;
+      pageNotes.push(...raw.shape.notes);
+      if (capability.nextCursor) {
+        nextCursorValue = capability.nextCursor(raw.result);
+        if (nextCursorValue === null) cursorState = "null";
+        else if (nextCursorValue === undefined) cursorState = "absent";
+        else {
+          const check = capability.validateCursor?.(nextCursorValue) ?? { ok: true as const };
+          cursorState = check.ok ? "present_valid" : "present_invalid";
+          if (!check.ok) pageNotes.push(`curseur invalide : ${check.reason}`);
+        }
+      }
+    }
+
+    // Curseur répété : la lecture s'arrête, PARTIELLE.
+    if (cursorState === "present_valid" && typeof nextCursorValue === "string") {
+      if (seenCursors.has(nextCursorValue)) {
+        cursorState = "repeated";
+        pageNotes.push("curseur répété — lecture terminée comme PARTIELLE");
+      } else {
+        seenCursors.add(nextCursorValue);
+      }
+    }
+
+    pages.push({
+      pageIndex,
+      httpStatus: raw.httpStatus,
+      verdict: raw.verdict,
+      diagnostic: raw.diagnostic,
+      traceId: raw.traceId,
+      itemCount: raw.shape?.ok ? raw.shape.itemCount : 0,
+      cursorState,
+      notes: pageNotes,
+      problem: raw.problem,
+      durationMs: raw.durationMs,
+    });
+
+    // Échec sur la PREMIÈRE page : la lecture entière porte ce verdict.
+    if (raw.verdict !== "received" && pageIndex === 0) {
+      verdict = raw.verdict;
+      diagnostic = raw.diagnostic;
+      if (paginated) {
+        completeness = "partial";
+        partialReason = "aucune page reçue";
+      }
+      break;
+    }
+
+    // Échec sur une page SUIVANTE : la lecture reste reçue mais PARTIELLE.
+    if (raw.verdict !== "received") {
+      completeness = "partial";
+      partialReason = `erreur intermédiaire en page ${pageIndex} (${raw.diagnostic})`;
+      notes.push(`interruption en page ${pageIndex} — ${partialReason}`);
+      break;
+    }
+
+    if (!paginated) break;
+
+    if (cursorState === "null") break; // curseur épuisé : complet
+    if (cursorState === "absent") {
+      completeness = "partial";
+      partialReason = `curseur absent de la réponse en page ${pageIndex}`;
+      break;
+    }
+    if (cursorState === "present_invalid") {
+      completeness = "partial";
+      partialReason = `curseur invalide en page ${pageIndex}`;
+      break;
+    }
+    if (cursorState === "repeated") {
+      completeness = "partial";
+      partialReason = `curseur répété en page ${pageIndex}`;
+      break;
+    }
+
+    // Borne de sécurité : atteinte ⇒ PARTIELLE, jamais « complet ».
+    if (pages.length >= maxPages) {
+      completeness = "partial";
+      partialReason = `borne de sécurité atteinte (${maxPages} pages)`;
+      break;
+    }
+
+    // Le curseur est reporté SANS TRANSFORMATION dans `payload.after`.
+    payload = { ...capability.initialPayload, after: nextCursorValue };
+  }
+
+  const pagesReceived = pages.filter((p) => p.verdict === "received").length;
+  for (const page of pages) notes.push(...page.notes);
+
+  if (verdict === "received" && completeness === "partial") {
+    notes.push("INTERRUPTION — cette lecture n'est PAS une liste complète");
+  }
+  // Un `result` bien formé mais vide est une réussite métier vide, jamais une panne.
+  const businessEmpty = verdict === "received" && itemCount === 0;
+  if (businessEmpty) {
+    notes.push("réussite métier vide (result bien formé, 0 item) — ce n'est pas une panne");
+  }
+
+  return {
+    capabilityId: capability.capabilityId,
+    scope: capability.scope,
+    resultShape: capability.resultShape,
+    limits: capability.limits,
+    verdict,
+    diagnostic,
+    permittedDiagnosis: PERMITTED_DIAGNOSIS[diagnostic],
+    neverWrite: NEVER_WRITE[diagnostic],
+    completeness,
+    partialReason,
+    pagesReceived,
+    itemCount,
+    businessEmpty,
+    traceIds,
+    notes,
+    pages,
+  };
+}
+
+/** Exécute les cinq lectures, dans l'ordre figé. */
+export async function readAll(opts: ClientOptions): Promise<ReadOutcome[]> {
+  const out: ReadOutcome[] = [];
+  for (const capability of CAPABILITIES) {
+    out.push(await readCapability(capability.capabilityId, opts));
+  }
+  return out;
+}

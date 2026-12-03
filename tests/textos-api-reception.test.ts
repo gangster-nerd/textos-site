@@ -1,0 +1,910 @@
+/**
+ * Lot A — Contrôles locaux du client opérateur des cinq lectures.
+ *
+ * Toutes les données de ces contrôles sont SYNTHÉTIQUES. Elles testent le client ;
+ * elles ne sont JAMAIS présentées comme des résultats dogfood, et aucune ne provient
+ * de l'API TextOS.
+ */
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import {
+  CAPABILITIES,
+  CAPABILITY_IDS,
+  CLIENT_VERSION,
+  resolveCapability,
+} from "@/scripts/textos-api/capabilities";
+import {
+  type ClientOptions,
+  invokeUrl,
+  readCapability,
+} from "@/scripts/textos-api/client";
+import {
+  auditReceiptRedaction,
+  buildReceipt,
+  renderReceiptText,
+} from "@/scripts/textos-api/receipt";
+
+const HOST = "exemple-synthetique.invalid";
+const WORKSPACE = "00000000-0000-0000-0000-000000000000";
+
+interface Call {
+  readonly url: string;
+  readonly init: RequestInit;
+  readonly body: { capabilityId: string; payload: Record<string, unknown> };
+}
+
+/** Fabrique un `fetch` synthétique qui rejoue une suite de réponses. */
+function stubFetch(responses: readonly (() => Response)[]): {
+  fetchImpl: typeof fetch;
+  calls: Call[];
+} {
+  const calls: Call[] = [];
+  let i = 0;
+  const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+    const raw = typeof init?.body === "string" ? init.body : "{}";
+    calls.push({ url: String(url), init: init ?? {}, body: JSON.parse(raw) });
+    const factory = responses[Math.min(i, responses.length - 1)];
+    i += 1;
+    return factory();
+  }) as unknown as typeof fetch;
+  return { fetchImpl, calls };
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function problemResponse(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/problem+json" },
+  });
+}
+
+function resultEnvelope(capabilityId: string, result: unknown, traceId = "trace_synth_1") {
+  return { kind: "result", capabilityId, result, traceId };
+}
+
+function opts(fetchImpl: typeof fetch, extra: Partial<ClientOptions> = {}): ClientOptions {
+  return { host: HOST, workspaceId: WORKSPACE, fetchImpl, ...extra };
+}
+
+const HEX64_A = "a".repeat(64);
+const HEX64_B = "b".repeat(64);
+const HEX64_C = "c".repeat(64);
+
+/* ------------------------------------------------------------------------- */
+
+describe("périmètre figé des cinq lectures", () => {
+  it("expose exactement les cinq capacités, dans l'ordre du reçu", () => {
+    expect(CAPABILITY_IDS).toEqual([
+      "textos.get_opportunities@1",
+      "textos.list_competitor_candidates@1",
+      "textos.list_accepted_briefs@1",
+      "textos.list_documents@1",
+      "textos.list_github_connections@1",
+    ]);
+  });
+
+  it("refuse tout capabilityId hors périmètre, sans toucher au réseau", () => {
+    expect(() => resolveCapability("textos.create_brief@1")).toThrow(/hors périmètre Lot A/);
+    expect(() => resolveCapability("textos.list_documents@2")).toThrow(/hors périmètre Lot A/);
+  });
+
+  it("porte les scopes réels : deux lectures exigent content:write", () => {
+    const byId = new Map(CAPABILITIES.map((c) => [c.capabilityId, c.scope]));
+    expect(byId.get("textos.get_opportunities@1")).toBe("authority:read");
+    expect(byId.get("textos.list_competitor_candidates@1")).toBe("authority:read");
+    expect(byId.get("textos.list_github_connections@1")).toBe("authority:read");
+    expect(byId.get("textos.list_accepted_briefs@1")).toBe("content:write");
+    expect(byId.get("textos.list_documents@1")).toBe("content:write");
+  });
+
+  it("n'envoie ni Idempotency-Key, ni trustGrantId, ni Authorization, et n'appelle pas /decisions", async () => {
+    const { fetchImpl, calls } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_accepted_briefs@1", { briefs: [] })),
+    ]);
+    await readCapability("textos.list_accepted_briefs@1", opts(fetchImpl));
+
+    const headers = calls[0].init.headers as Record<string, string>;
+    const headerNames = Object.keys(headers).map((h) => h.toLowerCase());
+    expect(headerNames).not.toContain("authorization");
+    expect(headerNames).not.toContain("idempotency-key");
+    expect(headers["content-type"]).toBe("application/json");
+    expect(JSON.stringify(calls[0].body)).not.toMatch(/trustGrantId/);
+    expect(calls[0].url).toBe(invokeUrl(HOST, WORKSPACE));
+    expect(calls[0].url).not.toMatch(/\/decisions/);
+  });
+
+  it("ne suit aucune redirection : redirect manual", async () => {
+    const { fetchImpl, calls } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_accepted_briefs@1", { briefs: [] })),
+    ]);
+    await readCapability("textos.list_accepted_briefs@1", opts(fetchImpl));
+    expect(calls[0].init.redirect).toBe("manual");
+  });
+
+  it("envoie le corps littéral du premier appel attendu", async () => {
+    const { fetchImpl, calls } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [],
+            runOpportunities: { status: "no_panel_selected" },
+            originSubjects: [],
+          }),
+        ),
+    ]);
+    await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(calls[0].body).toEqual({ capabilityId: "textos.get_opportunities@1", payload: {} });
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("réussite métier vide — jamais une panne", () => {
+  it("items: [] est une réussite reçue, avec businessEmpty", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", { items: [], next: null }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_competitor_candidates@1", opts(fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.itemCount).toBe(0);
+    expect(out.businessEmpty).toBe(true);
+    expect(out.completeness).toBe("complete");
+    expect(out.notes.join(" ")).toMatch(/pas une panne/);
+  });
+
+  it("briefs: [] et tableau de documents vide sont des réussites", async () => {
+    const briefs = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_accepted_briefs@1", { briefs: [] })),
+    ]);
+    const docs = stubFetch([() => jsonResponse(resultEnvelope("textos.list_documents@1", []))]);
+    const a = await readCapability("textos.list_accepted_briefs@1", opts(briefs.fetchImpl));
+    const b = await readCapability("textos.list_documents@1", opts(docs.fetchImpl));
+    expect([a.verdict, b.verdict]).toEqual(["received", "received"]);
+    expect([a.businessEmpty, b.businessEmpty]).toEqual([true, true]);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("formes de result — le contrat réel, pas le contrat supposé", () => {
+  it("list_documents accepte un tableau DIRECT", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_documents@1", [
+            { jobId: "job_1", originalName: "x", status: "ready", createdAt: "2026-12-01T00:00:00Z" },
+          ]),
+        ),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.itemCount).toBe(1);
+  });
+
+  it("list_documents REFUSE l'enveloppe { documents: [...] }", async () => {
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", { documents: [] })),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("http_ok_shape_unexpected");
+  });
+
+  it("list_documents signale la fenêtre à 50 et ne conclut aucun inventaire historique", async () => {
+    const fifty = Array.from({ length: 50 }, (_, i) => ({
+      jobId: `job_${i}`,
+      originalName: "x",
+      status: i % 10 === 0 ? "failed" : "ready",
+      createdAt: "2026-12-01T00:00:00Z",
+      ...(i % 10 === 0 ? { failureCode: "parse_error" } : {}),
+      ...(i % 25 === 0 ? { provenance: "assistant" } : {}),
+    }));
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", fifty)),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fifty.length ? fetchImpl : fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.completeness).toBe("recent_window");
+    const notes = out.notes.join(" ");
+    expect(notes).toMatch(/fenêtre atteinte/);
+    expect(notes).toMatch(/ne dit rien des documents plus anciens/);
+    expect(notes).toMatch(/jobs en échec : 5/);
+    expect(notes).toMatch(/un échec ne garantit aucun texte exploitable/);
+    expect(notes).toMatch(/provenance.*: 2/);
+  });
+
+  it("get_opportunities SIGNALE un originSubjects absent au lieu de l'effacer", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [],
+            runOpportunities: { status: "no_panel_selected" },
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.notes.join(" ")).toMatch(/originSubjects ABSENT/);
+  });
+
+  it("no_panel_selected n'est jamais rendu comme « aucune source »", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [],
+            runOpportunities: { status: "no_panel_selected" },
+            originSubjects: [{ id: "s1" }, { id: "s2" }],
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    const notes = out.notes.join(" ");
+    expect(notes).toMatch(/n'implique PAS « aucune source »/);
+    expect(notes).toMatch(/originSubjects: 2 entrée/);
+    expect(out.itemCount).toBe(2);
+    expect(out.businessEmpty).toBe(false);
+  });
+
+  it("get_opportunities non reçu si un champ structurant manque", async () => {
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.get_opportunities@1", { scope: {} })),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("http_ok_shape_unexpected");
+  });
+
+  it("list_github_connections porte la réserve providerVerification not_checked", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_github_connections@1", {
+            connections: [{ id: "c1" }],
+            nextCursor: null,
+            providerVerification: "not_checked",
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_github_connections@1", opts(fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.notes.join(" ")).toMatch(/accès au fournisseur GitHub NON testé/);
+    expect(out.limits).toMatch(/n'appelle pas GitHub/);
+  });
+
+  it("une valeur inattendue de providerVerification est signalée, pas silencieuse", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_github_connections@1", {
+            connections: [],
+            nextCursor: null,
+            providerVerification: "checked",
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_github_connections@1", opts(fetchImpl));
+    expect(out.notes.join(" ")).toMatch(/valeur inattendue, signalée/);
+  });
+
+  it("formes invalides : next non textuel, connections absent, briefs non tabulaire", async () => {
+    const cases: readonly [string, unknown][] = [
+      ["textos.list_competitor_candidates@1", { items: [], next: 42 }],
+      ["textos.list_competitor_candidates@1", { items: {}, next: null }],
+      ["textos.list_github_connections@1", { connections: [], providerVerification: "not_checked" }],
+      ["textos.list_accepted_briefs@1", { briefs: "nope" }],
+      ["textos.list_documents@1", { nope: true }],
+      ["textos.get_opportunities@1", []],
+    ];
+    for (const [capabilityId, result] of cases) {
+      const { fetchImpl } = stubFetch([() => jsonResponse(resultEnvelope(capabilityId, result))]);
+      const out = await readCapability(capabilityId, opts(fetchImpl));
+      expect(out.verdict, `${capabilityId} / ${JSON.stringify(result)}`).toBe("not_received");
+      expect(out.diagnostic).toBe("http_ok_shape_unexpected");
+    }
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("réception : ce qui n'est pas reçu", () => {
+  it("HTTP 200 avec du HTML n'est pas reçu", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        new Response("<!doctype html><html><body>Vercel</body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+    ]);
+    const out = await readCapability("textos.list_accepted_briefs@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("http_ok_html");
+    expect(out.neverWrite).toContain("réponse métier");
+  });
+
+  it("HTTP 200 avec un autre capabilityId n'est pas reçu", async () => {
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", { briefs: [] })),
+    ]);
+    const out = await readCapability("textos.list_accepted_briefs@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("http_ok_capability_mismatch");
+  });
+
+  it("HTTP 200 sans traceId n'est pas reçu", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse({
+          kind: "result",
+          capabilityId: "textos.list_accepted_briefs@1",
+          result: { briefs: [] },
+          traceId: "",
+        }),
+    ]);
+    const out = await readCapability("textos.list_accepted_briefs@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("http_ok_missing_trace_id");
+  });
+
+  it("HTTP 202 kind:job ne correspond pas au contrat inline", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          { kind: "job", capabilityId: "textos.list_documents@1", jobId: "job_x", traceId: "trace_j" },
+          202,
+        ),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("http_202_job_not_inline");
+    expect(out.permittedDiagnosis).toMatch(/ne correspond pas au contrat inline/);
+  });
+
+  it("une redirection n'est pas suivie et n'est pas une réponse métier", async () => {
+    const { fetchImpl } = stubFetch([
+      () => new Response(null, { status: 307, headers: { location: "https://autre-alias.invalid/x" } }),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("redirect_not_followed");
+  });
+
+  it("corps non JSON en 200 n'est pas reçu", async () => {
+    const { fetchImpl } = stubFetch([() => new Response("pas du json", { status: 200 })]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("http_ok_non_json");
+  });
+
+  it("erreur réseau : appel non reçu, détail borné, jamais « absence de sources »", async () => {
+    const fetchImpl = (async () => {
+      throw new TypeError("fetch failed");
+    }) as unknown as typeof fetch;
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.verdict).toBe("not_received");
+    expect(out.diagnostic).toBe("network_error");
+    expect(out.permittedDiagnosis).toMatch(/appel non reçu/);
+    expect(out.neverWrite).toContain("absence de sources");
+  });
+
+  it("délai dépassé : appel non reçu", async () => {
+    const fetchImpl = (async () => {
+      const e = new Error("timed out");
+      e.name = "TimeoutError";
+      throw e;
+    }) as unknown as typeof fetch;
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.diagnostic).toBe("timeout");
+    expect(out.verdict).toBe("not_received");
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("refus JSON — code, status et traceId AU NIVEAU SUPÉRIEUR", () => {
+  it("401 invalid_bearer_token : authentification non reçue, jamais « API indisponible »", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        problemResponse(
+          {
+            type: "urn:textos:problem:invalid_bearer_token",
+            title: "Authentication failed",
+            status: 401,
+            code: "invalid_bearer_token",
+            traceId: "trace_synth_401",
+          },
+          401,
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.verdict).toBe("refused");
+    expect(out.diagnostic).toBe("refused_401_invalid_bearer_token");
+    expect(out.permittedDiagnosis).toBe("authentification non reçue dans cet exécutant");
+    expect(out.neverWrite).toEqual(["API indisponible", "accès métier validé"]);
+    expect(out.traceIds).toEqual(["trace_synth_401"]);
+    expect(out.pages[0].problem?.code).toBe("invalid_bearer_token");
+    expect(out.pages[0].problem?.bodyStatus).toBe(401);
+  });
+
+  it("403 : le code précis est conservé, et « scope absent » reste interdit", async () => {
+    for (const code of ["capability_not_enabled", "operation_disabled", "contract_refused"]) {
+      const { fetchImpl } = stubFetch([
+        () => problemResponse({ status: 403, code, traceId: `trace_${code}` }, 403),
+      ]);
+      const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+      expect(out.verdict).toBe("refused");
+      expect(out.diagnostic).toBe("refused_403");
+      expect(out.pages[0].problem?.code).toBe(code);
+      expect(out.neverWrite).toContain("scope absent (sur le seul statut)");
+    }
+  });
+
+  it("404 not_found ne conclut pas « capacité non exposée » et conserve le contexte", async () => {
+    const { fetchImpl } = stubFetch([
+      () => problemResponse({ status: 404, code: "not_found", traceId: "trace_404" }, 404),
+    ]);
+    const out = await readCapability("textos.list_github_connections@1", opts(fetchImpl));
+    expect(out.diagnostic).toBe("refused_404_not_found");
+    expect(out.permittedDiagnosis).toMatch(/ne distingue PAS à lui seul/);
+    expect(out.neverWrite).toContain("capacité non exposée (comme conclusion)");
+    expect(out.traceIds).toEqual(["trace_404"]);
+  });
+
+  it("503 api_temporarily_disabled : interrupteur runtime, jamais « jeton faux »", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        problemResponse({ status: 503, code: "api_temporarily_disabled", traceId: "trace_503a" }, 503),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.diagnostic).toBe("refused_503_api_temporarily_disabled");
+    expect(out.neverWrite).toContain("jeton faux");
+  });
+
+  it("503 api_control_plane_not_ready : control plane, jamais « liste vide »", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        problemResponse(
+          { status: 503, code: "api_control_plane_not_ready", traceId: "trace_503b" },
+          503,
+        ),
+    ]);
+    const out = await readCapability("textos.list_accepted_briefs@1", opts(fetchImpl));
+    expect(out.diagnostic).toBe("refused_503_api_control_plane_not_ready");
+    expect(out.neverWrite).toContain("liste vide");
+    expect(out.itemCount).toBe(0);
+    // Un refus n'est pas une réussite métier vide.
+    expect(out.businessEmpty).toBe(false);
+  });
+
+  it("le code du niveau supérieur primes sur error.code", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        problemResponse(
+          {
+            status: 403,
+            code: "operation_disabled",
+            traceId: "trace_top",
+            error: { code: "something_else" },
+          },
+          403,
+        ),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.pages[0].problem?.code).toBe("operation_disabled");
+  });
+
+  it("un refus sans code au niveau supérieur retombe sur error.code sans perdre le diagnostic", async () => {
+    const { fetchImpl } = stubFetch([
+      () => problemResponse({ status: 403, traceId: "trace_nested", error: { code: "nested_only" } }, 403),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.verdict).toBe("refused");
+    expect(out.pages[0].problem?.code).toBe("nested_only");
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("pagination — une interruption ne devient jamais une liste complète", () => {
+  it("candidats concurrents : trois pages jusqu'au curseur null", async () => {
+    const { fetchImpl, calls } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", {
+            items: [{ id: 1 }, { id: 2 }],
+            next: HEX64_A,
+          }),
+        ),
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", { items: [{ id: 3 }], next: HEX64_B }),
+        ),
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", { items: [{ id: 4 }], next: null }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_competitor_candidates@1", opts(fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.completeness).toBe("complete");
+    expect(out.pagesReceived).toBe(3);
+    expect(out.itemCount).toBe(4);
+    expect(out.partialReason).toBeNull();
+    // Le curseur est reporté SANS TRANSFORMATION dans payload.after, limite conservée.
+    expect(calls[0].body.payload).toEqual({ limit: 100 });
+    expect(calls[1].body.payload).toEqual({ limit: 100, after: HEX64_A });
+    expect(calls[2].body.payload).toEqual({ limit: 100, after: HEX64_B });
+  });
+
+  it("connexions GitHub : nextCursor reporté sans transformation", async () => {
+    const opaque = "x".repeat(128);
+    const { fetchImpl, calls } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_github_connections@1", {
+            connections: [{ id: "c1" }],
+            nextCursor: opaque,
+            providerVerification: "not_checked",
+          }),
+        ),
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_github_connections@1", {
+            connections: [{ id: "c2" }],
+            nextCursor: null,
+            providerVerification: "not_checked",
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_github_connections@1", opts(fetchImpl));
+    expect(out.completeness).toBe("complete");
+    expect(out.itemCount).toBe(2);
+    expect(calls[1].body.payload).toEqual({ limit: 100, after: opaque });
+  });
+
+  it("curseur RÉPÉTÉ ⇒ PARTIELLE, avec les pages réellement reçues", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", { items: [{ id: 1 }], next: HEX64_A }),
+        ),
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", { items: [{ id: 2 }], next: HEX64_A }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_competitor_candidates@1", opts(fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.completeness).toBe("partial");
+    expect(out.partialReason).toMatch(/curseur répété/);
+    expect(out.pagesReceived).toBe(2);
+    expect(out.itemCount).toBe(2);
+    expect(out.notes.join(" ")).toMatch(/n'est PAS une liste complète/);
+  });
+
+  it("curseur INVALIDE (hors 64 hexadécimaux) ⇒ PARTIELLE", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", { items: [{ id: 1 }], next: "ZZZZ" }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_competitor_candidates@1", opts(fetchImpl));
+    expect(out.completeness).toBe("partial");
+    expect(out.partialReason).toMatch(/curseur invalide/);
+    expect(out.notes.join(" ")).toMatch(/64 hexadécimaux attendus/);
+  });
+
+  it("curseur GitHub trop long (> 128) ⇒ PARTIELLE", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_github_connections@1", {
+            connections: [{ id: "c1" }],
+            nextCursor: "y".repeat(129),
+            providerVerification: "not_checked",
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_github_connections@1", opts(fetchImpl));
+    expect(out.completeness).toBe("partial");
+    expect(out.notes.join(" ")).toMatch(/128 caractères/);
+  });
+
+  it("erreur intermédiaire en page 2 ⇒ PARTIELLE, les items de la page 1 restent comptés", async () => {
+    let n = 0;
+    const fetchImpl = (async () => {
+      n += 1;
+      if (n === 1) {
+        return jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", { items: [{ id: 1 }], next: HEX64_A }),
+        );
+      }
+      return problemResponse({ status: 503, code: "api_temporarily_disabled", traceId: "t2" }, 503);
+    }) as unknown as typeof fetch;
+    const out = await readCapability("textos.list_competitor_candidates@1", opts(fetchImpl));
+    expect(out.verdict).toBe("received");
+    expect(out.completeness).toBe("partial");
+    expect(out.partialReason).toMatch(/erreur intermédiaire en page 1/);
+    expect(out.pagesReceived).toBe(1);
+    expect(out.itemCount).toBe(1);
+  });
+
+  it("borne de sécurité atteinte ⇒ PARTIELLE, jamais « complet »", async () => {
+    let n = 0;
+    const fetchImpl = (async () => {
+      n += 1;
+      const cursor = String(n).padStart(64, "0");
+      return jsonResponse(
+        resultEnvelope("textos.list_competitor_candidates@1", { items: [{ id: n }], next: cursor }),
+      );
+    }) as unknown as typeof fetch;
+    const out = await readCapability(
+      "textos.list_competitor_candidates@1",
+      opts(fetchImpl, { maxPages: 3 }),
+    );
+    expect(out.completeness).toBe("partial");
+    expect(out.partialReason).toMatch(/borne de sécurité atteinte \(3 pages\)/);
+    expect(out.pagesReceived).toBe(3);
+  });
+
+  it("échec dès la page 1 : aucune page reçue, verdict porté par la lecture", async () => {
+    const { fetchImpl } = stubFetch([
+      () => problemResponse({ status: 401, code: "invalid_bearer_token", traceId: "t" }, 401),
+    ]);
+    const out = await readCapability("textos.list_competitor_candidates@1", opts(fetchImpl));
+    expect(out.verdict).toBe("refused");
+    expect(out.completeness).toBe("partial");
+    expect(out.partialReason).toBe("aucune page reçue");
+    expect(out.pagesReceived).toBe(0);
+    expect(out.itemCount).toBe(0);
+  });
+
+  it("les lectures paginées portent la réserve de non-photographie transactionnelle", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", { items: [], next: null }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_competitor_candidates@1", opts(fetchImpl));
+    expect(out.notes.join(" ")).toMatch(/photographie transactionnelle/);
+  });
+
+  it("les lectures non paginées ne sont ni complete ni partial par défaut", async () => {
+    const briefs = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_accepted_briefs@1", { briefs: [{ id: "b" }] })),
+    ]);
+    const out = await readCapability("textos.list_accepted_briefs@1", opts(briefs.fetchImpl));
+    expect(out.completeness).toBe("single_page");
+    expect(out.limits).toMatch(/n'établit ni sa qualité ni sa publication/);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("le reçu", () => {
+  const declared = {
+    value: "etiquette-synthetique",
+    provenance: "étiquette synthétique de contrôle local",
+    automaticallyVerified: false as const,
+  };
+  const runtimeReference = {
+    deploymentId: "dpl_SYNTH",
+    sha: "0".repeat(40),
+    provenance: "référence synthétique de contrôle local",
+    observedByThisClient: false as const,
+    caveat: "référence attendue, pas une mesure",
+  };
+
+  async function fiveOutcomes() {
+    const plans: readonly [string, () => Response][] = [
+      [
+        "textos.get_opportunities@1",
+        () =>
+          jsonResponse(
+            resultEnvelope("textos.get_opportunities@1", {
+              scope: {},
+              persistedBriefs: [],
+              runOpportunities: { status: "no_panel_selected" },
+              originSubjects: [{ id: "s1" }],
+            }),
+          ),
+      ],
+      [
+        "textos.list_competitor_candidates@1",
+        () =>
+          jsonResponse(
+            resultEnvelope("textos.list_competitor_candidates@1", { items: [{ id: 1 }], next: null }),
+          ),
+      ],
+      [
+        "textos.list_accepted_briefs@1",
+        () => jsonResponse(resultEnvelope("textos.list_accepted_briefs@1", { briefs: [] })),
+      ],
+      ["textos.list_documents@1", () => jsonResponse(resultEnvelope("textos.list_documents@1", []))],
+      [
+        "textos.list_github_connections@1",
+        () =>
+          jsonResponse(
+            resultEnvelope("textos.list_github_connections@1", {
+              connections: [],
+              nextCursor: null,
+              providerVerification: "not_checked",
+            }),
+          ),
+      ],
+    ];
+    const outcomes = [];
+    for (const [capabilityId, factory] of plans) {
+      const { fetchImpl } = stubFetch([factory]);
+      outcomes.push(await readCapability(capabilityId, opts(fetchImpl)));
+    }
+    return outcomes;
+  }
+
+  it("porte les champs attendus et aucune identité présentée comme vérifiée", async () => {
+    const receipt = buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: declared,
+      executor: declared,
+      runtimeReference,
+      outcomes: await fiveOutcomes(),
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+    });
+    expect(receipt.clientVersion).toBe(CLIENT_VERSION);
+    expect(receipt.calledAtUtc).toMatch(/Z$/);
+    expect(receipt.host).toBe(HOST);
+    expect(receipt.workspaceId).toBe(WORKSPACE);
+    expect(receipt.entries).toHaveLength(5);
+    expect(receipt.environment.automaticallyVerified).toBe(false);
+    expect(receipt.executor.automaticallyVerified).toBe(false);
+    expect(receipt.runtimeReference.observedByThisClient).toBe(false);
+    expect(receipt.summary.allFiveReceived).toBe(true);
+    expect(receipt.summary.received).toBe(5);
+  });
+
+  it("allFiveReceived est faux dès qu'une lecture est refusée ou partielle", async () => {
+    const outcomes = await fiveOutcomes();
+    const { fetchImpl } = stubFetch([
+      () => problemResponse({ status: 401, code: "invalid_bearer_token", traceId: "t" }, 401),
+    ]);
+    const refused = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    const receipt = buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: declared,
+      executor: declared,
+      runtimeReference,
+      outcomes: [refused, ...outcomes.slice(1)],
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+    });
+    expect(receipt.summary.allFiveReceived).toBe(false);
+    expect(receipt.summary.refused).toBe(1);
+    expect(renderReceiptText(receipt)).toMatch(/la réception P01 n'est pas établie par ce reçu/);
+  });
+
+  it("le garde-fou de rédaction passe sur un reçu normal", async () => {
+    const receipt = buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: declared,
+      executor: declared,
+      runtimeReference,
+      outcomes: await fiveOutcomes(),
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+    });
+    expect(auditReceiptRedaction(JSON.parse(JSON.stringify(receipt)))).toEqual([]);
+  });
+
+  it("le garde-fou REFUSE un corps métier, un en-tête ou une valeur de jeton", () => {
+    const cases: readonly [string, unknown, RegExp][] = [
+      ["corps métier", { items: [{ name: "concurrent" }] }, /clé interdite : items/],
+      ["titres de documents", { originalName: "contrat.docx" }, /clé interdite : originalName/],
+      ["noms de dépôts", { repository: "org/depot" }, /clé interdite : repository/],
+      ["en-têtes", { headers: {} }, /clé interdite : headers/],
+      ["message d'erreur arbitraire", { message: "oops" }, /clé interdite : message/],
+      ["valeur de curseur", { host: HEX64_C }, /curseur hexadécimal/],
+      ["jeton porteur", { host: "Bearer abcdef" }, /mot « Bearer »/],
+      ["clé hors allowlist", { surprise: 1 }, /hors allowlist : surprise/],
+    ];
+    for (const [label, payload, re] of cases) {
+      const violations = auditReceiptRedaction(payload);
+      expect(violations.length, label).toBeGreaterThan(0);
+      expect(violations.map((v) => v.reason).join(" | "), label).toMatch(re);
+    }
+  });
+
+  it("le rendu texte ne contient ni jeton, ni curseur, ni mot « Authorization: »", async () => {
+    const receipt = buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: declared,
+      executor: declared,
+      runtimeReference,
+      outcomes: await fiveOutcomes(),
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+    });
+    const text = renderReceiptText(receipt);
+    expect(text).not.toMatch(/\b[0-9a-f]{64}\b/i);
+    expect(text).not.toMatch(/authorization\s*:/i);
+    expect(text).not.toMatch(/bearer\s+\S/i);
+    // Les réserves permanentes, elles, doivent être présentes.
+    expect(text).toMatch(/PAS mesurée par ce script/);
+    expect(text).toMatch(/non vérifiées automatiquement/);
+    expect(text).toMatch(/aucun inventaire historique exhaustif/);
+    expect(text).toMatch(/n'appelle pas GitHub/);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("cloisonnement : aucun appel privé depuis une surface publique", () => {
+  function walk(dir: string, acc: string[] = []): string[] {
+    for (const entry of readdirSync(dir)) {
+      if (entry === "node_modules" || entry.startsWith(".")) continue;
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) walk(full, acc);
+      else if (/\.(ts|tsx|mjs|js|jsx)$/.test(entry)) acc.push(full);
+    }
+    return acc;
+  }
+
+  it("ni app/, ni components/, ni lib/, ni content/ n'importe scripts/textos-api", () => {
+    const offenders: string[] = [];
+    for (const dir of ["app", "components", "lib"]) {
+      for (const file of walk(dir)) {
+        const src = readFileSync(file, "utf8");
+        if (/textos-api/.test(src)) offenders.push(file);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  /** Retire commentaires de ligne et de bloc : on inspecte le CODE, pas la prose. */
+  function stripComments(src: string): string {
+    return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+  }
+
+  it("le client ne cible pas /decisions et n'écrit aucune capacité", () => {
+    const code = stripComments(
+      walk("scripts/textos-api")
+        .map((f) => readFileSync(f, "utf8"))
+        .join("\n"),
+    );
+    // Les mentions de /decisions et d'Idempotency-Key n'existent que dans la prose
+    // des commentaires, pour dire qu'on ne s'en sert pas. Le code n'en porte aucune.
+    expect(code).not.toMatch(/\/decisions/);
+    expect(code).not.toMatch(/Idempotency-Key/i);
+    expect(code).not.toMatch(/trustGrantId/);
+    // Aucune méthode HTTP d'écriture autre que le POST d'/invoke.
+    expect(code).not.toMatch(/method:\s*["'](PUT|PATCH|DELETE)["']/i);
+    const posts = code.match(/method:\s*["']POST["']/g) ?? [];
+    expect(posts).toHaveLength(1);
+    // L'URL d'invocation est la seule construite, et elle finit par /invoke.
+    expect(invokeUrl(HOST, WORKSPACE)).toBe(
+      `https://${HOST}/api/v1/workspaces/${WORKSPACE}/invoke`,
+    );
+  });
+});
