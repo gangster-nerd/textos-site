@@ -2060,3 +2060,29 @@ describe("précondition de transport", () => {
     expect(pkg.scripts["textos:read-five"]).toContain("NODE_USE_ENV_PROXY=1");
   });
 });
+
+/**
+ * UN MODULE EXÉCUTABLE À L'IMPORT N'EST PAS IMPORTABLE.
+ *
+ * `read-five.ts` lançait `main()` au chargement. Importer un seul de ses exports depuis
+ * un test suffisait donc à lancer les cinq lectures et à appeler `process.exit(2)` ;
+ * les erreurs non gérées qui en résultaient ont fait tomber la porte de livraison du
+ * dépôt ET des tests d'interface sans aucun rapport. Les dégâts d'un effet de bord ne
+ * restent pas chez lui.
+ *
+ * Ce contrôle vérifie la PROPRIÉTÉ — importer ne fait rien — et non la présence d'une
+ * garde dans le source : une garde peut être présente et fausse.
+ */
+describe("read-five : importable sans effet de bord", () => {
+  it("un import seul ne lance rien et ne sort pas en erreur", () => {
+    const res = execFileSync(
+      "npx",
+      ["tsx", "-e", "import('./scripts/textos-api/read-five.ts').then(() => process.exit(0));"],
+      { cwd: process.cwd(), encoding: "utf-8", timeout: 120_000, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    // Aucune trace des cinq lectures, aucun reçu, aucun message d'erreur interne.
+    expect(res).not.toContain("erreur interne");
+    expect(res).not.toContain("SYNTHÈSE");
+    expect(res).not.toContain("transport :");
+  }, 130_000);
+});

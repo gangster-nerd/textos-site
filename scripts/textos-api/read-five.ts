@@ -18,6 +18,8 @@
  *   2  erreur interne, ou violation du garde-fou de rédaction (aucun reçu écrit)
  */
 
+import { fileURLToPath } from "node:url";
+
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
@@ -404,12 +406,34 @@ async function main(): Promise<number> {
   return receipt.summary.allFiveReceived ? 0 : 1;
 }
 
-main()
-  .then((code) => process.exit(code))
-  .catch((err) => {
-    // Détail technique borné : pas de corps, pas d'en-tête, pas de pile complète.
-    process.stderr.write(
-      `erreur interne : ${err instanceof Error ? err.name : "inconnue"} — appel non reçu ou reçu non produit\n`,
-    );
-    process.exit(2);
-  });
+/**
+ * `main()` NE S'EXÉCUTE QUE si ce module est le point d'entrée du processus.
+ *
+ * Sans cette garde, un simple `import` de ce fichier lançait les cinq lectures et
+ * appelait `process.exit(2)`. Constaté le 2026-12-03 : un contrôle important depuis ce
+ * module a fait échouer la porte de livraison du dépôt, et les erreurs non gérées qui en
+ * résultaient ont fait tomber des tests d'interface qui n'avaient rien à voir —
+ * `hero-actions` entre autres. Un module exécutable à l'import n'est pas importable, et
+ * ses dégâts ne restent pas chez lui.
+ */
+const estPointDEntree = (() => {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return resolve(entry) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+})();
+
+if (estPointDEntree) {
+  main()
+    .then((code) => process.exit(code))
+    .catch((err) => {
+      // Détail technique borné : pas de corps, pas d'en-tête, pas de pile complète.
+      process.stderr.write(
+        `erreur interne : ${err instanceof Error ? err.name : "inconnue"} — appel non reçu ou reçu non produit\n`,
+      );
+      process.exit(2);
+    });
+}
