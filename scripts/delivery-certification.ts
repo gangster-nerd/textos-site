@@ -14,6 +14,40 @@ export interface ModeReceipt extends SourceIdentity {
   steps: { name: string; exit: number }[];
 }
 
+export interface RuntimeAssessment { nodeExpected: string | null; nodeMatch: boolean }
+
+/**
+ * RECEIPT RUNTIME — ported, not reinvented.
+ *
+ * Source: textos-v0:scripts/ops/local-ci.sh lines 74-82, trunk cert/textos-v1-e2e-20261023 @
+ * b4508864, read 2026-12-03. Same semantics: `.nvmrc` is the reference, the comparison is on the
+ * MAJOR alone, and an absent reference yields no divergence. Ported here as a pure function
+ * because this repo's receipt is written in TypeScript by verify-delivery.ts, where textos-v0's is
+ * written by the shell: the mechanism transposes, its location does not.
+ *
+ * WHY THIS FIELD EXISTS. The receipt already recorded `node` without ever comparing it to
+ * anything, so a receipt could say "PASS" without saying "on a runtime other than production's".
+ * Measured 2026-12-03: the site's Vercel project runs 24.x, a lane container's non-interactive
+ * shell takes Node 22, and CI pinned 22 explicitly — the divergence was unannounced because there
+ * was no reference to compare against.
+ *
+ * WHY IT IS NOT BLOCKING. A lane cannot change its container's Node from the repo. Failing here
+ * would stop all measurement on a condition no lane can fix, and measuring while knowing the
+ * condition beats not measuring. The divergence is made visible and recorded, never turned into an
+ * outage. CI is the one runtime the repo DOES control, which is why it is aligned rather than left
+ * to declare a permanent gap.
+ *
+ * Comparing the MAJOR alone is deliberate: `.nvmrc` at `24` and Vercel at `24.x` name a version
+ * line, not a patch. A reference this repo does not express as a bare major (`lts/*`) matches no
+ * major and therefore declares a divergence — textos-v0 behaves the same way, and a test pins it so
+ * it stays a choice rather than becoming a surprise.
+ */
+export function assessRuntime(nvmrc: string | null, version: string): RuntimeAssessment {
+  const nodeExpected = nvmrc === null ? null : nvmrc.replace(/\s/g, "") || null;
+  const major = version.replace(/^v/, "").split(".")[0];
+  return { nodeExpected, nodeMatch: nodeExpected === null || major === nodeExpected };
+}
+
 export function deliveryEnvironment(base: NodeJS.ProcessEnv, mode: DeliveryMode, conversion: Conversion): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...base, ...(mode === "production" ? { NODE_ENV: "production" as const } : {}),
     CONVERSION_MODE: conversion, NEXT_TELEMETRY_DISABLED: "1" };
