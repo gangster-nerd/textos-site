@@ -1,0 +1,180 @@
+{
+  "artifactKind": "slot-corrections",
+  "artifactVersion": "ctc-slot-corrections@0.1",
+  "articleId": "ctc-reading-cited-sources",
+  "producedAt": "2026-12-03",
+  "producedBy": "CTC P06 (session_01Bk8WCiQBrcakn3tCBRn6hG), on F1's reassignment of the prose to this session",
+  "nature": "Exact replacement strings for the five corrections, ready for the writer chain to consume. This file is NOT chain output: it carries no receipt, no regenerated digest, and it does not modify content-document.json. See regenerationBlocked.",
+  "basis": {
+    "branch": "ctc/p06-paquet-preuves-reading-cited-sources-20261203",
+    "evidencePackage": "ebc6c9e (EVIDENCE-PACKAGE-2026-12-03.md 3d9a1347…, evidence-review-2026-12-03.json 76cf8f84…)",
+    "documentReadFrom": "content-document.json 0d20288e553f0770fb07f0d4530c43deac39c4d13a9754779b487918d1df8720, unmodified",
+    "productTruthPinned": "2faf90e681c1b0ccf345a80ea6e637fd89be88ab"
+  },
+  "regenerationBlocked": {
+    "what": "The corrected bytes cannot be turned into regenerated artifacts from this session.",
+    "why": "scripts/textos/run.ts refuses to start unless --textos-path points at a checkout of gangster-nerd/textos-v0 sitting at exactly the writer pin in textos/tool.json (2faf90e681c1b0ccf345a80ea6e637fd89be88ab) with a clean working tree. scripts/textos/steps/write.ts is what writes receipt.json and the rest. No such checkout exists in this container, and this session has no read access to textos-v0 (gh api → HTTP 403; add_repo refused by this session's permission classifier).",
+    "whatWasNotDone": "content-document.json, resolved-surface.json, receipt.json, lineage.json and HUMAN-REVIEW.md were NOT edited. Hand-editing the document would leave receipt.json's contentDocumentSha256 (0d20288e…) describing bytes that no longer exist — a dossier whose own digests lie. No historical digest is recycled as proof of new bytes.",
+    "whatIsNeeded": "Either a textos-v0 checkout at 2faf90e6 available to a session that can run the chain, or a session that already has one consuming this file."
+  },
+  "corrections": [
+    {
+      "id": "C1",
+      "reviewFinding": "F1",
+      "slot": "section-1",
+      "blockId": "section-1:body",
+      "statementId": "stmt:9:section-1:2:s1",
+      "severity": "blocking",
+      "currentText": "The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief. It can be resumed after an interruption or cancelled. A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.",
+      "replacementText": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. That is the bound, and it is worth reading twice — it is not a promise that a page is fetched only once per brief, because a later preparation identified by a different key is outside what the guarantee covers. A preparation can be resumed after an interruption, or cancelled.",
+      "evidence": [
+        {
+          "evidenceId": "ev-rs-01",
+          "excerpt": "action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.",
+          "supports": "the limits, one request at a time per origin, idempotence by the pair (brief, key), resumable, cancellable"
+        }
+      ],
+      "whatWasDeliberatelyNotWritten": {
+        "text": "That the service builds a per-trigger daily key, and that a stale snapshot may be re-read.",
+        "why": "F1's instruction describes this from code at 2988d955. No approved excerpt in this dossier carries it, and this session still cannot read textos-v0, so writing it would put an unverifiable product claim into reader-facing prose — the exact fault finding F1 of the evidence package identifies. The condition is therefore carried as the SCOPE of the guarantee (what it does not cover), which follows from 'idempotente par (brief, clé)' alone and needs no unread code. If the daily-key mechanism is to be stated positively, it needs evidence of the right scope at a named SHA first.",
+        "status": "open, not blocking this correction"
+      }
+    },
+    {
+      "id": "C2",
+      "reviewFinding": "F2",
+      "slot": "section-1",
+      "blockId": "section-1:body",
+      "severity": "to_correct",
+      "currentText": "A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.",
+      "replacementText": "removed; replaced in C1 by the direct reason the bounds exist ('That is the bound, and it is worth reading twice …'), which attributes no behaviour to any other tool.",
+      "rationale": "A causal generalisation about third-party tools. No excerpt in this dossier observes the behaviour of any other tool. Classified 'editorial' in HUMAN-REVIEW.md, so no gate could challenge it; the classification does not make it true.",
+      "note": "Removal, not replacement in place: C1's replacementText already contains the whole first paragraph of section-1:body with this sentence gone."
+    },
+    {
+      "id": "C3",
+      "reviewFinding": "F3",
+      "severity": "to_bound",
+      "appliesTo": "four places that read as a rule over all sources and all TextOS articles",
+      "scopeOfEvidence": {
+        "evidenceId": "ev-rs-05",
+        "commit": "cf5b34af83e5fd28a09a3bf1adf0fa19b8cc641c, 2026-10-26",
+        "commitSubject": "feat: a2 — extraits candidats proposés par la préparation des sources, jamais approuvés",
+        "excerpt": "qualification par le geste humain existant ; rien d'approuvé ni d'offert au rédacteur.",
+        "object": "candidate extracts produced by this cited-source preparation"
+      },
+      "edits": [
+        {
+          "blockId": "section-4:body",
+          "currentText": "None of these passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person.",
+          "replacementText": "In this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. This describes that preparation and its candidates — not a human step bolted onto every path through the product."
+        },
+        {
+          "blockId": "answer-1",
+          "currentText": "Nothing read this way turns into a statement by itself; it becomes material for a person to look at.",
+          "replacementText": "Nothing this preparation reads turns into a statement by itself; it becomes candidate material for a person to look at."
+        },
+        {
+          "blockId": "figure:cited-page-path",
+          "field": "caption",
+          "currentText": "TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.",
+          "replacementText": "In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies."
+        },
+        {
+          "blockId": "figure:cited-page-path",
+          "field": "alt (boundary label)",
+          "currentText": "A dashed boundary after \"Up to three passages\" is labelled Human step: Nothing proposed reaches the writer before a person decides.",
+          "replacementText": "A dashed boundary after \"Up to three passages\" is labelled Human step: in this preparation, nothing proposed reaches the writer before a person decides.",
+          "note": "The figure is rendered by the chain from the brief's figures[0].boundary.lines; changing the alt text means changing those lines, not the alt string by hand."
+        }
+      ],
+      "ceilingOfThree": {
+        "evidenceId": "ev-rs-04",
+        "excerpt": "chaque page lue propose au plus 3 passages : occurrence démontrée, types, sujet et risques proposés",
+        "rule": "Kept as a property of this preparation. Not presented as a general quota of the offering. section-4:body's first paragraph already reads that way and needs no edit."
+      }
+    },
+    {
+      "id": "C4",
+      "reviewFinding": "F9 (framing and date)",
+      "slot": "lead",
+      "blockId": "lead:body",
+      "severity": "blocking_before_presentation_as_current_product",
+      "currentText": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one.",
+      "replacementText": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note, read from the product's own commits of 26 October 2026 at a pinned build: it describes what that path is built to do, and it is not a statement that the behaviour has been received end to end or that the capability is available to buy.",
+      "evidenceForTheAddedSentence": [
+        "All ten evidence entries carry retrievedAt 2026-10-26 (ev-rs-01..09) or 2026-10-29 (ev-rs-10), epistemicStatus operator_supplied, maxSupportStrength descriptive.",
+        "intake.json, receipt.json, lineage.json and evidence-clearance.json all pin canonicalProductSha 2faf90e681c1b0ccf345a80ea6e637fd89be88ab.",
+        "No network property of the cited-source path has been read: see F10 of the evidence package, still unverified.",
+        "The capability manifest at that same pinned SHA declares no entity covering the reading of cited sources: see F8."
+      ],
+      "notAsserted": "No availability, no date, no pricing, no SLA. Per F1's instruction, no novelty is announced for 3 December: this review produced no new product observation."
+    },
+    {
+      "id": "C5",
+      "reviewFinding": "F4",
+      "slot": "editorial-next-step",
+      "blockId": "editorial-next-step:body",
+      "severity": "to_correct_before_isolated_render",
+      "currentText": "The previous note explains who may say yes to a passage before an article can rely on it. Another note shows how an article that was produced is told apart from one that was checked.",
+      "replacementText": "If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing. Those two answers tell you more than any feature list.",
+      "measuredReasonForRewriting": {
+        "brief.editorial.relatedDocumentIds": [
+          "textos-site:ctc:ctc-evidence-approved-per-article",
+          "textos-site:ctc:ctc-produced-is-not-validated"
+        ],
+        "content-document.relationships.relatedContentIds": [],
+        "resolved-surface.navigation.relatedContentIds": [],
+        "resolved-surface.navigation.showRelatedContent": false,
+        "destinationsAvailableToReader": false,
+        "destinationState": "both ctc-evidence-approved-per-article and ctc-produced-is-not-validated are draft / UNCERTIFIED / noindex with brief humanReview pending",
+        "conclusion": "The relations are not restored, because the mandate's condition — both destinations really available and authorised — is not met. The conclusion is rewritten to stand alone, with no reference a reader cannot follow."
+      }
+    },
+    {
+      "id": "C6",
+      "reviewFinding": "F5",
+      "severity": "clarity_signal",
+      "subject": "repetition of the budget fact and the robots.txt fact",
+      "whatChanges": "C1 drops 'has its own limits on requests and duration' from a third retelling and C4 keeps the budget mention in the lead only as framing. The short answer keeps both facts, since F1 asked for the short answer to be preserved.",
+      "measured": "ctc-editorial-quality@0.1: ev-rs-01 grounds 4 body slots, ev-rs-02 grounds 3; reference is 2.",
+      "notDone": "No section was lengthened. The depth guide (2400 body chars, 500 per section) is a reference, not a target: per F1, nothing is padded to satisfy it. The corrected section-1:body is slightly shorter than the original."
+    }
+  ],
+  "preserved": {
+    "perF1Instruction": [
+      "the short answer",
+      "the four sections",
+      "the five questions to ask a vendor (verify:decision-points, unchanged)",
+      "the figure",
+      "the sources block",
+      "the distinction between a page that could not be observed and information that is absent (section-2:body, unchanged — ev-rs-10: 'not_available never converted to absence')"
+    ],
+    "unchangedBlocks": [
+      "section-1:heading",
+      "section-2:heading",
+      "section-2:body",
+      "section-3:heading",
+      "section-3:body",
+      "section-4:heading",
+      "section-4:body first paragraph",
+      "verify:heading",
+      "verify:decision-points",
+      "editorial-next-step:heading",
+      "sources:heading",
+      "all five source blocks"
+    ],
+    "noFullRegeneration": "A complete regeneration is not justified by the review, per F1."
+  },
+  "verdictsNotSummarisedAsValidated": {
+    "receipt.json and article-review.json": "a favourable finding of the STRUCTURAL CTC contract in controlled_preview, with substantiveQuality: not_demonstrated",
+    "editorial-quality.json": "a FAIL of the generic decision-guide profile — different perimeter and different input (F6, F7)",
+    "brief": "publication.humanReview.status still pending",
+    "document": "draft / UNCERTIFIED / noindex",
+    "statement": "Nothing here is summarised as 'all validated'."
+  },
+  "pr25": {
+    "status": "open, draft, not the route",
+    "note": "Per F1: the webmaster receives this content, its figure and its relations in a review branch. Nothing here depends on merging #25 in full. This session merged nothing."
+  }
+}

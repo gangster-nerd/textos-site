@@ -1,0 +1,127 @@
+# Prose corrigée — ctc-reading-cited-sources (2026-12-03)
+
+Les cinq corrections de la revue du 3 décembre, en **texte exact de remplacement**, prêtes pour la
+chaîne. Pendant machine-lisible : `slot-corrections-2026-12-03.json`.
+
+**Ce document n'est pas une sortie de chaîne.** Il ne porte aucun reçu, aucune empreinte régénérée,
+et il ne modifie pas `content-document.json`. Voir §Blocage.
+
+| | |
+|---|---|
+| Branche | `ctc/p06-paquet-preuves-reading-cited-sources-20261203` |
+| Paquet de preuves | `ebc6c9e` |
+| Document lu | `content-document.json` `0d20288e…`, **non modifié** |
+| Vérité produit | `2faf90e6…` |
+
+## Blocage : les artefacts ne peuvent pas être régénérés d'ici
+
+`scripts/textos/run.ts` refuse de démarrer sans `--textos-path` pointant sur un checkout de
+`gangster-nerd/textos-v0` **exactement** au pin d'écrivain de `textos/tool.json`
+(`2faf90e681c1b0ccf345a80ea6e637fd89be88ab`), arbre propre. C'est
+`scripts/textos/steps/write.ts` qui écrit `receipt.json` et le reste.
+
+Aucun checkout de ce genre n'existe dans ce conteneur, et cette session n'a pas accès en lecture à
+`textos-v0` (`gh api` → HTTP 403 ; `add_repo` refusé par le classificateur de permissions).
+
+**Ce que je n'ai donc pas fait, volontairement** : éditer `content-document.json` à la main.
+`receipt.json` porte `contentDocumentSha256: 0d20288e…` ; une édition manuelle laisserait cette
+empreinte décrire des octets qui n'existent plus — **un dossier dont les propres empreintes
+mentent**. Aucune empreinte historique n'est recyclée comme preuve de nouveaux octets.
+
+**Ce qu'il faut** : un checkout `textos-v0` à `2faf90e6` disponible pour une session capable de
+lancer la chaîne, ou une session qui en a déjà un et consomme ce fichier.
+
+## C1 — la condition d'idempotence (bloquant, `section-1:body`)
+
+> « The reading step has its own limits on requests and duration and sends one request at a time to a
+> given origin. **It is idempotent per brief and key**: resuming one identified preparation does not
+> re-send a request that preparation already sent. That is the bound, and it is worth reading twice —
+> it is not a promise that a page is fetched only once per brief, because a later preparation
+> identified by a different key is outside what the guarantee covers. A preparation can be resumed
+> after an interruption, or cancelled. »
+
+Appuyé par `ev-rs-01` : « idempotente par **(brief, clé)**, reprenable, annulable ». **Une mesure
+conditionnelle garde sa condition** : la condition est portée comme la **portée** de la garantie — ce
+qu'elle ne couvre pas — et cela se déduit du seul extrait approuvé.
+
+**Ce que je n'ai pas écrit, et pourquoi.** Que le service construise une clé quotidienne par
+déclencheur, et qu'un instantané périmé puisse être relu. Ton instruction le décrit depuis le code à
+`2988d955` ; **aucun extrait approuvé de ce dossier ne le porte**, et cette session ne peut toujours
+pas lire `textos-v0`. L'écrire mettrait une affirmation produit invérifiable dans de la prose
+lecteur — exactement le défaut que le constat `F1` du paquet reproche à l'article. Pour l'affirmer
+positivement il faut d'abord une preuve de la bonne portée à un SHA nommé.
+
+## C2 — la généralisation sur les autres outils (retirée)
+
+« A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real. »
+**Retirée** — le remplacement de C1 contient tout le premier paragraphe sans elle, et donne à la
+place la raison directe des limites, **sans attribuer de comportement à un autre outil**. Aucun
+extrait du dossier n'observe le comportement d'un autre produit.
+
+## C3 — la qualification humaine, bornée à cette préparation
+
+Portée de `ev-rs-05` (commit `cf5b34a`, sujet : « a2 — extraits **candidats** proposés par la
+préparation des sources, jamais approuvés ») : les candidats de **cette** préparation.
+
+- `section-4:body` → « **In this cited-source preparation**, none of the candidate passages is
+  approved or offered to the writer until a person qualifies it. […] This describes that preparation
+  and its candidates — **not a human step bolted onto every path through the product**. »
+- `answer-1` → « Nothing **this preparation** reads turns into a statement by itself; it becomes
+  **candidate** material for a person to look at. »
+- légende de la figure → « **In this cited-source preparation**, TextOS checks robots.txt… »
+- frontière de la figure → « Human step: **in this preparation**, nothing proposed reaches the writer
+  before a person decides. » *(rendue par la chaîne depuis `figures[0].boundary.lines` du brief : ce
+  sont ces lignes qu'il faut changer, pas la chaîne alt à la main.)*
+
+Le plafond de trois passages (`ev-rs-04`) reste une propriété **de cette préparation**, jamais un
+quota général de l'offre. Le premier paragraphe de `section-4:body` se lit déjà ainsi : inchangé.
+
+## C4 — cadre et date (`lead:body`)
+
+Phrase ajoutée en fin de lead :
+
+> « It is a **design note**, read from the product's own commits of **26 October 2026** at a pinned
+> build: it describes what that path is **built to do**, and it is **not** a statement that the
+> behaviour has been received end to end or that the capability is available to buy. »
+
+Preuves datées : `retrievedAt` 2026-10-26 (`ev-rs-01..09`) et 2026-10-29 (`ev-rs-10`),
+`operator_supplied`, `descriptive`. Produit épinglé `2faf90e6…`. Aucune propriété réseau du chemin
+des sources citées n'a été relue (`F10`, toujours non vérifié), et le manifeste à ce même SHA ne
+déclare aucune capacité couvrant la lecture des sources citées (`F8`).
+
+**Rien n'est annoncé** comme disponibilité, date, prix ou SLA, et **aucune nouveauté du 3 décembre**
+n'est annoncée : cette revue n'a produit aucune observation produit nouvelle.
+
+## C5 — conclusion utilisable seule (`editorial-next-step:body`)
+
+> « If you take one thing from this note, take the question it implies about any tool you let read
+> the web for you: not whether it can reach a page, but what it records when it cannot, and who
+> decides that what it read is worth citing. Those two answers tell you more than any feature list. »
+
+Mesure : le brief déclare deux `relatedDocumentIds`, mais `relatedContentIds` est **vide** dans le
+document adapté et dans la surface résolue, `showRelatedContent: false`, et les deux destinations
+sont `draft` / `UNCERTIFIED` / `noindex` avec `humanReview: pending` — **indisponibles au lecteur**.
+Les relations ne sont donc **pas** rétablies ; la conclusion tient seule.
+
+## C6 — répétitions réduites, rien allongé
+
+`C1` cesse une troisième redite du budget, `C4` ne le garde dans le lead que comme cadre. La réponse
+courte garde les deux faits, puisque tu demandes de la conserver. **Aucune section allongée** : le
+repère de profondeur est un repère, pas une cible, et `section-1:body` corrigé est un peu plus court
+que l'original.
+
+## Conservé
+
+Réponse courte · quatre sections · cinq questions au fournisseur (`verify:decision-points`,
+inchangé) · figure · bloc Sources · et la distinction entre une page non observée et une information
+absente (`section-2:body`, inchangé — `ev-rs-10` : « `not_available` never converted to absence »).
+Aucune génération complète : la revue ne la justifie pas.
+
+## Verdicts historiques, non résumés par « tout est validé »
+
+`receipt.json` et `article-review.json` portent un favorable du contrat CTC **structurel** en
+`controlled_preview`, avec `substantiveQuality: not_demonstrated`. `editorial-quality.json` porte un
+**échec** du profil générique de guide — périmètre et entrée différents (`F6`, `F7`). Le brief reste
+`humanReview: pending` ; le document `draft` / `UNCERTIFIED` / `noindex`.
+
+PR #25 reste ouverte en brouillon et n'est pas la voie. Cette session n'a rien fusionné.
