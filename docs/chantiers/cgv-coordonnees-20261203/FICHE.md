@@ -87,6 +87,13 @@ Quatre assertions :
    manque, convention de `tests/a2r-exact-render-parity.test.ts:7`. Une garantie sur le rendu qui
    s'ignore faute de construction ne garantit rien ; c'est le défaut corrigé trois fois aujourd'hui.
 
+**POURQUOI L'ASSERTION SUR LE CODE POSTAL NE PORTE QUE SUR `legal/`**, et ce n'est pas une
+commodité : un motif de forme « cinq chiffres isolés » a de vrais faux positifs. Mesuré sur cette
+fiche même — elle en contient un, `19129`, qui est le nombre de caractères de la page rendue.
+Étendre l'assertion au dépôt entier rendrait la garde bruyante, donc désactivée, donc inutile. Le
+volet **courriel**, lui, porte sur `legal/**` ET sur l'export entier : la forme d'une adresse de
+courriel ne se confond avec rien.
+
 **Éprouvée sur l'état d'avant.** Lancée contre l'export construit avant la correction, elle rouge :
 
 ```
