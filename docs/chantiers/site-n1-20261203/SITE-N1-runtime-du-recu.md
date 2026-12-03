@@ -92,3 +92,41 @@ produites, et chaque garde est éprouvée par mutation (détail dans `PREUVES.md
   les enfants prennent le même Node. C'est une **inférence**, pas une mesure. La rendre mesurée
   demanderait d'enregistrer le Node observé par mode dans `ModeReceipt`. Je ne l'ouvre pas : c'est un
   lot, pas une marge de celui-ci.
+
+## 6. Ce que cette branche décide, et ce qu'elle ne décide pas
+
+Ajouté après coup, parce qu'une objection sérieuse est arrivée : *épingler une version, n'est-ce
+pas répondre à une question qui n'est pas la mienne ?* La réponse honnête sépare deux choses que ce
+lot mélange.
+
+**Ce qui n'est pas une décision — le mécanisme.** `assessRuntime` et ses gardes ne présupposent
+aucune version. Mettez `22` dans `.nvmrc` : les six gardes tiennent, la garde de dérive exige
+simplement que `engines` et la CI disent `22` à leur tour. L'instrument enregistre la condition
+d'une mesure contre la référence que le dépôt déclare, quelle qu'elle soit.
+
+**Ce qui est une décision — la valeur `24`,** aux trois endroits : `.nvmrc`, `engines`, `ci.yml`.
+
+**Pourquoi je l'ai posée plutôt que laissée en blanc.** Non par préférence, mais parce que la
+mesure ne laisse pas la question ouverte :
+
+| Mesuré le 03/12/2026 | Valeur |
+|---|---|
+| Projet Vercel `textos-site` | `24.x` |
+| Les neuf projets Vercel du compte | `24.x`, sans exception |
+| `textos-v0` @ `b4508864` | `engines >=24` · `.nvmrc 24` · cinq workflows en `node-version: 24` |
+| `textos-site`, CI | `22` — **seul écart de la maison** |
+
+La cible du site n'est pas un choix à faire : elle est déjà prise, en production, neuf fois, et
+déclarée dans le dépôt frère. Ce commit ne choisit pas une version ; il retire une anomalie.
+
+**Et la CI ne publie rien.** Vérifié : `ci.yml` n'a que `build-validate` et `product-truth`, aucune
+étape de déploiement, aucune mention de Vercel. Changer son `node-version` change **ce qui
+valide**, jamais ce qui est servi. Vercel construit avec son propre réglage de projet.
+
+**Si l'arbitrage tranche autrement**, un seul geste suffit, et le mécanisme survit :
+
+```
+.nvmrc → 22 · package.json engines → ">=22" · ci.yml → inchangée à 22
+```
+
+Rien n'est fusionné, aucune PR : cette branche est une proposition, pas un état de fait.
