@@ -218,7 +218,7 @@ describe("orchestration : un appel par job abouti", () => {
     const job = summary.jobs[0];
     expect(job.qualification).toBe("inconsistent");
     expect(job.readVerdict).toBe("refused");
-    expect(job.readDiagnostic).toBe("refused_401_invalid_bearer_token");
+    expect(job.readDiagnostic).toBe("refused_401_no_authentication_received");
   });
 
   it("une forme de result inattendue rend inconsistent", async () => {

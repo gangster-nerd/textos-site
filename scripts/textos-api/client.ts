@@ -30,7 +30,7 @@ export type Verdict = "received" | "refused" | "not_received";
  */
 export type DiagnosticCode =
   | "ok"
-  | "refused_401_invalid_bearer_token"
+  | "refused_401_no_authentication_received"
   | "refused_403"
   | "refused_404_not_found"
   | "refused_503_api_temporarily_disabled"
@@ -51,7 +51,13 @@ export type DiagnosticCode =
 /** Diagnostic PERMIS pour chaque observation. */
 export const PERMITTED_DIAGNOSIS: Readonly<Record<DiagnosticCode, string>> = Object.freeze({
   ok: "réussite conforme au contrat inline",
-  refused_401_invalid_bearer_token:
+  // Nommé d'après ce que l'observation permet, et non d'après le code du serveur.
+  // Un 401 ne distingue PAS un jeton invalide d'un jeton absent, ni d'un jeton valide
+  // refusé pour autre chose. L'ancien nom, `refused_401_invalid_bearer_token`, reprenait
+  // le code serveur et affirmait donc que le jeton était mauvais — une affirmation de
+  // trop, qui circule plus loin que sa table (reçu, message, capture) et sans elle. Le
+  // code serveur exact reste conservé et imprimé à part, sous `problemCodes`.
+  refused_401_no_authentication_received:
     "authentification non reçue dans cet exécutant",
   refused_403:
     "refus applicatif — lire le code précis (capability_not_enabled, operation_disabled, refus de contrat)",
@@ -76,7 +82,7 @@ export const PERMITTED_DIAGNOSIS: Readonly<Record<DiagnosticCode, string>> = Obj
 /** Formulations INTERDITES, par observation. Reportées dans le reçu comme garde-fou. */
 export const NEVER_WRITE: Readonly<Record<DiagnosticCode, readonly string[]>> = Object.freeze({
   ok: [],
-  refused_401_invalid_bearer_token: ["API indisponible", "accès métier validé"],
+  refused_401_no_authentication_received: ["API indisponible", "accès métier validé"],
   refused_403: ["scope absent (sur le seul statut)"],
   refused_404_not_found: ["capacité non exposée (comme conclusion)"],
   refused_503_api_temporarily_disabled: ["jeton faux"],
@@ -109,7 +115,7 @@ export const NEVER_WRITE: Readonly<Record<DiagnosticCode, readonly string[]>> = 
  */
 export const DIAGNOSTIC_NOTES: Readonly<Partial<Record<DiagnosticCode, readonly string[]>>> =
   Object.freeze({
-    refused_401_invalid_bearer_token: Object.freeze([
+    refused_401_no_authentication_received: Object.freeze([
       "un 401 atteste que la capacité EST exposée sur cet hôte : la route vérifie l'exposition avant l'authentification (vérifié le 2026-12-03T05:48Z sur cet hôte, témoin F1)",
       "cette inférence ne va QUE dans ce sens — voir le diagnostic 404",
     ]),
@@ -133,12 +139,16 @@ export type Completeness =
 
 /** Problème JSON de `/invoke` : `code`, `status`, `traceId` AU NIVEAU SUPÉRIEUR. */
 export interface ProblemSummary {
+  /** URN structurée du problème. */
   readonly type: string | null;
-  readonly title: string | null;
   /** Statut porté par le corps du problème (niveau supérieur), distinct du statut HTTP. */
   readonly bodyStatus: number | null;
   readonly code: string | null;
   readonly traceId: string | null;
+  // `title` et `detail` sont ABSENTS À DESSEIN. Ce sont des messages d'erreur libres,
+  // que le reçu exclut ; les retenir ici ne servait rien et laissait du texte arbitraire
+  // dans la mémoire du client, prêt à ressortir si quelqu'un sérialisait un ReadOutcome.
+  // On ne conserve pas ce qu'on s'est engagé à ne pas rapporter.
 }
 
 /** Trace d'une page reçue. Ne porte AUCUN corps métier. */
@@ -231,7 +241,6 @@ function readProblem(body: unknown, httpStatus: number): ProblemSummary {
     typeof o.code === "string" ? o.code : typeof nested.code === "string" ? nested.code : null;
   return {
     type: typeof o.type === "string" ? o.type : null,
-    title: typeof o.title === "string" ? o.title : null,
     bodyStatus: typeof o.status === "number" ? o.status : httpStatus,
     code,
     traceId: typeof o.traceId === "string" && o.traceId.length > 0 ? o.traceId : null,
@@ -239,8 +248,10 @@ function readProblem(body: unknown, httpStatus: number): ProblemSummary {
 }
 
 function classifyProblem(httpStatus: number, problem: ProblemSummary): DiagnosticCode {
+  // Apparié sur le code serveur littéral `invalid_bearer_token`, que le reçu conserve
+  // sous `problemCodes` ; le diagnostic, lui, ne nomme que l'authentification non reçue.
   if (httpStatus === 401 && problem.code === "invalid_bearer_token") {
-    return "refused_401_invalid_bearer_token";
+    return "refused_401_no_authentication_received";
   }
   if (httpStatus === 403) return "refused_403";
   if (httpStatus === 404 && problem.code === "not_found") return "refused_404_not_found";

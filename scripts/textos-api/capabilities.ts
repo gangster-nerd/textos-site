@@ -59,6 +59,22 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 const HEX64 = /^[0-9a-f]{64}$/;
 
 /**
+ * Vocabulaire connu de `runOpportunities.status`. Une étiquette de cette liste peut
+ * être reportée dans une note ; toute autre valeur est signalée sans être recopiée.
+ *
+ * La liste est forcément incomplète — nous n'avons pas observé de réponse 200. C'est
+ * précisément pourquoi le défaut est de NE PAS recopier.
+ */
+const KNOWN_RUN_STATUSES: readonly string[] = Object.freeze([
+  "no_panel_selected",
+  "panel_selected",
+  "ready",
+  "pending",
+  "running",
+  "failed",
+]);
+
+/**
  * `textos.get_opportunities@1` — objet avec `scope`, `persistedBriefs`,
  * `runOpportunities`, `originSubjects`.
  *
@@ -89,10 +105,20 @@ const getOpportunities: CapabilityDescriptor = {
     }
     const run = result.runOpportunities;
     if (isPlainObject(run) && typeof run.status === "string") {
-      notes.push(`runOpportunities.status = ${JSON.stringify(run.status)}`);
-      if (run.status === "no_panel_selected") {
+      // On ne recopie JAMAIS une valeur de réponse telle quelle dans une note : les
+      // notes entrent dans le reçu, et une valeur libre y ferait entrer du corps
+      // métier sans faire rougir le garde-fou. Seules les étiquettes du vocabulaire
+      // connu sont reportées ; toute autre est signalée SANS être recopiée.
+      if (KNOWN_RUN_STATUSES.includes(run.status)) {
+        notes.push(`runOpportunities.status = ${JSON.stringify(run.status)}`);
+        if (run.status === "no_panel_selected") {
+          notes.push(
+            "no_panel_selected porte sur la disponibilité des mesures — n'implique PAS « aucune source »",
+          );
+        }
+      } else {
         notes.push(
-          "no_panel_selected porte sur la disponibilité des mesures — n'implique PAS « aucune source »",
+          "runOpportunities.status hors du vocabulaire connu — signalé, valeur NON reportée",
         );
       }
     }
@@ -243,8 +269,10 @@ const listGithubConnections: CapabilityDescriptor = {
         'providerVerification = "not_checked" — accès au fournisseur GitHub NON testé par cette lecture',
       );
     } else {
+      // Même règle : la valeur inattendue est signalée, pas recopiée.
       notes.push(
-        `providerVerification = ${JSON.stringify(result.providerVerification)} — valeur inattendue, signalée`,
+        "providerVerification porte une valeur inattendue — signalée, valeur NON reportée ; " +
+          "aucune conclusion sur l'accès au fournisseur GitHub",
       );
     }
     return { ok: true, itemCount: result.connections.length, notes };

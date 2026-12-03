@@ -304,7 +304,28 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
         ),
     ]);
     const out = await readCapability("textos.list_github_connections@1", opts(fetchImpl));
-    expect(out.notes.join(" ")).toMatch(/valeur inattendue, signalée/);
+    const notes = out.notes.join(" ");
+    expect(notes).toMatch(/valeur inattendue — signalée, valeur NON reportée/);
+    // La valeur elle-même n'est PAS recopiée : elle entrerait dans le reçu.
+    expect(notes).not.toMatch(/"checked"/);
+  });
+
+  it("un runOpportunities.status hors vocabulaire est signalé sans être recopié", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [],
+            runOpportunities: { status: "statut_maison_inconnu" },
+            originSubjects: [],
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    const notes = out.notes.join(" ");
+    expect(notes).toMatch(/hors du vocabulaire connu — signalé, valeur NON reportée/);
+    expect(notes).not.toMatch(/statut_maison_inconnu/);
   });
 
   it("formes invalides : next non textuel, connections absent, briefs non tabulaire", async () => {
@@ -438,7 +459,7 @@ describe("refus JSON — code, status et traceId AU NIVEAU SUPÉRIEUR", () => {
     ]);
     const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
     expect(out.verdict).toBe("refused");
-    expect(out.diagnostic).toBe("refused_401_invalid_bearer_token");
+    expect(out.diagnostic).toBe("refused_401_no_authentication_received");
     expect(out.permittedDiagnosis).toBe("authentification non reçue dans cet exécutant");
     expect(out.neverWrite).toEqual(["API indisponible", "accès métier validé"]);
     expect(out.traceIds).toEqual(["trace_synth_401"]);
@@ -1214,6 +1235,193 @@ describe("export de détail des documents — hors reçu, sur demande explicite"
       jobId: "j",
       originalName: "x.docx",
     });
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("provenance de `notes` — la seule porte par laquelle de la prose pourrait entrer", () => {
+  /**
+   * `notes` et `value` sont des clés GÉNÉRIQUES autorisées par le garde-fou. Aujourd'hui
+   * leurs chaînes viennent de tables fixes et de littéraux, et aucune n'interpole une
+   * valeur de réponse — vérifié ligne à ligne en revue. Mais rien ne l'IMPOSE : un futur
+   * changement qui pousserait une chaîne de réponse dans `notes` passerait l'allowlist,
+   * et sous 600 caractères il passerait aussi le contrôle de longueur.
+   *
+   * Ce contrôle ferme la porte. Chaque champ de chaque réponse porte une SENTINELLE
+   * distinctive ; aucune ne doit ressortir, ni dans les notes, ni dans le reçu.
+   */
+  const S = "ZZSENTINELLE";
+
+  const reponses: readonly [string, unknown][] = [
+    [
+      "textos.get_opportunities@1",
+      {
+        scope: `${S}_scope`,
+        persistedBriefs: [{ id: `${S}_brief`, titre: `${S}_titre` }],
+        runOpportunities: { status: `${S}_status`, detail: `${S}_detail` },
+        originSubjects: [{ id: `${S}_sujet`, label: `${S}_label` }],
+      },
+    ],
+    [
+      "textos.list_competitor_candidates@1",
+      {
+        items: [{ id: `${S}_concurrent`, extrait: `${S}_extrait`, ancre: `${S}_ancre` }],
+        next: null,
+      },
+    ],
+    [
+      "textos.list_accepted_briefs@1",
+      { briefs: [{ id: `${S}_b`, titre: `${S}_titre_brief`, corps: `${S}_corps` }] },
+    ],
+    [
+      "textos.list_documents@1",
+      [
+        {
+          jobId: `${S}_job`,
+          originalName: `${S}_nom_fichier`,
+          status: `${S}_etat`,
+          createdAt: `${S}_date`,
+          failureCode: `${S}_code`,
+          provenance: `${S}_provenance`,
+          texte: `${S}_texte_extrait`,
+        },
+      ],
+    ],
+    [
+      "textos.list_github_connections@1",
+      {
+        connections: [{ id: `${S}_conn`, repo: `${S}_depot`, owner: `${S}_proprietaire` }],
+        nextCursor: null,
+        providerVerification: `${S}_verification`,
+      },
+    ],
+  ];
+
+  it("aucune sentinelle ne ressort dans les notes d'aucune des cinq lectures", async () => {
+    for (const [capabilityId, result] of reponses) {
+      const { fetchImpl } = stubFetch([() => jsonResponse(resultEnvelope(capabilityId, result))]);
+      const out = await readCapability(capabilityId, opts(fetchImpl));
+      expect(out.notes.join(" "), `notes de ${capabilityId}`).not.toMatch(S);
+      for (const page of out.pages) {
+        expect(page.notes.join(" "), `notes de page de ${capabilityId}`).not.toMatch(S);
+      }
+      // Ni dans le reste de ce que la lecture expose au reçu.
+      expect(out.limits).not.toMatch(S);
+      expect(out.permittedDiagnosis).not.toMatch(S);
+      expect(out.partialReason ?? "").not.toMatch(S);
+      expect(out.pages.map((p) => p.cursorState).join(" ")).not.toMatch(S);
+    }
+  });
+
+  it("aucune sentinelle ne ressort d'un refus, dont le `title` libre du problème", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        problemResponse(
+          {
+            type: "urn:textos:problem:not_found",
+            title: `${S}_message_arbitraire`,
+            detail: `${S}_detail_arbitraire`,
+            status: 404,
+            code: "not_found",
+            traceId: "trace_sentinelle",
+          },
+          404,
+        ),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.notes.join(" ")).not.toMatch(S);
+    // `title` et `detail` sont des messages libres : le client ne les conserve PAS.
+    const problem = out.pages[0].problem;
+    expect(JSON.stringify(out.pages.map((p) => p.problem))).not.toMatch(S);
+    expect(problem).not.toHaveProperty("title");
+    expect(problem).not.toHaveProperty("detail");
+    // Ce qui est structuré, en revanche, est bien conservé.
+    expect(problem?.code).toBe("not_found");
+    expect(problem?.type).toBe("urn:textos:problem:not_found");
+    expect(problem?.traceId).toBe("trace_sentinelle");
+  });
+
+  it("aucune sentinelle ne ressort dans un curseur invalide signalé", async () => {
+    // Le message de curseur invalide décrit la FORME, jamais la valeur.
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_competitor_candidates@1", {
+            items: [],
+            next: `${S}_curseur_bidon`,
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_competitor_candidates@1", opts(fetchImpl));
+    expect(out.completeness).toBe("partial");
+    expect(out.notes.join(" ")).toMatch(/curseur invalide/);
+    expect(out.notes.join(" ")).not.toMatch(S);
+    expect(out.partialReason ?? "").not.toMatch(S);
+  });
+
+  it("le reçu complet des cinq lectures ne porte aucune sentinelle", async () => {
+    const outcomes = [];
+    for (const [capabilityId, result] of reponses) {
+      const { fetchImpl } = stubFetch([() => jsonResponse(resultEnvelope(capabilityId, result))]);
+      outcomes.push(await readCapability(capabilityId, opts(fetchImpl)));
+    }
+    const receipt = buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: { value: "e", provenance: "p", automaticallyVerified: false },
+      executor: { value: "e", provenance: "p", automaticallyVerified: false },
+      runtimeReference: {
+        deploymentId: "dpl_SYNTH",
+        sha: "0".repeat(40),
+        ref: null,
+        observedAtUtc: null,
+        provenance: "p",
+        observedByThisClient: false,
+        caveat: "c",
+      },
+      outcomes,
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+    });
+    expect(JSON.stringify(receipt)).not.toMatch(S);
+    expect(renderReceiptText(receipt)).not.toMatch(S);
+    expect(auditReceiptRedaction(JSON.parse(JSON.stringify(receipt)))).toEqual([]);
+  });
+
+  it("toutes les chaînes du reçu tiennent sous la borne, prose comprise", async () => {
+    // Il n'y a AUCUNE exemption de prose : le contrôle le vérifie plutôt que de le croire.
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", [])),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    const receipt = buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: { value: "e", provenance: "p", automaticallyVerified: false },
+      executor: { value: "e", provenance: "p", automaticallyVerified: false },
+      runtimeReference: {
+        deploymentId: "dpl_SYNTH",
+        sha: "0".repeat(40),
+        ref: null,
+        observedAtUtc: null,
+        provenance: "p",
+        observedByThisClient: false,
+        caveat: "c",
+      },
+      outcomes: [out],
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+    });
+    const longues: string[] = [];
+    const walk = (n: unknown): void => {
+      if (typeof n === "string") {
+        if (n.length > 600) longues.push(`${n.length} car. : ${n.slice(0, 60)}…`);
+      } else if (Array.isArray(n)) n.forEach(walk);
+      else if (n && typeof n === "object") Object.values(n).forEach(walk);
+    };
+    walk(JSON.parse(JSON.stringify(receipt)));
+    expect(longues).toEqual([]);
   });
 });
 

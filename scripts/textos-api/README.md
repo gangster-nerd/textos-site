@@ -164,6 +164,28 @@ Ce n'est pas qu'une intention : `auditReceiptRedaction()` applique une **allowli
 clés** et des motifs interdits au reçu sérialisé, et **le CLI refuse d'écrire** un reçu
 qui porte une violation (sortie `2`).
 
+### Une allowlist de clés ne suffit pas : la règle de non-recopie
+
+`notes` est une clé **autorisée**, donc une valeur de réponse recopiée dans une note
+entrerait dans le reçu **sans faire rougir le garde-fou**. Trois fuites exactement de
+cette forme ont été trouvées — et par un test, pas par une relecture :
+
+| fuite | correction |
+|---|---|
+| `runOpportunities.status` recopié verbatim | seules les étiquettes du vocabulaire connu sont reportées ; toute autre est signalée **sans** être recopiée |
+| `providerVerification` recopié quand inattendu | signalé sans être recopié |
+| `title` du problème conservé en mémoire | `title` et `detail` ne sont plus conservés **du tout** — on ne retient pas ce qu'on s'est engagé à ne pas rapporter |
+
+La règle qui en sort : **une valeur de réponse n'est jamais recopiée dans une note.** Une
+note décrit une forme, un compte ou une étiquette connue — jamais un contenu reçu. Et
+puisque nous n'avons observé aucune réponse 200, les vocabulaires connus sont forcément
+incomplets : le défaut est donc de **ne pas recopier**.
+
+Un contrôle à **sentinelles** verrouille cela : chaque champ de chaque réponse
+synthétique porte une chaîne distinctive, et aucune ne doit ressortir — ni dans les
+notes, ni dans le reçu, ni dans un refus. C'est ce contrôle qui a trouvé les trois
+fuites ci-dessus, après qu'une relecture ligne à ligne les avait déclarées absentes.
+
 Deux fichiers sont produits, sous `.artifacts/textos-api/` (ignoré par git) : le reçu
 texte pour lecture humaine, et le reçu JSON pour reprise automatique.
 
@@ -229,6 +251,12 @@ pnpm textos:read-five --executant "<étiquette>" \
 
 `textos.read_document@1`, scope `content:write`, `inline`, **un appel par job abouti**
 (les jobs en échec ne sont pas relus — leur classe est déjà déterminée).
+
+`--qualify-documents` **implique** la collecte du détail des documents, puisque la
+qualification travaille sur les champs structurels des jobs. Cela ne change ni la charge
+envoyée aux cinq lectures, ni le reçu — `buildReceipt` ne lit ni `documentsDetail` ni
+`documentSignals`. L'exécution n'est donc pas tout à fait insensible à la qualification,
+mais le reçu l'est, et l'écart n'atteint aucune sortie.
 
 **Exposition vérifiée, forme non vérifiée.** Le 2026-12-03 à 06:03 UTC, sur l'hôte de la
 recette, au moyen du discriminant 401/404 :
@@ -337,7 +365,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-89 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+95 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,

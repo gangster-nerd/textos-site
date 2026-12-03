@@ -147,7 +147,8 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
     permittedDiagnosis: o.permittedDiagnosis,
     neverWrite: o.neverWrite,
     httpStatuses: o.pages.map((p) => p.httpStatus),
-    // Codes et types de problème seulement : pas de `title`, qui est un message libre.
+    // Codes et types de problème seulement. `title` et `detail` ne sont même pas
+    // conservés par le client (voir ProblemSummary) : il n'y a rien à filtrer ici.
     problemCodes: o.pages.flatMap((p) => (p.problem?.code ? [p.problem.code] : [])),
     problemTypes: o.pages.flatMap((p) => (p.problem?.type ? [p.problem.type] : [])),
     traceIds: o.traceIds,
@@ -239,7 +240,16 @@ const FORBIDDEN_VALUE_PATTERNS: readonly { readonly label: string; readonly re: 
     { label: "jeton d'API préfixé", re: /\b(?:sk|pk|ghp|gho|ghs|github_pat)_[A-Za-z0-9_-]{8,}/ },
   ]);
 
-/** Longueur maximale d'une chaîne du reçu, hors champs de prose connus. */
+/**
+ * Longueur maximale de TOUTE chaîne du reçu, sans exception.
+ *
+ * Il n'y a aucune exemption, pas même pour les champs de prose (`limits`, `notes`,
+ * `permittedDiagnosis`, les réserves permanentes) : ils doivent tenir sous cette
+ * borne comme le reste. Le commentaire précédent annonçait une exemption « hors
+ * champs de prose connus » que le code n'a jamais implémentée — un lecteur ajoutant
+ * un champ de prose long en aurait conclu qu'il était exempté, aurait vu la garde
+ * rougir, et aurait cru à un bug.
+ */
 const MAX_STRING_LENGTH = 600;
 
 export interface RedactionViolation {
