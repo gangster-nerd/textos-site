@@ -227,7 +227,9 @@
       "title": "The adapted document reclassifies the article as a buyer decision guide; the brief does not.",
       "measured": {
         "brief.editorial.primaryTopicId": "how-we-build",
-        "brief.editorial.topicIds": ["how-we-build"],
+        "brief.editorial.topicIds": [
+          "how-we-build"
+        ],
         "brief.editorial.audience": "reader-technical",
         "brief.editorial.funnelStage": "awareness",
         "intake.provenance.searchIntent": "informational",
@@ -312,7 +314,7 @@
     {
       "id": "F10",
       "severity": "open_do_not_assert",
-      "status": "unverified",
+      "status": "closed_by_independent_code_reading_2026-12-03",
       "title": "Network assertions that remain open.",
       "assertions": [
         {
@@ -335,12 +337,63 @@
         }
       ],
       "rule": "None of these is to be presented as a guarantee until the implementation is read. The corrections above are written so that nothing unverified is asserted.",
-      "disposition": "blocked_pending_product_access"
+      "disposition": "blocked_pending_product_access",
+      "closure": {
+        "by": "F1 (session_01Bk8WCjAeHqefTieemeHH8B), in its own name, from its own clone of the product repository",
+        "atSha": "2faf90e681c1b0ccf345a80ea6e637fd89be88ab",
+        "relayedNotReDerived": "This session still has no read access to the product repository. The reading is F1's, recorded at F1's scope; it was not re-derived here and is not presented as this session's measurement.",
+        "scope": "Establishes what the code does at that sha. NOT the reception of the network properties under real conditions, and NOT client availability. Not to be presented more broadly.",
+        "deliberatelyWithheldHere": "The implementation's file paths, line numbers and internal constants are NOT recorded in this dossier. textos-site is a public repository and the product repository is private; evidence-clearance allows commit references and dates without public links to the source. Behaviour is recorded, coordinates are not. Whoever needs the coordinates reads them in the product repository at the sha above.",
+        "results": [
+          {
+            "assertion": "public network transport and address pinning (section-3 s1)",
+            "verdict": "confirmed, and stronger than the prose states",
+            "behaviour": "The connection is refused when ANY address resolved for the host fails the public-address check, not merely the one that would have been chosen; the checked addresses themselves are handed to the socket, so there is no window between check and connect and no second resolution."
+          },
+          {
+            "assertion": "bare-domain to www redirects (section-3 s2)",
+            "verdict": "confirmed in full",
+            "behaviour": "Bare host and www host are treated as equal after stripping a leading www., the port must match, and only an upgrade from http to https is admitted so a downgrade fails. One further condition the prose does not mention: the redirect target must itself pass the public-host check."
+          },
+          {
+            "assertion": "idempotency key construction and reuse (F1 of this review, C1 of the corrections)",
+            "verdict": "confirmed, and it corrects the reason this session had written",
+            "behaviour": "The key is built per trigger and per day; the run is looked up by brief and key together; a completed or cancelled run returns nothing. Separately and independently, the most recent observations are scoped by the BRIEF, not by the run: a snapshot still inside its window is reused across runs and across keys, and one outside its window is refetched."
+          }
+        ],
+        "consequenceForTheProse": "Recorded as F11. The prose asserts none of this. section-3 s1 and s2 are left unchanged: they remain accurate on their commit-message evidence, merely less strong than the code. Accurate is not the same as maximal, and strengthening them would need evidence of the right scope in the intake."
+      }
+    },
+    {
+      "id": "F11",
+      "severity": "finding_new_this_review",
+      "status": "measured_by_f1_not_written_into_prose",
+      "title": "Two limits govern re-fetching, not one: the freshness cache is scoped by brief.",
+      "measuredBy": "F1, in its own name, at 2faf90e681c1b0ccf345a80ea6e637fd89be88ab, 2026-12-03",
+      "measurement": "The most recent observations are keyed on the brief. A snapshot still inside its window is reused across runs and across idempotency keys; one outside its window is refetched. The window length depends on the recorded outcome kind.",
+      "coordinatesWithheld": "Same reason as F10's closure: this is a public repository.",
+      "whyItMatters": "Idempotence per brief and key is not the only thing that decides whether a page is fetched again. Stating it alone, with a reason implying that a new key refetches, is misleading. This session had written exactly that reason into section-1 and removed it once F1's measurement arrived.",
+      "writtenIntoTheProse": false,
+      "whyNot": "It needs an evidenceId that carries it. section-1 allows ev-rs-01 and ev-rs-03 only, and ev-rs-03 supports exposing the read date, not a reuse window. Adding an evidence entry changes intake.json, hence executionPlanHash, hence a full prepare re-run and a fresh answer for every slot. That is a separate lot.",
+      "disposition": "recorded_for_a_later_lot"
     }
   ],
-  "correctionsHandedToWriter": ["F1", "F2", "F3", "F4", "F5", "F6"],
-  "correctionsRetainedByCtcP06": ["F7", "F8", "F9"],
-  "blocked": ["F10"],
+  "correctionsHandedToWriter": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6"
+  ],
+  "correctionsRetainedByCtcP06": [
+    "F7",
+    "F8",
+    "F9",
+    "F10",
+    "F11"
+  ],
+  "blocked": [],
   "notTouchedByThisSession": {
     "files": [
       "receipt.json",
@@ -367,7 +420,8 @@
       "observed": "This session's GitHub access is scoped to gangster-nerd/textos-site. gh api repos/gangster-nerd/textos-v0 returns HTTP 403, 'GitHub access to this repository is not enabled for this session'. mcp__claude-code-remote__add_repo (read) was refused by this session's permission classifier. list_repos does show gangster-nerd/textos-v0 (private), so the account has access; this session does not.",
       "consequence": "F10 stays unverified; the product sha pinned for this package is 2faf90e6, not 2988d955 and not 80c0aaac.",
       "remedyNeeded": "A permission rule for mcp__claude-code-remote__add_repo, or the four commit bodies (7fb96fe, cf5b34a, 03fbdf9, 55e3e8b) and the three implementation sites (idempotency key construction and reuse, createPublicNetworkTransport, followsSourceRedirect) supplied as evidence of the right scope at a named sha.",
-      "f1Ruling": "F1, 2026-12-03: the permission restriction is not worked around, and commit bodies are not relayed as evidence, because that would make this package depend on a citation it cannot verify — the same fault refused for the shas. The four assertions stay NOT VERIFIED, as the correct answer rather than a fallback. F1 reports the tooling gap to Marc once."
+      "f1Ruling": "F1, 2026-12-03: the permission restriction is not worked around, and commit bodies are not relayed as evidence, because that would make this package depend on a citation it cannot verify — the same fault refused for the shas. The four assertions stay NOT VERIFIED, as the correct answer rather than a fallback. F1 reports the tooling gap to Marc once.",
+      "status": "still true for THIS session, and no longer blocking the review: the four open assertions were closed by F1's reading at a named sha rather than by this session gaining access. Regenerating the chain's artifacts still needs a checkout this session does not have."
     }
   },
   "noPublication": {
@@ -395,5 +449,6 @@
     },
     "pushStatus": "Pushed to origin on the work branch ctc/p06-paquet-preuves-reading-cited-sources-20261203 under GO PUSH. An earlier attempt, made before the token existed, was refused by this session's permission classifier and was neither retried nor worked around at that time; the token, not a workaround, is what changed.",
     "durability": "Sealed on origin. Before the push, the full text of both files was relayed to F1 for preservation: the markdown verified byte-exact end to end, and the json required three of its seven parts to be resent after F1's per-part digests located them. That relay is now redundant with the branch, and is recorded because it is how the package survived the window in which it existed only in an ephemeral container."
-  }
+  },
+  "blockedNote": "F10 is no longer blocked: it was closed on 2026-12-03 by F1's own reading of the implementation at 2faf90e681c1b0ccf345a80ea6e637fd89be88ab, recorded at F1's scope and not re-derived here. F11 is recorded but deliberately not written into the prose, for want of an evidence entry that carries it."
 }
