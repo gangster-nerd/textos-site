@@ -11,6 +11,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { transportPreconditionFailure } from "../scripts/textos-api/read-five";
+
 import {
   CAPABILITIES,
   CAPABILITY_IDS,
@@ -2006,5 +2008,55 @@ describe("contrôle de sortie : aucun identifiant interne dans les fichiers suiv
     expect(coupables, `forme interdite (${pourquoi}) dans : ${coupables.join(" ")}`).toEqual(
       [],
     );
+  });
+});
+
+/**
+ * PRÉCONDITION DE TRANSPORT.
+ *
+ * Mesuré le 2026-12-03 : le `fetch` global de Node ne passe pas par un proxy déclaré
+ * dans l'environnement sans `NODE_USE_ENV_PROXY=1`, lu au démarrage du processus. Les
+ * cinq lectures ont donc rendu `401` alors qu'un `curl` vers la même route, sur le même
+ * hôte, à la même seconde, était authentifié. Le jeton était valide : c'est le transport
+ * qui sortait du chemin où l'identification est ajoutée.
+ *
+ * Un `401` obtenu hors du proxy ne mesure pas l'authentification — il ne mesure rien.
+ * Le client refuse donc d'écrire un reçu dans cette condition.
+ */
+describe("précondition de transport", () => {
+  it("laisse passer quand aucun proxy n'est déclaré : il n'y a rien à contourner", () => {
+    expect(transportPreconditionFailure({})).toBeNull();
+  });
+
+  it("laisse passer quand le proxy est déclaré ET emprunté", () => {
+    expect(
+      transportPreconditionFailure({ HTTPS_PROXY: "http://p:1", NODE_USE_ENV_PROXY: "1" }),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["HTTPS_PROXY", { HTTPS_PROXY: "http://p:1" }],
+    ["https_proxy", { https_proxy: "http://p:1" }],
+  ])("REFUSE quand %s est déclaré sans NODE_USE_ENV_PROXY", (_nom, env) => {
+    const echec = transportPreconditionFailure(env);
+    expect(echec).not.toBeNull();
+    // Le message doit nommer la cause ET dire qu'aucun reçu n'est écrit : un reçu
+    // portant des refus dont la cause n'est pas nommée serait faux défavorablement.
+    expect(echec).toContain("NODE_USE_ENV_PROXY");
+    expect(echec).toContain("AUCUN REÇU N'EST ÉCRIT");
+  });
+
+  it("REFUSE sur une valeur autre que \"1\", sans tenter de l'interpréter", () => {
+    expect(
+      transportPreconditionFailure({ HTTPS_PROXY: "http://p:1", NODE_USE_ENV_PROXY: "true" }),
+    ).not.toBeNull();
+  });
+
+  it("le script npm pose la variable avant le démarrage du processus", () => {
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf-8")) as {
+      scripts: Record<string, string>;
+    };
+    // Posée depuis le code, après démarrage, elle ne prend pas — vérifié par la mesure.
+    expect(pkg.scripts["textos:read-five"]).toContain("NODE_USE_ENV_PROXY=1");
   });
 });

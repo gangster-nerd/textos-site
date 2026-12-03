@@ -65,6 +65,13 @@ export interface ReceiptEntry {
   readonly permittedDiagnosis: string;
   readonly neverWrite: readonly string[];
   readonly httpStatuses: readonly (number | null)[];
+  /**
+   * Le `kind` de chaque enveloppe, tel qu'OBSERVÉ — jamais déduit du verdict. C'est le
+   * seul critère de réception : un 200 dont `kind` n'est pas "result" n'est pas un
+   * résultat. Le reçu le porte parce que le lecteur doit pouvoir le lire, et non faire
+   * confiance au verdict qui l'encode.
+   */
+  readonly envelopeKinds: readonly (string | null)[];
   readonly problemCodes: readonly string[];
   readonly problemTypes: readonly string[];
   readonly traceIds: readonly string[];
@@ -154,6 +161,7 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
     permittedDiagnosis: o.permittedDiagnosis,
     neverWrite: o.neverWrite,
     httpStatuses: o.pages.map((p) => p.httpStatus),
+    envelopeKinds: o.pages.map((p) => p.envelopeKind),
     // Codes et types de problème seulement. `title` et `detail` ne sont même pas
     // conservés par le client (voir ProblemSummary) : il n'y a rien à filtrer ici.
     problemCodes: o.pages.flatMap((p) => (p.problem?.code ? [p.problem.code] : [])),
@@ -228,7 +236,7 @@ const ALLOWED_KEYS: ReadonlySet<string> = new Set([
   "value", "provenance", "automaticallyVerified",
   "deploymentId", "sha", "ref", "observedAtUtc", "observedByThisClient", "caveat",
   "capabilityId", "scope", "expectedResultShape", "verdict", "diagnostic",
-  "permittedDiagnosis", "neverWrite", "httpStatuses", "problemCodes", "problemTypes",
+  "permittedDiagnosis", "neverWrite", "httpStatuses", "envelopeKinds", "problemCodes", "problemTypes",
   "traceIds", "pagesReceived", "itemCount", "completeness", "partialReason",
   "businessEmpty", "emptinessNotEstablished", "sections", "section", "count",
   "state", "why",
@@ -390,6 +398,10 @@ export function renderReceiptText(receipt: Receipt): string {
       push(`  à ne pas écrire ${e.neverWrite.join(" | ")}`);
     }
     push(`  HTTP            ${e.httpStatuses.map((s) => s ?? "—").join(", ")}`);
+    push(
+      `  kind observé    ${e.envelopeKinds.map((k) => k ?? "—").join(", ")}` +
+        (e.envelopeKinds.some((k) => k === "result") ? "   (critère de réception)" : ""),
+    );
     if (e.problemCodes.length > 0) push(`  code problème   ${e.problemCodes.join(", ")}`);
     if (e.problemTypes.length > 0) push(`  type problème   ${e.problemTypes.join(", ")}`);
     push(`  traceId         ${e.traceIds.length > 0 ? e.traceIds.join(", ") : "—"}`);

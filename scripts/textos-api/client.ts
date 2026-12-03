@@ -169,6 +169,8 @@ export interface ProblemSummary {
 export interface PageRecord {
   readonly pageIndex: number;
   readonly httpStatus: number | null;
+  /** `kind` de l'enveloppe tel qu'observé — le critère de réception, pas une déduction. */
+  readonly envelopeKind: string | null;
   readonly verdict: Verdict;
   readonly diagnostic: DiagnosticCode;
   readonly traceId: string | null;
@@ -306,6 +308,12 @@ function looksLikeHtml(text: string): boolean {
 
 interface RawPage {
   readonly httpStatus: number | null;
+  /**
+   * Le discriminant `kind` de l'enveloppe, tel qu'OBSERVÉ. C'est le seul critère de
+   * réception : une enveloppe dont `kind` n'est pas "result" n'est pas un résultat,
+   * quel que soit son code HTTP. `null` quand aucune enveloppe n'a été lue.
+   */
+  readonly envelopeKind?: string | null;
   readonly verdict: Verdict;
   readonly diagnostic: DiagnosticCode;
   readonly traceId: string | null;
@@ -446,6 +454,7 @@ async function callOnce(
   if (envelope.kind !== "result") {
     return {
       httpStatus,
+      envelopeKind: typeof envelope.kind === "string" ? envelope.kind : null,
       verdict: "not_received",
       diagnostic: "http_ok_wrong_kind",
       traceId,
@@ -486,6 +495,7 @@ async function callOnce(
   if (!shape.ok) {
     return {
       httpStatus,
+      envelopeKind: "result",
       verdict: "not_received",
       diagnostic: "http_ok_shape_unexpected",
       traceId,
@@ -498,6 +508,7 @@ async function callOnce(
 
   return {
     httpStatus,
+    envelopeKind: "result",
     verdict: "received",
     diagnostic: "ok",
     traceId,
@@ -622,6 +633,7 @@ export async function readCapability(
     pages.push({
       pageIndex,
       httpStatus: raw.httpStatus,
+      envelopeKind: raw.envelopeKind ?? null,
       verdict: raw.verdict,
       diagnostic: raw.diagnostic,
       traceId: raw.traceId,

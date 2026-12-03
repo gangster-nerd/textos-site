@@ -55,6 +55,40 @@ import {
  * que personne n'intervienne, et le reçu doit montrer son âge plutôt que de laisser
  * croire qu'elle décrit le déploiement servi pendant l'appel.
  */
+/**
+ * PRÉCONDITION DE TRANSPORT — mesurée le 2026-12-03 à 12:50Z, et apprise à ses frais.
+ *
+ * Le `fetch` global de Node NE PASSE PAS par un proxy déclaré dans l'environnement :
+ * `HTTPS_PROXY` ne lui suffit pas, il faut `NODE_USE_ENV_PROXY=1`, lu AU DÉMARRAGE du
+ * processus (le poser depuis le code, après démarrage, ne prend pas — vérifié).
+ *
+ * Conséquence constatée : les cinq lectures ont rendu `401` alors qu'un `curl` vers la
+ * même route, sur le même hôte, à la même seconde, était authentifié. Le jeton était
+ * valide ; c'est le transport qui sortait du chemin où l'identification est ajoutée.
+ *
+ * POURQUOI CECI REFUSE AU LIEU D'AVERTIR : un `401` obtenu hors du proxy n'est pas une
+ * mesure de l'authentification, c'est une mesure de rien. Produire un reçu portant cinq
+ * refus dont la cause réelle n'est pas nommée serait pire qu'un échec — ce serait un
+ * reçu faux dans un sens défavorable, et un reçu faux ne se rattrape pas en aval.
+ */
+export function transportPreconditionFailure(
+  env: Readonly<Record<string, string | undefined>>,
+): string | null {
+  const proxy = env.HTTPS_PROXY ?? env.https_proxy ?? null;
+  if (!proxy) return null; // aucun proxy déclaré : rien à contourner.
+  if (env.NODE_USE_ENV_PROXY === "1") return null;
+  return (
+    "transport : un proxy réseau est déclaré dans cet environnement (HTTPS_PROXY), mais\n" +
+    "le fetch de Node ne l'empruntera pas sans NODE_USE_ENV_PROXY=1, qui doit être posé\n" +
+    "AVANT le démarrage du processus. Hors du proxy, toute identification ajoutée en\n" +
+    "transit est absente et un 401 ne mesure rien.\n" +
+    "AUCUN REÇU N'EST ÉCRIT : un reçu portant des refus dont la cause n'est pas nommée\n" +
+    "serait faux dans le sens défavorable.\n" +
+    "  → `pnpm textos:read-five …` (le script pose la variable)\n" +
+    "  → ou `NODE_USE_ENV_PROXY=1 tsx scripts/textos-api/read-five.ts …`"
+  );
+}
+
 const RUNTIME_REFERENCE_NOT_SUPPLIED = "non fournie";
 
 function parseArgs(argv: readonly string[]): Map<string, string> {
@@ -141,6 +175,12 @@ async function main(): Promise<number> {
 
   const host = args.get("host");
   const workspaceId = args.get("workspace");
+  const transportFailure = transportPreconditionFailure(process.env);
+  if (transportFailure) {
+    process.stderr.write(`${transportFailure}\n`);
+    return 2;
+  }
+
   if (!host || host === "true" || !workspaceId || workspaceId === "true") {
     process.stderr.write(
       "erreur : --host et --workspace sont OBLIGATOIRES. Ce dépôt est public : aucune\n" +
