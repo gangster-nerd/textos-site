@@ -4,9 +4,18 @@ Client **minimal, testé**, qui exécute cinq lectures **déjà exposées** de l
 et rend un **reçu exploitable** au webmaster.
 
 Rien dans le navigateur, le rendu, ni le build public. **Aucun appel privé depuis une
-surface publique** : ces modules vivent sous `scripts/`, ne sont importés par aucun
-fichier de `app/`, `components/` ou `lib/`, et un contrôle automatisé le vérifie
-(`tests/textos-api-reception.test.ts`).
+surface publique** : ces modules vivent sous `scripts/`, et un contrôle vérifie qu'
+**aucun fichier de code du dépôt** ne mentionne `textos-api` en dehors de deux
+emplacements autorisés — `scripts/textos-api/` et `tests/textos-api-*`.
+
+Ce contrôle **borne** l'ensemble au lieu d'énumérer des répertoires. Sa version
+précédente parcourait `app/`, `components/` et `lib/` : trois répertoires sur onze, donc
+ni `content/`, ni `contracts/`, ni `public/`, ni `product-manifest/` — et son nom
+annonçait « ni `content/` » alors que sa boucle ne l'incluait pas. **Un contrôle qui
+énumère les cas connus protège du passé ; un contrôle qui borne un ensemble protège de
+l'inconnu**, y compris d'un répertoire qui n'existe pas encore. Un second contrôle mesure
+la couverture du parcours lui-même, pour qu'une réduction du parcours ne vide pas le
+premier de son sens sans rougir.
 
 ## Le jeton
 
@@ -579,7 +588,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-137 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+139 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,

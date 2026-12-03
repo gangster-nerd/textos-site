@@ -1845,15 +1845,45 @@ describe("cloisonnement : aucun appel privé depuis une surface publique", () =>
     return acc;
   }
 
-  it("ni app/, ni components/, ni lib/, ni content/ n'importe scripts/textos-api", () => {
+  /**
+   * Les SEULS emplacements où `textos-api` a le droit d'apparaître dans du code.
+   * Tout le reste du dépôt est interdit — y compris un répertoire qui n'existe pas
+   * encore.
+   */
+  const EMPLACEMENTS_AUTORISES = ["scripts/textos-api/", "tests/textos-api-"];
+
+  it("AUCUN fichier de code du dépôt, hors les deux emplacements autorisés, ne mentionne textos-api", () => {
+    // Ce contrôle BORNE l'ensemble au lieu d'énumérer des répertoires.
+    //
+    // Sa version précédente parcourait app/, components/ et lib/ — trois répertoires
+    // sur les onze du dépôt. Elle ne couvrait donc ni content/, ni contracts/, ni
+    // public/, ni product-manifest/, ni legal/, ni content-bundles/ — et son propre nom
+    // annonçait « ni content/ » alors que sa boucle ne l'incluait pas. Un libellé qui
+    // affirme plus que son code : la faute corrigée trois fois ailleurs dans ce lot.
+    //
+    // Surtout, elle ne protégeait que du passé : une surface publique ajoutée demain
+    // dans un répertoire non énuméré aurait pu importer ce client sans faire rougir
+    // quoi que ce soit. Un contrôle qui énumère les cas connus protège du passé ; un
+    // contrôle qui borne un ensemble protège de l'inconnu.
     const offenders: string[] = [];
-    for (const dir of ["app", "components", "lib"]) {
-      for (const file of walk(dir)) {
-        const src = readFileSync(file, "utf8");
-        if (/textos-api/.test(src)) offenders.push(file);
-      }
+    for (const file of walk(".")) {
+      const normalise = file.replace(/^\.\//, "");
+      if (EMPLACEMENTS_AUTORISES.some((prefix) => normalise.startsWith(prefix))) continue;
+      if (/textos-api/.test(readFileSync(file, "utf8"))) offenders.push(normalise);
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("et ce contrôle parcourt bien tout le dépôt, pas trois répertoires", () => {
+    // Si le parcours se réduisait un jour, l'assertion ci-dessus deviendrait vide de
+    // sens sans rougir. Ce contrôle mesure la COUVERTURE du parcours lui-même.
+    const parcourus = walk(".").map((f) => f.replace(/^\.\//, ""));
+    const racines = new Set(parcourus.map((f) => f.split("/")[0]));
+    for (const attendu of ["app", "components", "lib", "scripts", "tests"]) {
+      expect(racines, `le parcours doit atteindre ${attendu}/`).toContain(attendu);
+    }
+    // Et il doit voir beaucoup plus de fichiers que les trois répertoires d'origine.
+    expect(parcourus.length).toBeGreaterThan(50);
   });
 
   /** Retire commentaires de ligne et de bloc : on inspecte le CODE, pas la prose. */
