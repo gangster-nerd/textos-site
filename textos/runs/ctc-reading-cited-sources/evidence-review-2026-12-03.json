@@ -376,6 +376,19 @@
       "writtenIntoTheProse": false,
       "whyNot": "It needs an evidenceId that carries it. section-1 allows ev-rs-01 and ev-rs-03 only, and ev-rs-03 supports exposing the read date, not a reuse window. Adding an evidence entry changes intake.json, hence executionPlanHash, hence a full prepare re-run and a fresh answer for every slot. That is a separate lot.",
       "disposition": "recorded_for_a_later_lot"
+    },
+    {
+      "id": "F12",
+      "severity": "finding_new_this_review",
+      "status": "observed_in_a_chain_run_2026-12-03",
+      "title": "The claim net reads the subject without the polarity: a denial is treated as an assertion.",
+      "observedBy": "F1, running the writer chain on this branch at 16086ce; refusal relayed verbatim to this session.",
+      "observation": "A sentence whose whole purpose was to DENY availability — stating that the note is not a claim that the behaviour has been received end to end or that the capability can be bought — was blocked as an availability claim attributed to the tracked entity. The net matches the lexicon against the text and attributes it to the subject; it does not read whether the sentence asserts or denies.",
+      "corroboratingDetail": "The word itself is not the trigger. section-2 contains 'reported as not available, never as absent' and passed the original run, because there the subject is a page. The block needs the claim attributed to the tracked brand.",
+      "sameFamilyAs": "The gate limitation recorded under F2: a statement classified editorial carries no evidence requirement, so a claim about another product passes unchallenged. Both are lexical nets inverting on form rather than meaning — one lets a false claim through, the other stops a true denial.",
+      "whatWasNotDone": "The sentence was not reclassified to slip past the gate, and the gate was not worked around. The prose was rewritten to carry the same bound positively. A denial the article never needed is not worth bending a gate for.",
+      "forTheProductSide": "Worth raising where the gate is owned: a note that must bound its own scope has to be able to say what it does not claim. Today, saying so in the tracked brand's name is blocked. This dossier does not depend on the fix — the positive frame carries the bound.",
+      "disposition": "recorded_for_the_gate_owner"
     }
   ],
   "correctionsHandedToWriter": [

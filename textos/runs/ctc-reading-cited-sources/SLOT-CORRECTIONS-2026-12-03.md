@@ -81,8 +81,11 @@ Portée de `ev-rs-05` (commit `cf5b34a`, sujet : « a2 — extraits **candidats*
 préparation des sources, jamais approuvés ») : les candidats de **cette** préparation.
 
 - `section-4:body` → « **In this cited-source preparation**, none of the candidate passages is
-  approved or offered to the writer until a person qualifies it. […] **That describes this
-  preparation and its candidates, not a human step bolted onto every path through the product**. »
+  approved or offered to the writer until a person qualifies it. […] **What this note describes is
+  that preparation and its candidates**. » *(clôture reformulée après l'alerte de la chaîne : la
+  version précédente, « not a human step bolted onto every path through the product », était lue
+  comme une recommandation normative absolue — alerte non bloquante, mais qui ressortirait à chaque
+  tour. La borne reste portée deux fois : par `s3` et par cette clôture, désormais descriptive.)*
 - `answer-1` → « Nothing **this preparation** reads turns into a statement by itself; it becomes
   **candidate** material for a person to look at. »
 - légende de la figure → « **In this cited-source preparation**, TextOS checks robots.txt… »
@@ -102,11 +105,30 @@ quota général de l'offre. Le premier paragraphe de `section-4:body` se lit dé
 
 Phrase ajoutée en fin de lead :
 
-> « It is a **design note**, read from the product's own commits of **26 October 2026** at a pinned
-> build: it describes what that path is **built to do**, **not** that the behaviour has been received
-> end to end or that the capability is available to buy. »
+> « It is a **design note**: what follows is read from the product's own commits of
+> **26 October 2026**, at a pinned build, and describes **how that reading path was built at that
+> date**. »
 
-570 caractères pour une borne de slot de 300 à 700.
+507 caractères pour une borne de slot de 300 à 700.
+
+**Reformulé le 2026-12-03 après le refus de la chaîne.** La version précédente **niait** la
+disponibilité — « *not that the behaviour has been received end to end or that the capability is
+available to buy* ». Elle a été **bloquée** comme une affirmation de disponibilité attribuée à
+l'entité suivie : le filet lit le sujet et **pas la polarité**, donc une dénégation et une
+affirmation lui sont le même énoncé. Consigné en `F12`.
+
+La borne est maintenant portée par **le cadre daté seul**, et la dénégation a disparu. L'article ne
+revendique nulle part une disponibilité : il n'y avait donc rien à nier. La dénégation était une
+ceinture en plus des bretelles, et le cadre suffit.
+
+**Pas corrigé par reclassement en `editorial`** : le filet scanne le texte quel que soit le `kind`
+déclaré, donc ça n'aurait pas marché — et si ça avait marché, exempter de l'exigence de preuve la
+phrase même qui borne la portée serait `F2` commis sur la phrase qui existe pour empêcher `F2`.
+
+*À noter* : `section-2` contient aussi le mot « available » — « *reported as not available, never as
+absent* » — et ce slot **passait** au run d'origine, parce que le sujet y est une page. Le
+déclencheur est la revendication attribuée à **l'entité suivie**, pas le mot. `section-2` reste donc
+intact.
 
 Preuves datées : `retrievedAt` 2026-10-26 (`ev-rs-01..09`) et 2026-10-29 (`ev-rs-10`),
 `operator_supplied`, `descriptive`. Produit épinglé `2faf90e6…`. Aucune propriété réseau du chemin

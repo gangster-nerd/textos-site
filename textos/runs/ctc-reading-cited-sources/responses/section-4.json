@@ -1,5 +1,5 @@
 {
-  "text": "Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nIn this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. That describes this preparation and its candidates, not a human step bolted onto every path through the product.",
+  "text": "Each page TextOS reads can propose up to three passages, each with a shown occurrence and proposed types, subject and risks. When two sources contain the same passage, TextOS keeps two extracts and two origins rather than merging them.\n\nIn this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. What this note describes is that preparation and its candidates.",
   "statements": [
     {
       "id": "s1",
@@ -75,7 +75,7 @@
     },
     {
       "id": "s6",
-      "text": "That describes this preparation and its candidates, not a human step bolted onto every path through the product.",
+      "text": "What this note describes is that preparation and its candidates.",
       "kind": "editorial",
       "subject": {
         "kind": "general_domain",

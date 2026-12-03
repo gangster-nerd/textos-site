@@ -75,7 +75,13 @@
         {
           "blockId": "section-4:body",
           "currentText": "None of these passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person.",
-          "replacementText": "In this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. That describes this preparation and its candidates, not a human step bolted onto every path through the product."
+          "replacementText": "In this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. What this note describes is that preparation and its candidates.",
+          "revisedAfterChainAlert": {
+            "when": "2026-12-03, same run",
+            "alert": "'That describes this preparation and its candidates, not a human step bolted onto every path through the product.' — read as an absolute normative recommendation, editorial review required. An alert, not a blocker, but it would recur on every run.",
+            "howItWasFixed": "Replaced by a plain statement of what the note describes: 'What this note describes is that preparation and its candidates.' Descriptive, not normative, and the word every is gone.",
+            "stillSatisfiesF3": "The bound is carried twice: s3 says 'In this cited-source preparation, none of the candidate passages …' and s6 now states the scope of the description. Neither infers a mandatory human service nor a universal rule."
+          }
         },
         {
           "blockId": "answer-1",
@@ -110,7 +116,7 @@
       "blockId": "lead:body",
       "severity": "blocking_before_presentation_as_current_product",
       "currentText": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one.",
-      "replacementText": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note, read from the product's own commits of 26 October 2026 at a pinned build: it describes what that path is built to do, not that the behaviour has been received end to end or that the capability is available to buy.",
+      "replacementText": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note: what follows is read from the product's own commits of 26 October 2026, at a pinned build, and describes how that reading path was built at that date.",
       "authoredAs": "responses/lead.json, s5 editorial. 570 chars against the slot bound of 300-700.",
       "evidenceForTheAddedSentence": [
         "All ten evidence entries carry retrievedAt 2026-10-26 (ev-rs-01..09) or 2026-10-29 (ev-rs-10), epistemicStatus operator_supplied, maxSupportStrength descriptive.",
@@ -118,7 +124,17 @@
         "No network property of the cited-source path has been read: see F10 of the evidence package, still unverified.",
         "The capability manifest at that same pinned SHA declares no entity covering the reading of cited sources: see F8."
       ],
-      "notAsserted": "No availability, no date, no pricing, no SLA. Per F1's instruction, no novelty is announced for 3 December: this review produced no new product observation."
+      "notAsserted": "No availability, no date, no pricing, no SLA. Per F1's instruction, no novelty is announced for 3 December: this review produced no new product observation.",
+      "revisedAfterChainRefusal": {
+        "when": "2026-12-03, after F1 ran the chain on 16086ce",
+        "refusal": "The document was blocked: an availability claim attributed to the tracked entity.",
+        "theSentenceThatBlocked": "It is a design note, read from the product's own commits of 26 October 2026 at a pinned build: it describes what that path is built to do, not that the behaviour has been received end to end or that the capability is available to buy.",
+        "whyItBlocked": "The sentence DENIED availability. The claim net reads the subject and not the polarity, so a denial of availability attributed to the tracked brand is classified as an assertion of it. Recorded as F12.",
+        "howItWasFixed": "The bound is now carried by the positive dated frame alone, and the denial is gone: a design note, read from the product's own commits of 26 October 2026 at a pinned build, describing how that reading path was built at that date. Nothing in the article claims availability, so there was never anything to deny — the denial was belt and braces, and the frame does the work on its own.",
+        "notFixedBy": "Not by reclassifying the statement as editorial. The net scans the text whatever kind is declared, so reclassification would not have worked; and had it worked, exempting the very sentence that bounds the scope from the evidence requirement would be F2 committed on the sentence that exists to prevent F2.",
+        "stillSatisfiesF9": "Frame, date and scope remain legible: design note, 26 October 2026, a pinned build, that reading path.",
+        "lexiconNote": "section-2 also contains the word available — 'reported as not available, never as absent' — and that slot passed the original run. The trigger is an availability claim attributed to the TRACKED ENTITY, not the word alone: section-2 says it of a page. section-2 is therefore left untouched."
+      }
     },
     {
       "id": "C5",
