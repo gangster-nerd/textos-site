@@ -534,6 +534,21 @@ describe("G. hreflang — les deux exigences qui font IGNORER les annotations", 
  * des 39 pages : le module existait, le contrôle ne couvrait qu'une liste écrite à la main.
  * L'énumération ci-dessous est DÉRIVÉE de l'export, donc elle grandit avec le site au lieu
  * d'attendre qu'on pense à l'allonger.
+ *
+ * ## Les deux modes de construction ont été mesurés, et c'est la condition du plancher
+ *
+ * Une garde écrite en ne regardant qu'un seul mode aurait exactement le défaut qu'elle corrige.
+ * Les deux ont donc été construits et le parcours passe dans les deux :
+ *
+ * ```
+ * CONTENT_PREVIEW_MODE=true   39 fichiers .html   39 porteurs de langue   0 désaccord
+ * construction consommateur   28 fichiers .html   19 porteurs de langue   0 désaccord
+ * ```
+ *
+ * Le plancher `> 15` est calé sur le mode le PLUS ÉTROIT, pas sur le plus large : il sert à
+ * refuser un parcours vide ou réduit à une poignée, et il garde sa marge dans la construction
+ * consommateur. Un compte de couverture i18n ne vaut rien sans son mode de construction — c'est
+ * la même erreur, en plus petit, que d'annoncer « 19 pages » sans dire laquelle des deux.
  */
 describe("E. toute page exportée est dans la langue qu'elle déclare", () => {
   /** Toutes les pages de l'export, hors fragments de build. */
