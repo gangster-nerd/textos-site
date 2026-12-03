@@ -47,7 +47,24 @@ const CODE_POSTAL = /(?<!\d)\d{5}(?!\d)/g;
  * `example.*` et `invalid` sont réservés à la documentation (RFC 2606) : une adresse d'exemple dans
  * un document est licite.
  */
-const DOMAINES_AUTORISES = ["textos.io", "example.com", "example.org", "example.net", "invalid"];
+/**
+ * MESURÉ le 03/12/2026 par DNS-sur-HTTPS, avec `gmail.com` comme TÉMOIN pour vérifier
+ * l'instrument avant la chose mesurée :
+ *
+ *     gmail.com  MX  NOERROR  5 réponses   <- l'instrument voit les MX
+ *     textos.io  MX  NOERROR  0 réponse    <- aucun MX
+ *     textos.io  A   NOERROR  1 réponse    (répartiteur web)
+ *     textos.xyz     NXDOMAIN              <- n'existe pas
+ *
+ * Le résolveur de nos conteneurs ne répond QU'AUX enregistrements A : il rend `ENODATA` sur MX
+ * pour `gmail.com` comme pour n'importe quoi. Une conclusion « aucun MX » tirée de là ne porte
+ * pas sur le domaine — c'est l'erreur qui a failli faire publier une adresse morte.
+ *
+ * Conséquence : AUCUN domaine réel n'est autorisé ici, parce qu'aucun n'est établi comme recevant
+ * du courrier. Il ne reste que les domaines réservés à la documentation (RFC 2606). Le jour où un
+ * domaine recevant du courrier est décidé, il s'ajoute ICI, et ce test force ce passage.
+ */
+const DOMAINES_AUTORISES = ["example.com", "example.org", "example.net", "invalid"];
 
 function fichiersDe(racine: string, extensions: readonly string[]): string[] {
   if (!existsSync(racine)) return [];

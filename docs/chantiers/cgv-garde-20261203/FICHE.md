@@ -6,6 +6,58 @@
 
 ---
 
+## 0. LE FAIT QUI A CHANGÉ LA DÉCISION — mesuré après coup
+
+Ce lot a d'abord fusionné `f1/cgv-adresse-de-role-20261201`, qui substitue une adresse de rôle sur
+un domaine réel. **Elle n'est pas publiée, et voici pourquoi.**
+
+### La mesure, avec son témoin
+
+```
+gmail.com    MX  NOERROR  5 réponses   <- TÉMOIN : l'instrument voit les MX
+textos.io    MX  NOERROR  0 réponse    <- aucun MX
+textos.io    A   NOERROR  1 réponse    (34.111.179.208 — répartiteur web)
+textos.xyz   MX  NXDOMAIN              <- ce domaine n'existe pas
+```
+
+Par DNS-sur-HTTPS (`dns.google`), le seul chemin disponible depuis ces conteneurs.
+
+### Pourquoi le témoin n'est pas une précaution de style
+
+Une première mesure, faite depuis un conteneur, avait conclu « aucun MX ». Elle était sans valeur :
+
+```
+dans le conteneur :  textos.io  MX → ENODATA
+                     gmail.com  MX → ENODATA     <- et gmail a évidemment des MX
+                     google.com MX, TXT, NS → ENODATA
+                     résolveur 8.8.8.8 / 8.8.4.4, mais il ne répond QU'AUX enregistrements A
+```
+
+**Le résolveur de nos conteneurs ne répond à aucun type autre que A.** Un « aucun MX » obtenu là
+aurait dit la même chose de n'importe quel domaine. La conclusion se trouvait être juste ; la mesure
+ne l'établissait pas. C'est pourquoi la mesure refaite porte un témoin : **un instrument se vérifie
+avant la chose qu'il mesure.**
+
+### La décision qui en découle
+
+`textos.io` n'a aucun MX. Par la règle de repli SMTP, un expéditeur tenterait l'enregistrement A —
+un hôte web. **Aucune remise réelle n'a été testée**, donc rien n'est affirmé comme certain. Mais ce
+qui suffit : **publier sur une page légale un moyen de contact dont rien n'établit qu'il reçoit,
+c'est y affirmer quelque chose de faux.**
+
+Un marqueur dit « à définir ». Une adresse morte ment. **Retirer une exposition en la remplaçant par
+une affirmation fausse, ce n'est pas la retirer.** Le marqueur est donc l'état d'intérim livré, et
+la fusion de la branche d'adresse de rôle reste dans l'historique de cette branche — elle dit
+honnêtement que cette option a été envisagée, et le commit suivant dit pourquoi elle ne part pas.
+
+### Conséquence sur la garde
+
+**Aucun domaine réel n'est autorisé**, parce qu'aucun n'est établi comme recevant du courrier. La
+liste ne contient plus que les domaines réservés à la documentation (RFC 2606). Le jour où un
+domaine recevant du courrier est décidé, il s'ajoute dans la liste, et le test force ce passage.
+
+---
+
 ## 1. Ce lot NE refait PAS la correction — elle existait déjà
 
 J'avais préparé une substitution par marqueur sur `chantier/cgv-coordonnees`. **C'était un doublon :**
@@ -99,12 +151,25 @@ aujourd'hui.
 `legal/cgv.md` ramené à l'état de `main` par copie, puis reconstruit :
 
 ```
-× DÉCISIF : aucun domaine de courriel hors de la liste déclarée
-  AssertionError: legal/cgv.md : domaine(s) non déclaré(s) → gmail.com
-× DÉCISIF : aucun domaine de courriel non déclaré dans l'export
-  AssertionError: fichiers servis portant un domaine non déclaré :
-    legal/cgv.html → gmail.com · legal/cgv.txt → gmail.com
+M1 — retour à l'adresse PERSONNELLE (état de main)
+  × aucun domaine de courriel hors de la liste déclarée
+    AssertionError: legal/cgv.md : domaine(s) non déclaré(s) → gmail.com
+
+M2 — l'adresse de RÔLE, celle qu'on a failli publier
+  × aucun domaine de courriel hors de la liste déclarée
+    AssertionError: legal/cgv.md : domaine(s) non déclaré(s) → textos.io
+
+M3 — une adresse SUPPLÉMENTAIRE, pour éprouver le pin
+  × le code postal restant est EXACTEMENT celui d'une décision en attente
+    AssertionError: séquences de 5 chiffres dans legal/ : 2: expected 2 to be 1
+
+volet EXPORT, sur l'état d'avant reconstruit
+  × aucun domaine de courriel non déclaré dans l'export
+    AssertionError: legal/cgv.html → gmail.com · legal/cgv.txt → gmail.com
 ```
+
+**M2 est la mutation qui compte** : la garde refuse désormais l'adresse de rôle elle-même, parce
+qu'aucun domaine réel n'est établi. Elle aurait arrêté la publication que ce lot a arrêtée.
 
 Restaurée par copie, 4/4 au vert. **Restauration par copie et non par `git checkout --`** : ce geste
 m'a détruit du travail non commité quatre fois aujourd'hui, et `checkout` ne connaît que le dernier
