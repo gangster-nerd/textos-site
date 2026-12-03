@@ -6,9 +6,11 @@
  * de l'API TextOS.
  */
 
-import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { transportPreconditionFailure } from "../scripts/textos-api/read-five";
@@ -2074,15 +2076,48 @@ describe("précondition de transport", () => {
  * garde dans le source : une garde peut être présente et fausse.
  */
 describe("read-five : importable sans effet de bord", () => {
-  it("un import seul ne lance rien et ne sort pas en erreur", () => {
-    const res = execFileSync(
-      "npx",
-      ["tsx", "-e", "import('./scripts/textos-api/read-five.ts').then(() => process.exit(0));"],
-      { cwd: process.cwd(), encoding: "utf-8", timeout: 120_000, stdio: ["ignore", "pipe", "pipe"] },
+  it("l'import se termine SEUL, sans rien écrire, sans rien émettre", () => {
+    // Le processus enfant tourne dans un répertoire VIDE : tout reçu que l'outil
+    // écrirait y atterrirait, et l'absence de fichier est la trace la plus difficile
+    // à produire par accident et la plus facile à constater.
+    const bac = mkdtempSync(join(tmpdir(), "read-five-import-"));
+    const module = pathToFileURL(
+      join(process.cwd(), "scripts/textos-api/read-five.ts"),
+    ).href;
+
+    const res = spawnSync(
+      join(process.cwd(), "node_modules/.bin/tsx"),
+      ["-e", `import(${JSON.stringify(module)});`],
+      {
+        cwd: bac,
+        encoding: "utf-8",
+        timeout: 120_000,
+        env: {
+          ...process.env,
+          // RÉSEAU INTERDIT : un appel parti se signale au lieu de réussir en silence.
+          HTTPS_PROXY: "http://127.0.0.1:1",
+          https_proxy: "http://127.0.0.1:1",
+          NODE_USE_ENV_PROXY: "1",
+        },
+      },
     );
-    // Aucune trace des cinq lectures, aucun reçu, aucun message d'erreur interne.
-    expect(res).not.toContain("erreur interne");
-    expect(res).not.toContain("SYNTHÈSE");
-    expect(res).not.toContain("transport :");
+
+    // AUCUN `process.exit` forcé ici. Laisser l'enfant finir seul EST la moitié de la
+    // démonstration : un `main()` lancé l'aurait fait attendre le délai, ou sortir en 2.
+    // La version précédente de ce contrôle forçait `exit(0)` dès la fin de l'import et
+    // ne lisait que la sortie standard — elle pré-emptait donc exactement ce qu'elle
+    // prétendait interdire, et un effet asynchrone déjà parti lui échappait. Un
+    // instrument qui ne peut pas voir ce qu'il interdit n'est pas une mesure.
+    expect(res.error).toBeUndefined();
+    expect(res.signal, "tué par le délai : quelque chose attendait").toBeNull();
+    expect(res.status, "sortie non nulle : quelque chose s'est exécuté").toBe(0);
+
+    // LES DEUX sorties, pas seulement la standard.
+    const traces = `${res.stdout ?? ""}${res.stderr ?? ""}`;
+    for (const marque of ["erreur interne", "SYNTHÈSE", "transport :", "RÉSERVES"]) {
+      expect(traces, `trace d'exécution : ${marque}`).not.toContain(marque);
+    }
+
+    expect(readdirSync(bac), "un reçu a été écrit").toEqual([]);
   }, 130_000);
 });
