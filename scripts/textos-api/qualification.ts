@@ -28,12 +28,20 @@ import { type ClientOptions, type ReadOutcome, readCapability } from "./client";
  * avec des blocs n'est pas un document exploitable, c'est une contradiction dans les
  * données — et sa réciproque vaut aussi, un non-`UNSAFE` à zéro bloc l'est également.
  *
- * Cette liste est forcément INCOMPLÈTE : aucune réponse 200 n'a été observée, et les
- * deux étiquettes connues viennent d'une lecture de code relayée. Une valeur hors de
- * cette liste ne permet donc PAS d'appliquer la règle, et la traiter comme « non
- * UNSAFE » reviendrait à supposer le cas favorable. Elle est classée à part.
+ * Cette liste reste INCOMPLÈTE : aucune réponse 200 n'a été observée depuis ce client.
+ * Une valeur hors liste ne permet pas d'appliquer l'équivalence, et la traiter comme
+ * « non UNSAFE » reviendrait à supposer le cas favorable. Elle est classée à part.
+ *
+ * `DEGRADED` a été ajouté sur une MESURE et non sur une supposition : le banc du lot B
+ * cite les sorties brutes du parseur réel, où `text.pdf` rend `partial · DEGRADED ·
+ * 3 blocs` avec un job `succeeded` et `failureCode` nul. L'exclure aurait fait classer
+ * `quality_not_recognised` une sortie normale et mesurée du parseur.
  */
-export const KNOWN_QUALITIES: readonly string[] = Object.freeze(["GOOD", "UNSAFE"]);
+export const KNOWN_QUALITIES: readonly string[] = Object.freeze([
+  "GOOD",
+  "DEGRADED",
+  "UNSAFE",
+]);
 
 export type Qualification =
   /** Job en échec déclaré par le job lui-même. */
@@ -60,8 +68,15 @@ export type Qualification =
   /**
    * Données CONTRADICTOIRES : `(quality === "UNSAFE") !== (blockCount === 0)`.
    * Un `UNSAFE` avec des blocs, ou un non-`UNSAFE` sans bloc.
+   *
+   * NOMMÉ D'APRÈS LE COMPORTEMENT, pas d'après `UNSAFE`. L'invariant du parseur est une
+   * ÉQUIVALENCE, donc le motif se déclenche aussi quand AUCUNE valeur n'est `UNSAFE` —
+   * `GOOD` avec zéro bloc, par exemple. Un nom en `unsafe_*` dirait le contraire du
+   * code, et le tronc a renommé pour cette raison précise : un autre classifieur
+   * pouvait s'aligner sur le NOM plutôt que sur le comportement. C'était de ce
+   * classifieur-ci qu'il s'agissait.
    */
-  | "inconsistent"
+  | "quality_contradicts_block_count"
   /**
    * `quality` hors du vocabulaire connu : la règle `UNSAFE` ⟺ zéro bloc ne peut pas
    * être appliquée. Ni contradiction établie, ni lecture exploitable — un refus de
@@ -202,7 +217,7 @@ export function classifyJob(
   if (unsafe !== noBlocks) {
     return {
       ...base,
-      qualification: "inconsistent",
+      qualification: "quality_contradicts_block_count",
       reason: unsafe
         ? "données contradictoires : quality UNSAFE avec des blocs — ce n'est PAS un document exploitable"
         : "données contradictoires : quality non UNSAFE avec zéro bloc",
@@ -241,7 +256,8 @@ export const QUALIFICATION_CAVEATS: readonly string[] = Object.freeze([
   `la qualification passe par ${QUALIFICATION_CAPABILITY_ID}, qui N'EST PAS une des cinq lectures de la réception P01`,
   "la forme de son `result` n'est pas vérifiée : aucune réponse 200 n'a pu être observée au moment d'écrire ce client",
   "l'absence de quality, warnings ou nombre de blocs rend la qualification `needs_representation` — une lecture à compléter, jamais une réussite et jamais une contradiction",
-  "trois états sont distingués et ne doivent pas être confondus : une représentation à lire (`needs_representation`), un refus d'accès (`read_refused`) et des données contradictoires (`inconsistent`)",
+  "trois états sont distingués et ne doivent pas être confondus : une représentation à lire (`needs_representation`), un refus d'accès (`read_refused`) et des données contradictoires (`quality_contradicts_block_count`)",
+  "une qualité non UNSAFE avec zéro bloc n'est PAS un document illisible : c'est une contradiction, car le parseur ne produit jamais cette sortie — l'annoncer comme « lu mais vide » nommerait un état qui n'existe pas",
   'règle du produit reprise ici : `UNSAFE` ⟺ zéro bloc. Un `UNSAFE` avec des blocs n\'est JAMAIS annoncé comme document exploitable — c\'est une contradiction',
   "le vocabulaire de qualité connu est forcément incomplet (aucune réponse 200 observée) : une valeur hors vocabulaire ne conclut pas, elle est classée `quality_not_recognised`",
   "le jeton débloque la COLLECTE, il ne garantit pas le DIAGNOSTIC : les cinq lectures peuvent réussir sans que le document visé soit qualifié",
@@ -254,7 +270,7 @@ const EMPTY_COUNTS: Record<Qualification, number> = {
   failed: 0,
   needs_representation: 0,
   read_refused: 0,
-  inconsistent: 0,
+  quality_contradicts_block_count: 0,
   quality_not_recognised: 0,
   extraction_failed: 0,
   succeeded_readable: 0,

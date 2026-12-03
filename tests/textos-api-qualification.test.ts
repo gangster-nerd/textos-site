@@ -119,13 +119,13 @@ describe("classement des jobs", () => {
     expect(q.reason).toMatch(/un job vert n'établit pas une lecture réussie/);
     expect(q.readVerdict).toBe("not_attempted");
     // Une lecture à compléter n'est ni une contradiction ni une réussite.
-    expect(q.qualification).not.toBe("inconsistent");
+    expect(q.qualification).not.toBe("quality_contradicts_block_count");
     expect(q.qualification).not.toBe("succeeded_readable");
   });
 
   it("TABLE 2 — UNSAFE avec UN bloc ⇒ inconsistent, JAMAIS exploitable", () => {
     const q = classifyJob(vert, { quality: "UNSAFE", warningCount: 0, blockCount: 1 });
-    expect(q.qualification).toBe("inconsistent");
+    expect(q.qualification).toBe("quality_contradicts_block_count");
     expect(q.reason).toMatch(/UNSAFE avec des blocs/);
     expect(q.reason).toMatch(/n'est PAS un document exploitable/);
     // C'était le défaut : le verdict ne regardait que blockCount, donc 1 bloc suffisait.
@@ -134,7 +134,7 @@ describe("classement des jobs", () => {
 
   it("TABLE 3 — GOOD avec ZÉRO bloc ⇒ inconsistent (la réciproque de la règle)", () => {
     const q = classifyJob(vert, { quality: "GOOD", warningCount: 0, blockCount: 0 });
-    expect(q.qualification).toBe("inconsistent");
+    expect(q.qualification).toBe("quality_contradicts_block_count");
     expect(q.reason).toMatch(/non UNSAFE avec zéro bloc/);
   });
 
@@ -166,7 +166,7 @@ describe("classement des jobs", () => {
     expect(q.qualification).toBe("read_refused");
     expect(q.reason).toMatch(/problème d'accès, pas un défaut du document/);
     expect(q.qualification).not.toBe("needs_representation");
-    expect(q.qualification).not.toBe("inconsistent");
+    expect(q.qualification).not.toBe("quality_contradicts_block_count");
   });
 
   it("lecture émise et NON REÇUE ⇒ read_refused aussi", () => {
@@ -181,17 +181,17 @@ describe("classement des jobs", () => {
   /* --- Le vocabulaire est incomplet, donc on ne conclut pas. --- */
 
   it("quality hors vocabulaire ⇒ quality_not_recognised, et la valeur n'est pas recopiée", () => {
-    const q = classifyJob(vert, { quality: "DEGRADED", warningCount: 0, blockCount: 5 });
+    const q = classifyJob(vert, { quality: "INCONNUE_XYZ", warningCount: 0, blockCount: 5 });
     expect(q.qualification).toBe("quality_not_recognised");
     expect(q.reason).toMatch(/règle UNSAFE ⟺ zéro bloc inapplicable/);
     expect(q.reason).toMatch(/valeur NON reportée/);
-    expect(q.reason).not.toMatch(/DEGRADED/);
+    expect(q.reason).not.toMatch(/INCONNUE_XYZ/);
     // Surtout : une qualité inconnue avec des blocs n'est PAS déclarée exploitable.
     expect(q.qualification).not.toBe("succeeded_readable");
   });
 
   it("le vocabulaire connu se limite à ce qui a été relevé", () => {
-    expect(KNOWN_QUALITIES).toEqual(["GOOD", "UNSAFE"]);
+    expect(KNOWN_QUALITIES).toEqual(["GOOD", "DEGRADED", "UNSAFE"]);
   });
 
   it("signaux INCOMPLETS ⇒ needs_representation, et les manques sont nommés", () => {
@@ -266,7 +266,7 @@ describe("orchestration : un appel par job abouti", () => {
       failed: 1,
       needs_representation: 0,
       read_refused: 0,
-      inconsistent: 0,
+      quality_contradicts_block_count: 0,
       quality_not_recognised: 0,
       not_applicable: 1,
     });
@@ -283,7 +283,7 @@ describe("orchestration : un appel par job abouti", () => {
     const summary = await qualifyJobs([fenetre[0]], opts(fetchImpl));
     expect(summary.counts.read_refused).toBe(1);
     expect(summary.counts.succeeded_readable).toBe(0);
-    expect(summary.counts.inconsistent).toBe(0);
+    expect(summary.counts.quality_contradicts_block_count).toBe(0);
     const job = summary.jobs[0];
     expect(job.qualification).toBe("read_refused");
     expect(job.readVerdict).toBe("refused");
@@ -366,6 +366,88 @@ describe("orchestration : un appel par job abouti", () => {
     expect(calls).toHaveLength(0);
     expect(summary.jobCount).toBe(0);
     expect(Object.values(summary.counts).every((n) => n === 0)).toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
+describe("les quatre contrôles du tronc, par le VRAI chemin de réponse", () => {
+  /**
+   * Ces contrôles ne construisent PAS les signaux à la main : ils passent une réponse
+   * d'API complète par `qualifyJobs`, donc par `extractDocumentSignals`.
+   *
+   * `warnings: []` y est porté EXPLICITEMENT dans chacun, et ce n'est pas cosmétique :
+   * une liste vide donne `warningCount = 0`, donc « présent », donc le contrôle de
+   * complétude passe et le verdict file vers la suite. Une liste vide OUVRE le chemin
+   * de décision sans rien y apporter. Des tests qui ne la portent pas ne couvrent pas
+   * l'entrée mesurée — et rougiraient si quelqu'un se mettait à traiter `[]` comme un
+   * signal.
+   *
+   * Les valeurs de qualité viennent des sorties brutes du parseur réel relevées par le
+   * lot B, pas d'un raisonnement : `partial · DEGRADED · 3 blocs` et
+   * `partial · UNSAFE · 0 bloc`, tous deux avec un job `succeeded` et `failureCode` nul.
+   */
+  const jobVert = { jobId: "j1", status: "succeeded", createdAt: "2026-12-01T00:00:00Z" };
+
+  async function parLeChemin(result: unknown) {
+    const { fetchImpl, calls } = stub(() => jsonResponse(docEnvelope(result)));
+    const summary = await qualifyJobs([jobVert], opts(fetchImpl));
+    return { job: summary.jobs[0], summary, calls };
+  }
+
+  it("CONTRÔLE 1 — succeeded sans qualité ni blocs ⇒ needs_representation", async () => {
+    const { job } = await parLeChemin({});
+    expect(job.qualification).toBe("needs_representation");
+    expect(job.quality).toBeNull();
+    expect(job.blockCount).toBeNull();
+    // Rien n'a été lu : ce n'est ni une contradiction ni une réussite.
+    expect(job.qualification).not.toBe("quality_contradicts_block_count");
+    expect(job.qualification).not.toBe("succeeded_readable");
+  });
+
+  it("CONTRÔLE 2 — UNSAFE · 1 bloc · warnings [] ⇒ quality_contradicts_block_count", async () => {
+    const { job } = await parLeChemin({ quality: "UNSAFE", warnings: [], blocks: [1] });
+    expect(job.qualification).toBe("quality_contradicts_block_count");
+    expect(job.warningCount).toBe(0); // la liste vide est bien « présente », pas absente
+    expect(job.blockCount).toBe(1);
+    expect(job.qualification).not.toBe("succeeded_readable");
+  });
+
+  it("CONTRÔLE 3 — GOOD · 0 bloc · warnings [] ⇒ contradiction, pas « lu mais vide »", async () => {
+    const { job } = await parLeChemin({ quality: "GOOD", warnings: [], blocks: [] });
+    expect(job.qualification).toBe("quality_contradicts_block_count");
+    expect(job.warningCount).toBe(0);
+    expect(job.blockCount).toBe(0);
+    expect(job.reason).toMatch(/non UNSAFE avec zéro bloc/);
+    // Le motif se déclenche SANS qu'aucune valeur ne soit UNSAFE : c'est une
+    // équivalence, et c'est pourquoi le nom ne parle pas d'UNSAFE.
+    expect(job.quality).toBe("GOOD");
+  });
+
+  it("CONTRÔLE 4 — DEGRADED · 3 blocs · warnings [] ⇒ readable, la liste vide ne signifie RIEN", async () => {
+    const { job } = await parLeChemin({ quality: "DEGRADED", warnings: [], blocks: [1, 2, 3] });
+    expect(job.qualification).toBe("succeeded_readable");
+    expect(job.warningCount).toBe(0);
+    expect(job.blockCount).toBe(3);
+    // Ce contrôle rougirait si quelqu'un se mettait à traiter `warnings: []` comme un
+    // signal défavorable : ici elle ne signifie rien.
+  });
+
+  it("DEGRADED est une sortie MESURÉE du parseur, pas une valeur inconnue", async () => {
+    const { job } = await parLeChemin({ quality: "DEGRADED", warnings: [], blocks: [1] });
+    expect(job.qualification).not.toBe("quality_not_recognised");
+    expect(KNOWN_QUALITIES).toContain("DEGRADED");
+  });
+
+  it("UNSAFE · 0 bloc avec le warning du parseur ⇒ extraction_failed", async () => {
+    const { job } = await parLeChemin({
+      quality: "UNSAFE",
+      warnings: ["page_without_extractable_text"],
+      blocks: [],
+    });
+    expect(job.qualification).toBe("extraction_failed");
+    expect(job.warningCount).toBe(1);
+    expect(job.blockCount).toBe(0);
   });
 });
 

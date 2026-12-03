@@ -290,7 +290,7 @@ code : les entrées diffèrent — ce client lit une réponse d'API, le produit 
 | `failed` | le job se déclare en échec (sans promesse qu'un texte exploitable existe) |
 | `needs_representation` | lecture pas encore obtenue, ou signaux absents de la réponse |
 | `read_refused` | lecture **émise et refusée** (401, 403, 404, forme inattendue, réseau) |
-| `inconsistent` | `(quality === "UNSAFE") !== (blockCount === 0)` — contradiction |
+| `quality_contradicts_block_count` | `(quality === "UNSAFE") !== (blockCount === 0)` — contradiction |
 | `quality_not_recognised` | `quality` hors du vocabulaire connu : règle inapplicable |
 | `extraction_failed` | `UNSAFE` **et** zéro bloc — cohérent, texte perdu à l'extraction |
 | `succeeded_readable` | qualité connue non `UNSAFE`, au moins un bloc |
@@ -304,9 +304,38 @@ les trois entrées de la table de divergence :
 ```
 entrée                           avant                    après
 représentation non obtenue       inconsistent             needs_representation
-UNSAFE · 1 bloc                  succeeded_readable  ⚠    inconsistent
-GOOD · 0 bloc                    succeeded_not_readable   inconsistent
+UNSAFE · 1 bloc                  succeeded_readable  ⚠    quality_contradicts_block_count
+GOOD · 0 bloc                    succeeded_not_readable   quality_contradicts_block_count
 ```
+
+### Pourquoi le nom ne parle pas d'`UNSAFE`
+
+L'invariant du parseur est une **équivalence**, donc le motif se déclenche aussi quand
+**aucune valeur n'est `UNSAFE`** — `GOOD` avec zéro bloc, par exemple. Un nom en
+`unsafe_*` dirait le contraire du code. Le tronc a renommé pour cette raison précise :
+un autre classifieur pouvait s'aligner sur le **nom** plutôt que sur le comportement.
+
+Et `GOOD · 0 bloc` n'est pas « lu mais vide » : **le parseur ne produit jamais cette
+sortie.** L'annoncer comme un document illisible nommerait un état qui n'existe pas.
+C'est une raison de classer en contradiction qui ne dépend pas de l'accord entre
+classifieurs.
+
+### `warnings: []` ouvre le chemin de décision sans rien y apporter
+
+Une liste vide donne `warningCount = 0`, donc « présent », donc le contrôle de
+complétude passe et le verdict file vers la suite. Les quatre contrôles du tronc
+portent donc `warnings: []` **explicitement**, et passent par le vrai chemin de
+réponse plutôt que par des signaux construits à la main :
+
+| entrée (réponse complète) | classe |
+|---|---|
+| `succeeded`, sans qualité ni blocs | `needs_representation` |
+| `UNSAFE` · 1 bloc · `warnings: []` | `quality_contradicts_block_count` |
+| `GOOD` · 0 bloc · `warnings: []` | `quality_contradicts_block_count` |
+| `DEGRADED` · 3 blocs · `warnings: []` | `succeeded_readable` |
+
+Le quatrième dit qu'ici la liste vide ne signifie **rien** : il rougirait si quelqu'un
+se mettait à la traiter comme un signal défavorable.
 
 ### Trois états à ne pas confondre
 
@@ -321,19 +350,24 @@ pour une réussite.
 
 ### Divergences résiduelles assumées avec le produit
 
-45 combinaisons de `(quality, warnings, blockCount)` comparées à la règle du produit ;
-**16 divergent, toutes dans deux familles délibérées, aucune accidentelle** :
+54 combinaisons de `(quality, warnings, blockCount)` comparées à la règle du produit ;
+**18 divergent, toutes dans deux familles délibérées, aucune accidentelle** :
 
-1. **`warnings` absent** (6 cas) — ce client rend `needs_representation` ; la règle du
+1. **`warnings` absent** (10 cas) — ce client rend `needs_representation` ; la règle du
    produit ne lit pas `warnings` et conclut quand même. Cause : les trois signaux
    `quality`, `warnings` et nombre de blocs ont été demandés ensemble comme la
    représentation complète. Ce client est donc **plus conservateur** : il ne conclut
    jamais « exploitable » là où le produit le ferait.
-2. **`quality` hors de `{GOOD, UNSAFE}`** (10 cas) — ce client rend
+2. **`quality` hors du vocabulaire connu** (8 cas) — ce client rend
    `quality_not_recognised` ; la règle du produit applique `quality !== "UNSAFE"` et
-   conclut « exploitable ». Le vocabulaire connu est forcément incomplet (aucune réponse
-   200 observée), et traiter une valeur inconnue comme « non UNSAFE » supposerait le cas
-   favorable.
+   conclut « exploitable ». Le vocabulaire reste incomplet (aucune réponse 200 observée
+   depuis ce client), et traiter une valeur inconnue comme « non UNSAFE » supposerait le
+   cas favorable.
+
+   **Cette famille ne contient plus aucune sortie réelle du parseur.** `DEGRADED` y
+   tombait avant d'être ajouté au vocabulaire — sur une mesure, pas une supposition : le
+   banc du lot B relève `text.pdf → partial · DEGRADED · 3 blocs` avec un job
+   `succeeded`. L'exclure faisait classer `quality_not_recognised` une sortie normale.
 
 Dans les deux familles, la divergence va dans le sens de la prudence. Elle est
 **signalée, pas masquée** : si l'alignement doit être strict, c'est une décision à
@@ -415,7 +449,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-102 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+108 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
