@@ -36,6 +36,7 @@ import { detectContentLanguage } from "@/lib/i18n/detect-content-language";
 import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
 import { CONTENT_LOCALES, type ContentLocale } from "@/lib/i18n/locales";
 import { rootMetadata } from "@/lib/config/root-metadata";
+import { siteConfig } from "@/lib/config/site";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "out");
@@ -254,15 +255,38 @@ describe("D. hreflang dérivé de la table", () => {
     expect(declaredLocaleOf("/faq")).toBeNull();
   });
 
-  // CONDITION REPORTÉE : `hreflang` n'est pas ÉMIS aujourd'hui. Les deux accueils enveloppent leurs
-  // `alternates` dans `siteConfig.allowIndexing`, qui est faux hors build approuvé — mesuré sur
-  // l'export : zéro `<link rel="alternate">`. La table est juste, sa consommation par les
-  // métadonnées est conditionnelle. L'émission complète est le lot L4.
-  test.skipIf(!built)("aujourd'hui aucun hreflang n'est émis, et c'est le verrou d'indexation", () => {
-    const $ = load(exportedFile("/"));
-    const emis = $('link[rel="alternate"][hreflang]');
-    console.log(`<link rel="alternate" hreflang> émis sur / : ${emis.length}`);
-    expect(emis.length === 0 || emis.length === Object.keys(alternateLanguagesFor("/") ?? {}).length).toBe(true);
+  // L'ÉMISSION DÉPEND DU MODE DE L'EXPORT, et le mode se VÉRIFIE au lieu de se déduire.
+  //
+  // Ce contrôle disait auparavant : `expect(emis.length === 0 || emis.length === attendu)`. Une
+  // disjonction dont le premier terme est « zéro » passe dans les DEUX cas — elle restait verte
+  // qu'un export indexable émette ses annotations ou qu'il les ait toutes perdues. Un contrôle qui
+  // accepte l'absence n'est pas plus permissif qu'un autre : il ne contrôle rien.
+  //
+  // `siteConfig.allowIndexing` est LU, pas supposé. L'ancienne version expliquait l'absence par le
+  // verrou sans jamais l'éprouver : conclure la cause de son propre silence est la même faute que
+  // conclure sans ouvrir.
+  test.skipIf(!built)("l'émission des hreflang correspond au MODE de l'export", () => {
+    const attendu = Object.keys(alternateLanguagesFor("/") ?? {}).length;
+    const emisSur = (url: string) => load(exportedFile(url))('link[rel="alternate"][hreflang]').length;
+    console.log(
+      `allowIndexing=${siteConfig.allowIndexing} · hreflang émis : / → ${emisSur("/")} · /en → ${emisSur("/en")} · attendu si indexable : ${attendu}`,
+    );
+    expect(attendu, "la table ne déclare aucune alternative pour /").toBeGreaterThan(1);
+
+    if (siteConfig.allowIndexing) {
+      // Export destiné à être INDEXÉ : les annotations sont OBLIGATOIRES sur les deux accueils.
+      // Leur disparition doit faire échouer, et c'est le seul cas où ce test mord aujourd'hui.
+      for (const { url } of declared) {
+        expect(emisSur(url), `${url} : export indexable SANS hreflang`).toBe(attendu);
+      }
+    } else {
+      // Export volontairement NON indexable : l'absence est attendue — et on vérifie que le
+      // verrou fait bien ce qu'on lui attribue, au lieu de le supposer depuis l'absence.
+      for (const { url } of declared) {
+        expect(emisSur(url), `${url} : hreflang émis alors que l'indexation est verrouillée`).toBe(0);
+      }
+      expect(load(exportedFile("/"))('meta[name="robots"]').attr("content")).toContain("noindex");
+    }
   });
 });
 
@@ -418,10 +442,19 @@ describe("G. hreflang — les deux exigences qui font IGNORER les annotations", 
         parPage.set("/" + relative.replace(/\.html$/, "").replace(/^index$/, ""), liens);
       }
     }
+    // Le mode est LU, pas déduit de l'absence. Cette branche retournait auparavant SANS AUCUNE
+    // ASSERTION en écrivant que le verrou était actif — elle expliquait son propre silence par une
+    // hypothèse qu'elle n'éprouvait pas, et serait restée verte si un export indexable avait perdu
+    // toutes ses annotations.
     if (parPage.size === 0) {
-      console.log("aucun hreflang émis : verrou d'indexation actif (siteConfig.allowIndexing=false)");
+      expect(
+        siteConfig.allowIndexing,
+        "aucun hreflang émis alors que l'export est indexable : les annotations ont disparu",
+      ).toBe(false);
+      console.log("aucun hreflang émis, et le verrou d'indexation est VÉRIFIÉ faux");
       return;
     }
+    expect(siteConfig.allowIndexing, "hreflang émis sur un export non indexable").toBe(true);
     const chemin = (href: string) => {
       const p = href.replace(/^https?:\/\/[^/]+/, "");
       return p === "" || p === "/" ? "/" : p.replace(/\/$/, "");

@@ -33,21 +33,22 @@
  *
  * Correction de ma première rédaction, qui disait « une langue n'entre ici que si le produit peut
  * tenir ce que la page dira **dans cette langue** ». C'est trop grossier, et le produit le montre.
- * Lu au tronc `cert/textos-v1-e2e-20261023` @ `b450886`,
- * `src/server/textos/query-intelligence/demand/market.ts` :
  *
- *     LOCALE_TO_MARKET = { "fr-FR": "FR", "en-US": "US", "es-ES": "ES" }
+ * Le produit tient une table FERMÉE de locales de marché supportées. Deux propriétés comptent ici,
+ * et elles sont dans le code produit, pas dans une intention : une entrée y est une **décision**,
+ * jamais une capacité déduite d'un code ISO ; et **aucun repli géographique n'est autorisé** —
+ * toute locale absente de la table est refusée explicitement, sans substitution par la région
+ * voisine ni par la langue seule.
  *
- * avec, à côté de la dernière entrée, une décision de Marc du 01/12/2026 : **l'Espagne SEULE** —
- * « les quinze d'Amérique latine et les États-Unis hispanophones ne sont pas ouverts ici, et ne
- * doivent pas l'être par déduction de celui-ci ». Toute autre locale rend `UNSUPPORTED_LOCALE`, et
- * **aucun repli géographique n'est autorisé**.
+ * Conséquence directe : « telle langue est ouverte » est une phrase sans objet. Ce qui est ouvert,
+ * ce sont des locales de marché, une par une. Une entrée de `CONTENT_LOCALES` nomme bien une
+ * LANGUE — c'est le bon axe pour `<html lang>` et pour le texte d'une page — mais **son admission
+ * se décide sur les locales de marché de ses lecteurs**. Ajouter une langue sans nommer lesquelles
+ * ferait promettre au site une mesure que le produit refuse, en silence, exactement là où le repli
+ * géographique est interdit.
  *
- * Donc : « l'espagnol est ouvert » est faux. `es-ES` l'est, `es-MX` ne l'est pas. Une entrée de
- * `CONTENT_LOCALES` nomme bien une LANGUE — c'est le bon axe pour `<html lang>` et pour le texte
- * d'une page — mais **son admission se décide sur les locales de marché de ses lecteurs**. Ajouter
- * `es` sans nommer lesquelles ferait promettre au site une mesure que le produit refuse, en
- * silence, exactement là où le repli géographique est interdit.
+ * La table du produit fait foi et se lit à la source au moment d'ajouter une locale. Elle n'est
+ * pas recopiée ici : ce dépôt est PUBLIC, le dépôt produit ne l'est pas, et une copie dériverait.
  *
  * La condition s'applique aux pages qui **promettent une mesure**. Une page sans promesse liée à un
  * marché — des mentions légales, par exemple — ne dépasse pas le produit du seul fait d'exister
