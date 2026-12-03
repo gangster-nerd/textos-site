@@ -27,9 +27,39 @@
  * avec une transposition, et sa deuxième condition est la plus contraignante pour la vitrine :
  * **publier une page qui promet la mesure d'un marché que le produit ne sait pas mesurer ferait
  * dépasser le site au-delà du produit** — ce que `pnpm verify:product-manifest` et le job
- * `product-truth` de la CI refusent déjà. Une langue n'entre donc ici que si le produit peut tenir
- * ce que la page dira dans cette langue, et si une personne identifiée peut relire la traduction et
- * tenir sa terminologie dans le temps.
+ * `product-truth` de la CI refusent déjà.
+ *
+ * ## LA CONDITION PORTE SUR LA LOCALE DE MARCHÉ, PAS SUR LA LANGUE
+ *
+ * Correction de ma première rédaction, qui disait « une langue n'entre ici que si le produit peut
+ * tenir ce que la page dira **dans cette langue** ». C'est trop grossier, et le produit le montre.
+ * Lu au tronc `cert/textos-v1-e2e-20261023` @ `b450886`,
+ * `src/server/textos/query-intelligence/demand/market.ts` :
+ *
+ *     LOCALE_TO_MARKET = { "fr-FR": "FR", "en-US": "US", "es-ES": "ES" }
+ *
+ * avec, à côté de la dernière entrée, une décision de Marc du 01/12/2026 : **l'Espagne SEULE** —
+ * « les quinze d'Amérique latine et les États-Unis hispanophones ne sont pas ouverts ici, et ne
+ * doivent pas l'être par déduction de celui-ci ». Toute autre locale rend `UNSUPPORTED_LOCALE`, et
+ * **aucun repli géographique n'est autorisé**.
+ *
+ * Donc : « l'espagnol est ouvert » est faux. `es-ES` l'est, `es-MX` ne l'est pas. Une entrée de
+ * `CONTENT_LOCALES` nomme bien une LANGUE — c'est le bon axe pour `<html lang>` et pour le texte
+ * d'une page — mais **son admission se décide sur les locales de marché de ses lecteurs**. Ajouter
+ * `es` sans nommer lesquelles ferait promettre au site une mesure que le produit refuse, en
+ * silence, exactement là où le repli géographique est interdit.
+ *
+ * La condition s'applique aux pages qui **promettent une mesure**. Une page sans promesse liée à un
+ * marché — des mentions légales, par exemple — ne dépasse pas le produit du seul fait d'exister
+ * dans une langue de plus.
+ *
+ * Et la troisième condition du produit tient telle quelle : une personne identifiée doit pouvoir
+ * relire la traduction et tenir sa terminologie dans le temps.
+ *
+ * **Le garde-fou n'est pas écrit** : il n'y a que deux locales, toutes deux adossées à un marché
+ * supporté (`fr`→`fr-FR`, `en`→`en-US`), et une table de marchés recopiée ici dériverait en
+ * silence de celle du produit. Il appartient au lot qui ouvrira une troisième locale, avec le
+ * raccord P1 — c'est là que la table devra être lue, pas devinée.
  *
  * ## Ce module ne négocie rien
  *

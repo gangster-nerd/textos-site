@@ -166,11 +166,35 @@ page reste publiée mais le site ne l'annonce pas comme équivalente.
 **Ce dont le site n'a PAS besoin**, et qu'il ne faut pas lui donner : le pipeline de traduction, le
 statut de relecture, l'auteur de la traduction, les segments. Le site publie ; il ne fabrique pas.
 
-**Une contrainte du site à verser au raccord**, parce qu'elle contraint les deux côtés : une langue
-n'entre dans `CONTENT_LOCALES` que si **le produit peut tenir ce que la page dira dans cette
-langue**. Une page espagnole promettant une mesure que le produit ne sait pas faire ferait dépasser
-le site au-delà du produit — ce que le job CI `product-truth` refuse déjà. C'est la transposition
-de la condition 2 du critère d'ajout d'une langue côté produit.
+**Une contrainte du site à verser au raccord**, parce qu'elle contraint les deux côtés — et je la
+corrige ici, car ma première rédaction était trop grossière.
+
+J'avais écrit : « une langue n'entre dans `CONTENT_LOCALES` que si le produit peut tenir ce que la
+page dira **dans cette langue** ». **La condition porte sur la locale de marché, pas sur la
+langue.** Lu au tronc `b450886`, `query-intelligence/demand/market.ts` :
+
+```
+LOCALE_TO_MARKET = { "fr-FR": "FR", "en-US": "US", "es-ES": "ES" }
+```
+
+et, à côté de la dernière entrée, une décision de Marc du 01/12/2026 : **l'Espagne seule** — « les
+quinze d'Amérique latine et les États-Unis hispanophones ne sont pas ouverts ici, et ne doivent pas
+l'être par déduction de celui-ci ». Toute autre locale rend `UNSUPPORTED_LOCALE`, et **aucun repli
+géographique n'est autorisé**.
+
+Donc « l'espagnol est ouvert » est faux : `es-ES` l'est, `es-MX` ne l'est pas. Une entrée de
+`CONTENT_LOCALES` nomme une **langue** — c'est le bon axe pour `<html lang>` et pour le texte d'une
+page — mais **son admission se décide sur les locales de marché de ses lecteurs**. Ajouter `es`
+sans nommer lesquelles ferait promettre au site une mesure que le produit refuse, en silence,
+exactement là où le repli géographique est interdit.
+
+Nuance qui borne la contrainte : elle s'applique aux pages qui **promettent une mesure**. Des
+mentions légales dans une langue de plus ne dépassent pas le produit du seul fait d'exister.
+
+**Le garde-fou n'est pas écrit**, et c'est délibéré : deux locales aujourd'hui, toutes deux
+adossées à un marché supporté, et une table de marchés recopiée dans ce dépôt dériverait en silence
+de celle du produit. Il appartient au lot qui ouvrira une troisième locale — c'est là que la table
+devra être **lue**, pas devinée.
 
 ---
 
