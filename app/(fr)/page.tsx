@@ -84,8 +84,13 @@ export default function Accueil() {
         }
       : null;
 
+  // `lang="fr"` RETIRÉ du `<main>` : il est désormais déclaré sur `<html>` par
+  // `app/(fr)/layout.tsx`, donc il couvre le document ENTIER — en-tête, lien d'évitement et pied
+  // de page compris — et non le seul sous-arbre du `<main>`. Le garder ici ne corrigerait rien et
+  // redonnerait prise au garde-fou de chaîne de source qui a été remplacé
+  // (cf. tests/html-lang.test.tsx).
   return (
-    <main className="wide" lang="fr">
+    <main className="wide">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

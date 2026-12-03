@@ -7,6 +7,8 @@ import path from "node:path";
 
 import { describe, expect, test } from "vitest";
 
+import { resolvePageFile } from "@/lib/routes/page-file";
+
 import {
   TRACKED_BRAND,
   VALUE_STORY_ANSWER,
@@ -14,6 +16,17 @@ import {
 } from "@/lib/product-proof/value-story-example";
 
 const ROOT = process.cwd();
+
+/**
+ * Chemin ABSOLU du fichier d'une route, résolu dans son groupe de locale. Lève si la route
+ * n'existe plus : un `path.join` en dur renverrait un ENOENT muet sur le changement de groupe.
+ */
+function requirePageFile(segments: readonly string[]): string {
+  const file = resolvePageFile(ROOT, segments);
+  if (file === null) throw new Error(`route introuvable dans tout groupe de locale : /${segments.join("/")}`);
+  return file;
+}
+
 
 describe("récit de valeur — aucune causalité garantie", () => {
   test("la nuance nie explicitement la garantie de citation", () => {
@@ -73,11 +86,11 @@ describe("récit de valeur — aucune causalité garantie", () => {
     expect(VALUE_STORY_WRITE_TEXT).toMatch(/drafts/);
     expect(VALUE_STORY_WRITE_TEXT).toMatch(/you review it and publish it/i);
     expect(VALUE_STORY_FRAMES.map((f) => f.label)).not.toContain("Write & publish");
-    const home = readFileSync(path.join(ROOT, "app", "en", "page.tsx"), "utf8");
+    const home = readFileSync(requirePageFile(["en"]), "utf8");
     expect(home).not.toMatch(/into published,/);
     expect(home).toMatch(/draft that you review and publish/);
     // Version française (page d'accueil `/` depuis le 25/11/2026) : même règle, le client relit et publie.
-    const accueil = readFileSync(path.join(ROOT, "app", "page.tsx"), "utf8");
+    const accueil = readFileSync(requirePageFile([]), "utf8");
     expect(accueil).toMatch(/Vous le relisez et le publiez/);
     expect(accueil).toMatch(/Publier ne garantit pas une citation/);
   });

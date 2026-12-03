@@ -6,7 +6,14 @@ const rootDir = fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "");
 
 export default defineConfig({
   resolve: {
-    alias: { "@": rootDir },
+    alias: {
+      "@": rootDir,
+      // `geist/font/*` → stub de test. Voir tests/stubs/geist-font.ts pour le pourquoi et pour ce
+      // que le stub ne peut PAS masquer. Sans cet alias, aucun layout racine n'est rendable en
+      // test, et les garde-fous de locale retomberaient sur des chaînes de source.
+      "geist/font/sans": `${rootDir}/tests/stubs/geist-font.ts`,
+      "geist/font/mono": `${rootDir}/tests/stubs/geist-font.ts`,
+    },
   },
   test: {
     // `.artifacts/` HORS COLLECTE — incident mesuré le 03/12/2026, rencontré indépendamment par

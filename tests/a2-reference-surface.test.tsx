@@ -3,6 +3,8 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { resolvePageFile } from "@/lib/routes/page-file";
+
 import {
   resolveContentSurface,
 } from "@/lib/content-surface-engine/composition/resolve-content-surface";
@@ -36,6 +38,17 @@ import { resolveReferenceAuthor } from "@/lib/content-surface-engine/site-integr
 import type { ResolvedContentSurface } from "@/lib/content-surface-engine/contract/resolved-content-surface";
 
 const REPO_ROOT = path.resolve(__dirname, "..");
+
+/**
+ * Chemin ABSOLU du fichier d'une route, résolu dans son groupe de locale — échoue bruyamment si la
+ * route n'existe plus. Un chemin écrit en dur casserait silencieusement : `readFileSync` lèverait
+ * ENOENT et le message ne dirait pas que la route a changé de groupe.
+ */
+function requirePageFile(segments: readonly string[]): string {
+  const file = resolvePageFile(REPO_ROOT, segments);
+  if (file === null) throw new Error(`route introuvable dans tout groupe de locale : /${segments.join("/")}`);
+  return file;
+}
 
 // Contexte de livraison explicite : le rendu de référence est éprouvé en `demo` (CTA livrable) ;
 // le refus en `off` / `live` incomplet est éprouvé séparément (#11b).
@@ -324,7 +337,8 @@ describe("A2 — REFERENCE surface", () => {
       "lib/content-surface-engine/conversion/resolve-reference-cta.ts",
       "lib/content-surface-engine/instrumentation/attribution.ts",
       "lib/content-surface-engine/instrumentation/events.ts",
-      "app/reference-preview/[slug]/page.tsx",
+      // Résolu, pas écrit en dur : la route vit dans son groupe de locale (`app/(en)/…`).
+      requirePageFile(["reference-preview", "[slug]"]),
     ];
     const forbidden = [
       "NativeCompositionPlan",
@@ -336,7 +350,8 @@ describe("A2 — REFERENCE surface", () => {
       "elementor",
     ];
     for (const rel of roots) {
-      const src = readFileSync(path.join(REPO_ROOT, rel), "utf8");
+      // `rel` peut déjà être un chemin absolu (route résolue) ou un chemin relatif au dépôt.
+      const src = readFileSync(path.isAbsolute(rel) ? rel : path.join(REPO_ROOT, rel), "utf8");
       for (const needle of forbidden) {
         expect(src.toLowerCase().includes(needle.toLowerCase()), `${rel} must not reference "${needle}"`).toBe(false);
       }
@@ -363,6 +378,6 @@ describe("A2 — REFERENCE surface", () => {
   });
 
   it("(bonus) preview catalog files exist", () => {
-    expect(existsSync(path.join(REPO_ROOT, "app/reference-preview/[slug]/page.tsx"))).toBe(true);
+    expect(resolvePageFile(REPO_ROOT, ["reference-preview", "[slug]"])).not.toBeNull();
   });
 });
