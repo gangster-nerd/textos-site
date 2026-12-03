@@ -27,6 +27,15 @@ export interface LayoutStrings {
   localeSwitcherLabel: string;
   /** Nom de la langue DANS cette langue (endonyme) — « Français », jamais « French ». */
   endonym: string;
+  /**
+   * Phrase de la SUGGESTION, écrite DANS cette langue, affichée quand c'est CETTE locale que le
+   * navigateur du visiteur préfère. Elle est en langue cible et non en langue de la page : la
+   * personne à qui elle s'adresse lit cette langue-là, et une phrase française proposant
+   * l'anglais serait adressée à quelqu'un qui ne la lit pas.
+   *
+   * Elle ne promet rien du produit : elle dit qu'une autre version de CETTE page existe.
+   */
+  alsoAvailable: string;
 }
 
 export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
@@ -36,6 +45,7 @@ export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
     legalNavLabel: "Informations légales",
     localeSwitcherLabel: "Langue",
     endonym: "Français",
+    alsoAvailable: "Cette page existe aussi en français.",
   },
   en: {
     skipToContent: "Skip to content",
@@ -43,6 +53,7 @@ export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
     legalNavLabel: "Legal",
     localeSwitcherLabel: "Language",
     endonym: "English",
+    alsoAvailable: "This page is also available in English.",
   },
 };
 

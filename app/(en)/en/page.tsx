@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/lib/config/site";
 import { alternateLanguagesFor } from "@/lib/i18n/alternates";
+import { LanguageSuggestion } from "@/components/site/LanguageSuggestion";
 import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
 import { buildHomepageJsonLd } from "@/lib/entity-graph";
 import { CAPABILITY_REGISTRY, isMarketableOn, type CapabilityId } from "@/lib/capability-registry";
@@ -113,6 +114,13 @@ export default function Home() {
       <div className="locale-switcher-row">
         <LocaleSwitcher locale="en" currentUrl="/en" />
       </div>
+
+      {/* Suggestion de langue — elle PROPOSE, elle ne redirige pas. Absente de l'export :
+          elle se monte côté client, parce que `navigator.languages` n'existe pas à la
+          construction. Un robot voit donc exactement la page que voit un humain sans
+          JavaScript, et l'éditeur du moteur déconseille explicitement la redirection sur la
+          langue supposée. Le raisonnement est dans le composant. */}
+      <LanguageSuggestion locale="en" currentUrl="/en" />
 
       <section className="hero">
         {/* HD-2 (SITE-R1-HUMAN-DECISIONS-AND-PREVIEW-1) : catégorie resserrée sur ce que le produit

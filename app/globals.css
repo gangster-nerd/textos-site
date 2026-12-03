@@ -1215,3 +1215,15 @@ article { overflow-wrap: break-word; }
 .locale-switcher__link {
   color: var(--color-editorial-link);
 }
+
+/* Suggestion de langue. Discrète par construction : elle propose une autre version de la page,
+   elle ne la remplace pas et ne doit pas disputer la place du titre. Le composant ne rend rien
+   quand la langue préférée du visiteur est déjà celle de la page. */
+.language-suggestion {
+  margin: 0 0 1rem;
+}
+.language-suggestion__text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted, #555);
+}
