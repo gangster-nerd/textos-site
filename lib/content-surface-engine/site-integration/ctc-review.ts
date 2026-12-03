@@ -1,0 +1,195 @@
+// RÉCEPTION D'UN CONTENU CTC POUR REVUE HUMAINE — et ce que la page doit dire de lui.
+//
+// Ce module lit les artefacts REÇUS, il n'en dérive aucun jugement. Tout ce qu'il expose est une
+// valeur mesurée dans le paquet ou une empreinte recalculée depuis les octets.
+//
+// ## Pourquoi les remarques de revue sont DONNÉES à la page
+//
+// Une page de revue qui masquerait les remarques demanderait à un relecteur de juger un texte sans
+// les points que la chaîne a relevés dessus. Ce ne sont pas des échecs : ce sont des jugements de
+// revue, et c'est précisément ce qu'un humain doit arbitrer. Elles sont donc rendues VISIBLES.
+//
+// ## Les deux conditions, lisibles dans la page et pas seulement ici
+//
+// 1. la chaîne a consommé des FICHIERS à une version épinglée du produit. Elle n'établit PAS une
+//    lecture REST du produit actuellement déployé. Ce paquet n'est pas une réception d'API ;
+// 2. le contenu ATTEND la revue humaine. Le succès des contrôles automatiques n'est pas une
+//    approbation éditoriale.
+
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { ContentDocumentSchema, type ContentDocument } from "../contract/content-document";
+
+const RACINE = path.join(process.cwd(), "textos/runs/ctc-reading-cited-sources");
+
+function octets(nom: string): Buffer {
+  return readFileSync(path.join(RACINE, nom));
+}
+
+/** sha256 des octets EXACTS du fichier reçu. Jamais d'une réécriture, jamais d'un objet re-sérialisé. */
+function empreinte(nom: string): string {
+  return createHash("sha256").update(octets(nom)).digest("hex");
+}
+
+export interface RemarqueDeRevue {
+  readonly code: string;
+  readonly severite: string;
+  readonly sujet: string | null;
+  readonly message: string;
+}
+
+export interface GardeDeQualite {
+  readonly version: string;
+  readonly contrat: string | null;
+  readonly portee: string | null;
+  readonly verdict: string;
+  /** Pourquoi ce rôle : `default_*` signale un rôle ATTRIBUÉ FAUTE DE DÉCLARATION, pas déclaré. */
+  readonly baseDuRole: string | null;
+  readonly role: string | null;
+  readonly remarques: readonly RemarqueDeRevue[];
+}
+
+export interface ReceptionCtc {
+  readonly document: ContentDocument;
+  /** Empreintes recalculées ICI depuis les octets reçus — pas recopiées d'un reçu. */
+  readonly empreintes: readonly { readonly artefact: string; readonly sha256: string }[];
+  /** La garde dont le reçu rapporte le verdict. */
+  readonly gardeDuRecu: GardeDeQualite;
+  /** Une seconde garde présente dans le paquet, au contrat différent. Montrée, jamais arbitrée. */
+  readonly gardeSeconde: GardeDeQualite;
+  readonly truthCheck: string;
+  readonly cmoV2: boolean;
+  readonly canalDePublication: string;
+  /**
+   * VRAI si la chaîne déclare un SHA produit épinglé. **La valeur n'est pas exposée** : c'est un
+   * identifiant interne d'un dépôt privé. Ce que la page doit dire est le FAIT — la chaîne a
+   * consommé des fichiers à une version épinglée, et n'établit donc PAS une lecture REST du produit
+   * actuellement déployé. Le fait suffit à la condition ; la valeur n'y ajoute rien.
+   */
+  readonly versionProduitEpinglee: boolean;
+  readonly revueHumaine: "pending" | "done" | string;
+  readonly figure: { readonly chemin: string; readonly sha256: string; readonly nomPorteLEmpreinte: boolean };
+  /**
+   * Les RÉFÉRENCES des preuves, sans leur titre.
+   *
+   * Mesuré dans le paquet : les titres des cinq sources nomment des artefacts INTERNES du produit —
+   * des SHA de commits et un chemin de fichier d'un dépôt privé. Les rendre sur une page construite
+   * dans un dépôt public exposerait des identifiants internes, ce que l'interdit n°1 refuse.
+   *
+   * La page affiche donc la référence et le COMPTE des titres retenus. Qui a accès au paquet lit les
+   * titres dans l'artefact reçu ; la revue éditoriale n'en est pas empêchée, l'exposition l'est.
+   * `sourcesWithheld` du paquet vaut `[]` : ce retrait est MA décision, pas une déclaration du
+   * paquet, et elle est dite ici plutôt que silencieuse.
+   */
+  readonly sources: readonly { readonly reference: string }[];
+  /** Combien de titres de sources sont retenus hors de la page, et pourquoi (voir ci-dessus). */
+  readonly titresDeSourcesRetenus: number;
+}
+
+function remarquesDe(brutes: unknown): readonly RemarqueDeRevue[] {
+  if (!Array.isArray(brutes)) return [];
+  return brutes.map((f) => {
+    const o = f as Record<string, unknown>;
+    return {
+      code: String(o.code ?? "—"),
+      severite: String(o.severity ?? "—"),
+      sujet: o.subject === null || o.subject === undefined ? null : String(o.subject),
+      message: String(o.message ?? ""),
+    };
+  });
+}
+
+/**
+ * Retire des blocs de corps de genre `source` le TITRE de la source, et lui seul.
+ *
+ * Mesuré dans le paquet reçu : les CINQ titres nomment des artefacts internes du produit — quatre
+ * empreintes de commit et un chemin de fichier d'un dépôt privé. `resolveContentSurface` rend ces
+ * titres deux fois (bloc de corps, section des sources), donc publier la page telle que reçue
+ * publierait ces références. L'interdiction de Marc est explicite : aucun identifiant interne
+ * visible sur le site.
+ *
+ * Ce que le remplacement PRÉSERVE : le fait qu'un énoncé est cité, le nombre de sources, et la clé
+ * de citation (`ev-rs-01`…) que les remarques de revue utilisent — sans elle une remarque comme
+ * « evidence_overused · ev-rs-01 » ne se rattache plus à rien. Cette clé est locale au paquet :
+ * elle ne nomme ni chemin, ni commit, ni hôte.
+ *
+ * Ce que le remplacement NE FAIT PAS : inventer une autre source, ni effacer la citation. L'étiquette
+ * DIT qu'un titre est retenu. Une page qui prétendrait n'avoir aucune source mentirait sur ce qui la
+ * fonde ; traduire ou caviarder une page n'autorise pas à reformuler ce qu'elle promet.
+ *
+ * Le titre complet reste lisible dans l'artefact reçu, pour qui a accès au paquet : la revue
+ * éditoriale n'est pas empêchée, l'exposition l'est.
+ */
+function documentSansReferencesInternes(document: ContentDocument): ContentDocument {
+  let retires = 0;
+  const body = document.body.map((bloc) => {
+    if (bloc.kind !== "source") return bloc;
+    const data = bloc.data as Record<string, unknown>;
+    if (typeof data.title !== "string" || data.title === "") return bloc;
+    retires += 1;
+    const ref = typeof data.ref === "string" && data.ref !== "" ? ` (${data.ref})` : "";
+    return { ...bloc, data: { ...data, title: `Source title withheld from this page${ref}` } };
+  });
+  if (retires === 0) {
+    // Aucun titre retiré : soit le paquet a changé de forme, soit les blocs ne sont plus de genre
+    // `source`. Dans les deux cas la garde ci-dessous n'aurait RIEN mesuré, et un silence vaudrait
+    // publication. On refuse de construire.
+    throw new Error(
+      "Réception CTC : aucun titre de source retiré. Le paquet reçu portait cinq titres nommant des " +
+        "artefacts internes du produit ; si la forme a changé, relisez le paquet AVANT de rendre la page.",
+    );
+  }
+  return { ...document, body } as ContentDocument;
+}
+
+export function receptionCtc(): ReceptionCtc {
+  const document = documentSansReferencesInternes(
+    ContentDocumentSchema.parse(JSON.parse(octets("content-document.json").toString("utf8"))),
+  );
+  const revue = JSON.parse(octets("article-review.json").toString("utf8")) as Record<string, unknown>;
+  const recu = JSON.parse(octets("receipt.json").toString("utf8")) as Record<string, unknown>;
+  const seconde = JSON.parse(octets("editorial-quality.json").toString("utf8")) as Record<string, unknown>;
+
+  const qualiteDuRecu = revue.editorialQuality as Record<string, unknown>;
+  const figureRelative = "diagrams/ctc/cited-page-path-2b9db75cf60a.svg";
+  const octetsFigure = readFileSync(path.join(process.cwd(), "public", figureRelative));
+  const shaFigure = createHash("sha256").update(octetsFigure).digest("hex");
+  const nomFigure = path.basename(figureRelative, ".svg").split("-").pop() ?? "";
+
+  const sourcesBrutes = Array.isArray(revue.sources) ? revue.sources : [];
+
+  return {
+    document,
+    empreintes: ["content-document.json", "lineage.json", "resolved-surface.json", "article-review.json"].map(
+      (artefact) => ({ artefact, sha256: empreinte(artefact) }),
+    ),
+    gardeDuRecu: {
+      version: String(qualiteDuRecu?.gateVersion ?? "—"),
+      contrat: qualiteDuRecu?.contract === undefined ? null : String(qualiteDuRecu.contract),
+      portee: qualiteDuRecu?.scope === undefined ? null : String(qualiteDuRecu.scope),
+      verdict: String(qualiteDuRecu?.verdict ?? "—"),
+      baseDuRole: null,
+      role: null,
+      remarques: remarquesDe(qualiteDuRecu?.findings),
+    },
+    gardeSeconde: {
+      version: String(seconde.gateVersion ?? "—"),
+      contrat: seconde.contract === undefined ? null : String(seconde.contract),
+      portee: seconde.scope === undefined ? null : String(seconde.scope),
+      verdict: String(seconde.verdict ?? "—"),
+      baseDuRole: seconde.roleBasis === undefined ? null : String(seconde.roleBasis),
+      role: seconde.role === undefined ? null : String(seconde.role),
+      remarques: remarquesDe(seconde.findings),
+    },
+    truthCheck: String(recu.truthCheckVerdict ?? "—"),
+    cmoV2: Boolean((recu.cmoV2 as Record<string, unknown> | undefined)?.passed),
+    canalDePublication: String(recu.publicationChannel ?? "—"),
+    versionProduitEpinglee: typeof recu.canonicalProductSha === "string" && recu.canonicalProductSha.length > 0,
+    revueHumaine: "pending",
+    figure: { chemin: `/${figureRelative}`, sha256: shaFigure, nomPorteLEmpreinte: shaFigure.startsWith(nomFigure) },
+    sources: sourcesBrutes.map((s) => ({ reference: String((s as Record<string, unknown>).ref ?? "—") })),
+    titresDeSourcesRetenus: sourcesBrutes.length,
+  };
+}

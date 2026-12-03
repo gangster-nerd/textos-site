@@ -1,0 +1,61 @@
+{
+  "receiptVersion": 2,
+  "articleId": "ctc-reading-cited-sources",
+  "textos": {
+    "repository": "gangster-nerd/textos-v0",
+    "sha": "2faf90e681c1b0ccf345a80ea6e637fd89be88ab"
+  },
+  "adapterMethodVersion": "ctc-geo-writer-adapter@0.1",
+  "articleReviewMethodVersion": "ctc-article-review@0.1",
+  "executionPlanHash": "f96861660fde524f1be52789633e96a01ad0503bb1bedf4e058edb8e4d44c7b5",
+  "ctcHandoffHash": "afcde548bebeb4a104e9c0f6028a6dd20796e6aa6b207d3643f560e05db77c27",
+  "writerMethodVersion": "geo-writer@0.2",
+  "slotProviderMethodVersion": "operator:claude-code|geo-writer-slot@0.5",
+  "derivationIdentity": "geo-writer@0.2::operator:claude-code|geo-writer-slot@0.5",
+  "structuredContentHash": "ca6b559c195ccc43f6a925613a932de5d535441d826a9ea5b7f9e5125e954bfa",
+  "truthCheckVerdict": "pass",
+  "cmoV2": {
+    "version": "article-cmo-v2@1",
+    "passed": true
+  },
+  "ctcEditorialQuality": {
+    "gateVersion": "ctc-editorial-quality@0.1",
+    "verdict": "pass"
+  },
+  "releaseAllowed": true,
+  "publicationChannel": "controlled_preview",
+  "canonicalProductSha": "2faf90e681c1b0ccf345a80ea6e637fd89be88ab",
+  "promptHashes": {
+    "title": "bebe4e259a730b1b7dcaad62d2892d38a4fb329dd495cf890c36b335f645dcda",
+    "meta": "600d534bc011637d1a32bb710dc0073b98490c8c2e0cbb0e9a301ed35806cab4",
+    "lead": "4a10f5752a6979a5b16d989dc95a4ad7b88252888f948a61805b1a0a753b9283",
+    "answer": "d4420052fca5c3103cf35d0411119a22caee8b96f915ee8f9ba64b8b87f92e2b",
+    "section-1": "54b6657d7bb4d82a72ccfd8183d733ca79ac1c653c7d8377a21e52c512cf012f",
+    "cited-page-path-caption": "ec245c4a2a997dab078e27f5f72d5bf37ed07a5c9b172817b1c8e77b83a21aef",
+    "section-2": "31f252555decc416b40e546dfefffe099655249715ee2efab2a2c861ac84a5d1",
+    "section-3": "58e2a80386ce343ec314b38593505f72a11ae14b6aa8212f85b540c5e7d4a95c",
+    "section-4": "de29f1cfe47f9ab08fff61fe1acbda4e5c733af6bf26d4128d88ed8436a9387d",
+    "verify": "91b0a31d0b30f77c10362b5eb1a85c287092303fc6ff9467b5aad7f2d0294eac",
+    "editorial-next-step": "69c78d6c03e3a60dec95abd7f2f2d3483cc155d6096d5eb836177be41737bf86"
+  },
+  "responseHashes": {
+    "title": "67fc2088142939c1aa17760e43de0b8086d782c5f9c63707942bafade7ae66ec",
+    "meta": "a97ed674cbdbfcbc4c341490030858740d8566f781863a27207b17bd3306c740",
+    "lead": "ca0df1728226a76efea4ab2fc013011ad92bc44f6016b1e72c4a0ec59905c2ed",
+    "answer": "48c6bd7cfd7db9834dfc9d13a129572e0e21ebc3557f1e78d5e3f80ade037f75",
+    "section-1": "520f9e5af8ca322dc3084639638d8736c3bf9b28fc82bf6f339aae5839fb1522",
+    "cited-page-path-caption": "f2e4e19acb767a1c309481facb0ce85f8c15d43c2f07f8b3f51cc08472b6b71a",
+    "section-2": "88c52f1b9b6009b83627c2dbcc03cb8dc3e8d9f9f41214e8a73822c949b9b34e",
+    "section-3": "adc935dacb4855ed875bbe009ee08a973163492e875d59035e90349c9f9e8574",
+    "section-4": "8d926f111933f784f262331c4c08cb76728b5e984bbb56f8ab785c61584f7e36",
+    "verify": "ca6a29731219c9a13d25045a65f893223578bd68c8cfee7b511c623c818c6073",
+    "editorial-next-step": "df41ecda0a2706f833f5c462bd66462293ea1eabbc06cf9a9aa418705f429498"
+  },
+  "figureHashes": {
+    "cited-page-path": "2b9db75cf60a4ecc3698f3e0b054754cb615d5207ac715fe50d59e864e83dd76"
+  },
+  "contentDocumentSha256": "ea32ec646988946a70001619b62cdc83b342e211fc5e00b645ea336acfa126bf",
+  "lineageSha256": "61c1ea1cbbaddec23aa6a782caf08fdadd3336fc20348f6fa04ac1a52f85c456",
+  "resolvedSurfaceSha256": "554a7d73b13173fad60fb7f45e9478c16895323cbcb612d602855670c7a5dcfa",
+  "articleReviewSha256": "ee208bcfcc2b125d16c8e0ff7463a31782c7ff3714390cc7846742611d2d5e0c"
+}

@@ -16,6 +16,8 @@ import {
   listPreviewSlugs,
   resolveReferenceAuthor,
 } from "@/lib/content-surface-engine/site-integration";
+import { receptionCtc } from "@/lib/content-surface-engine/site-integration/ctc-review";
+import { CtcReviewPanel } from "@/components/site/CtcReviewPanel";
 import { serializeJsonLd } from "@/lib/schema-org/serialize";
 import { siteConfig } from "@/lib/config/site";
 import { openGraphLocale } from "@/lib/config/root-metadata";
@@ -135,6 +137,10 @@ export default async function Page({
         />
       ))}
       <main>
+        {/* Panneau de revue AVANT le contenu : un relecteur doit lire les remarques et les deux
+            conditions avant le texte, pas après. Rendu seulement pour une entrée reçue d'une chaîne
+            CTC ; les fixtures n'ont pas de revue en attente. */}
+        {entry.revueCtc ? <CtcReviewPanel reception={receptionCtc()} /> : null}
         <ManagedTextosSurface
           resolved={resolved}
           cta={cta}
