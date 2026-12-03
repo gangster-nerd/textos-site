@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/lib/config/site";
+import { alternateLanguagesFor } from "@/lib/i18n/alternates";
+import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
 import { buildHomepageJsonLd } from "@/lib/entity-graph";
 import { CAPABILITY_REGISTRY, isMarketableOn, type CapabilityId } from "@/lib/capability-registry";
 import { loadCollection } from "@/lib/content/content-loader";
@@ -43,7 +45,7 @@ import { HeroActions } from "@/components/conversion/HeroActions";
 // français (décision de Marc). Contenu inchangé ; seul l'emplacement et le lien de langue sont nouveaux.
 export const metadata: Metadata = {
   ...(siteConfig.allowIndexing
-    ? { alternates: { canonical: "/en", languages: { fr: "/", en: "/en" } } }
+    ? { alternates: { canonical: "/en", languages: alternateLanguagesFor("/en") } }
     : {}),
 };
 
@@ -104,9 +106,13 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <p className="muted" style={{ textAlign: "right" }}>
-        <Link href="/" hrefLang="fr" lang="fr">Version française</Link>
-      </p>
+      {/* Sélecteur de langue — rendu depuis `lib/i18n/alternates`, et non écrit en dur. Le
+          couple { fr: "/", en: "/en" } était recopié ici ET dans l'autre accueil, sans rien qui
+          vérifie l'accord : `hreflang` pouvait annoncer aux moteurs une paire que l'autre page ne
+          confirmait pas. Une seule déclaration, deux consommateurs. */}
+      <div className="locale-switcher-row">
+        <LocaleSwitcher locale="en" currentUrl="/en" />
+      </div>
 
       <section className="hero">
         {/* HD-2 (SITE-R1-HUMAN-DECISIONS-AND-PREVIEW-1) : catégorie resserrée sur ce que le produit

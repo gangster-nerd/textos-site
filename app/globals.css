@@ -1187,3 +1187,31 @@ article { overflow-wrap: break-word; }
   .panel__body { padding: var(--space-4); }
   .panel__note { padding: var(--space-3) var(--space-4) var(--space-4); }
 }
+
+/* ── Sélecteur de langue ────────────────────────────────────────────────────────────────────────
+   Il remplace le lien « English version » / « Version française » écrit en dur dans chaque accueil.
+   Mêmes tokens, aucune couleur arbitraire (règles UI, AGENTS.md) : la langue courante reprend le
+   gris de `.muted`, l'alternative est un lien éditorial ordinaire.
+
+   Aucun composant de menu : deux langues tiennent sur une ligne. Un `<select>` ou une liste
+   dépliante ajouterait de l'état, du JavaScript et un piège de focus pour cacher ce qui est déjà
+   lisible — même raison que l'absence de menu mobile dans `SiteHeader`. */
+.locale-switcher-row {
+  display: flex;
+  justify-content: flex-end;
+}
+.locale-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+/* La langue courante n'est pas un lien : elle n'emmène nulle part. Elle reste lisible, jamais
+   masquée — un sélecteur qui n'affiche que les AUTRES langues ne dit pas dans laquelle on lit. */
+.locale-switcher__current {
+  color: var(--color-text-muted);
+}
+.locale-switcher__link {
+  color: var(--color-editorial-link);
+}

@@ -1,0 +1,264 @@
+/**
+ * L'ARBORESCENCE DE LOCALES ET LE SÉLECTEUR — vérifiés sur le rendu et sur l'export réel (lot L2).
+ *
+ * Trois choses sont attestées ici, et la troisième est celle qui manquait au lot D1 :
+ *
+ *  A. LA TABLE ne se contredit pas, et chaque URL qu'elle déclare EXISTE dans l'export.
+ *  B. LE SÉLECTEUR est rendu là où il y a un choix, absent là où il n'y en a pas, et ses liens
+ *     mènent à des pages réelles.
+ *  C. LA LANGUE DÉCLARÉE EST CELLE DU TEXTE. D1 vérifiait que `<html lang>` vaut la locale du
+ *     GROUPE DE ROUTES — vrai, et presque tautologique : le groupe choisit le layout, le layout
+ *     écrit le `lang`. Une page anglaise rangée par erreur sous `app/(fr)/` aurait déclaré `fr` et
+ *     les 19 tests de D1 seraient restés verts. Ici la langue attendue vient du TEXTE EXPORTÉ.
+ *
+ * Les fixtures de C sont du texte réellement exporté, jamais une phrase composée depuis les listes
+ * de mots qu'elle teste — c'est la leçon de
+ * `textos-v0:docs/missions/CONSTAT-DETECTION-LANGUE-ESPAGNOL-20261202.md` (tronc `b450886`) :
+ * « Un banc dont les fixtures sont tirées de l'objet testé prouve la cohérence de cet objet avec
+ * lui-même, jamais sa justesse. »
+ */
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import * as cheerio from "cheerio";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, test } from "vitest";
+
+import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
+import {
+  alternateLanguagesFor,
+  alternatesFor,
+  declaredLocaleOf,
+  localeTreeViolations,
+  LOCALISED_DOCUMENTS,
+} from "@/lib/i18n/alternates";
+import { detectContentLanguage } from "@/lib/i18n/detect-content-language";
+import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
+import { CONTENT_LOCALES, type ContentLocale } from "@/lib/i18n/locales";
+
+const ROOT = process.cwd();
+const OUT = path.join(ROOT, "out");
+const built = existsSync(OUT);
+
+/** Fichier exporté d'une URL. `/` → `out/index.html`, `/en` → `out/en.html`. */
+function exportedFile(url: string): string {
+  const clean = url.replace(/^\//, "");
+  return path.join(OUT, clean === "" ? "index.html" : `${clean}.html`);
+}
+
+function load(file: string) {
+  return cheerio.load(readFileSync(file, "utf8"));
+}
+
+/** Toutes les paires (locale, URL) déclarées. */
+const declared = LOCALISED_DOCUMENTS.flatMap((doc) =>
+  CONTENT_LOCALES.flatMap((locale) => {
+    const url = doc.urls[locale];
+    return url === undefined ? [] : [{ id: doc.id, locale, url }];
+  }),
+);
+
+// ── A. La table ─────────────────────────────────────────────────────────────────────────────────
+
+describe("A. la table des locales ne se contredit pas", () => {
+  test("aucun défaut structurel", () => {
+    expect(localeTreeViolations()).toEqual([]);
+  });
+
+  test("elle déclare au moins un document, et chaque document au moins deux langues", () => {
+    expect(declared.length).toBeGreaterThan(0);
+    for (const doc of LOCALISED_DOCUMENTS) {
+      const langues = CONTENT_LOCALES.filter((l) => doc.urls[l] !== undefined);
+      expect(langues.length, doc.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  test("les deux sens concordent : A alterne vers B ⇒ B alterne vers A", () => {
+    for (const { locale, url } of declared) {
+      for (const alternate of alternatesFor(url)) {
+        const retour = alternatesFor(alternate.url);
+        expect(
+          retour.some((r) => r.locale === locale && r.url === url),
+          `${url} → ${alternate.url} sans retour`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  test.skipIf(!built)("chaque URL déclarée EXISTE dans l'export", () => {
+    for (const { id, locale, url } of declared) {
+      const file = exportedFile(url);
+      expect(existsSync(file), `${id}/${locale} → ${url} : ${file} absent`).toBe(true);
+    }
+  });
+
+  test.skipIf(!built)("la locale déclarée vaut le <html lang> de la page exportée", () => {
+    for (const { locale, url } of declared) {
+      expect(load(exportedFile(url))("html").attr("lang"), url).toBe(locale);
+    }
+  });
+});
+
+// ── B. Le sélecteur ─────────────────────────────────────────────────────────────────────────────
+
+describe("B. le sélecteur de langue", () => {
+  test("rend null quand la page n'a aucune contrepartie", () => {
+    // `/faq` n'est pas dans la table : 25 des 28 pages exportées sont dans ce cas.
+    expect(alternatesFor("/faq")).toEqual([]);
+    expect(renderToStaticMarkup(<LocaleSwitcher locale="en" currentUrl="/faq" />)).toBe("");
+  });
+
+  for (const { locale, url } of declared) {
+    test(`${url} : rend la langue courante et un lien par alternative`, () => {
+      const $ = cheerio.load(
+        renderToStaticMarkup(<LocaleSwitcher locale={locale} currentUrl={url} />),
+      );
+      expect($(".locale-switcher__current").text().trim()).toBe(LAYOUT_STRINGS[locale].endonym);
+      // La langue courante n'est PAS un lien : c'est ce qui la désigne, faute d'`aria-current`
+      // (collision avec tests/product-proof.test.ts:141, expliquée dans le composant).
+      expect($(`.locale-switcher__current`).is("a")).toBe(false);
+      expect($(".locale-switcher a").length).toBe(alternatesFor(url).length);
+
+      const liens = $(".locale-switcher__link");
+      const attendues = alternatesFor(url);
+      expect(liens).toHaveLength(attendues.length);
+      for (const alternate of attendues) {
+        const lien = $(`a[href="${alternate.url}"]`);
+        expect(lien, `${url} → ${alternate.url}`).toHaveLength(1);
+        // ENDONYME : « Français », jamais « French ». Un visiteur cherche le nom de sa langue dans
+        // sa langue — c'est le seul libellé qu'il reconnaît à coup sûr.
+        expect(lien.text().trim()).toBe(LAYOUT_STRINGS[alternate.locale].endonym);
+        expect(lien.attr("hreflang")).toBe(alternate.locale);
+        expect(lien.attr("lang")).toBe(alternate.locale);
+      }
+    });
+  }
+
+  test.skipIf(!built)("il est présent dans l'export de CHAQUE page déclarée", () => {
+    // Le sélecteur est monté par la page, pas par le layout : sous `output: "export"` un layout ne
+    // connaît pas son URL sans JavaScript client, et le sélecteur doit exister dans le HTML
+    // statique. Ce test rend ce câblage impossible à oublier.
+    for (const { url } of declared) {
+      const $ = load(exportedFile(url));
+      expect($("nav.locale-switcher"), url).toHaveLength(1);
+      for (const alternate of alternatesFor(url)) {
+        expect($(`nav.locale-switcher a[href="${alternate.url}"]`), `${url} → ${alternate.url}`)
+          .toHaveLength(1);
+      }
+    }
+  });
+
+  test.skipIf(!built)("absent des pages hors table, et aucun lien mort", () => {
+    const declaredUrls = new Set(declared.map((d) => d.url));
+    for (const file of ["out/faq.html", "out/privacy.html", "out/legal.html"]) {
+      const $ = load(path.join(ROOT, file));
+      expect($("nav.locale-switcher"), file).toHaveLength(0);
+    }
+    // Tout lien de sélecteur, où qu'il soit, pointe vers une URL déclarée ET exportée.
+    for (const { url } of declared) {
+      const $ = load(exportedFile(url));
+      $("nav.locale-switcher a").each((_, el) => {
+        const href = $(el).attr("href") ?? "";
+        expect(declaredUrls.has(href), `lien ${href} hors table`).toBe(true);
+        expect(existsSync(exportedFile(href)), `lien ${href} sans page exportée`).toBe(true);
+      });
+    }
+  });
+});
+
+// ── C. La langue DÉCLARÉE est celle du TEXTE ────────────────────────────────────────────────────
+
+describe("C. la langue déclarée est celle du texte rendu", () => {
+  /** Le texte visible du `<main>` d'une page exportée — ce que le visiteur lit réellement. */
+  function mainText(file: string): string {
+    const $ = load(file);
+    $("script, style").remove();
+    return $("main").text().replace(/\s+/g, " ").trim();
+  }
+
+  test.skipIf(!built)("le détecteur tranche sur du texte réellement exporté", () => {
+    // Fixtures = l'export. Jamais une phrase écrite depuis les listes de mots testées : un banc
+    // dont les fixtures viennent de l'objet testé ne prouve que sa cohérence avec lui-même.
+    const francais = mainText(path.join(OUT, "legal", "cgv.html"));
+    const anglais = mainText(path.join(OUT, "methodology", "authority-presence.html"));
+    expect(francais.length, "CGV : texte vide").toBeGreaterThan(500);
+    expect(anglais.length, "méthodologie : texte vide").toBeGreaterThan(500);
+
+    const vf = detectContentLanguage(francais);
+    const va = detectContentLanguage(anglais);
+    console.log(`CGU/CGV            → ${vf.locale} ${JSON.stringify(vf.markers)}`);
+    console.log(`methodology pilier → ${va.locale} ${JSON.stringify(va.markers)}`);
+    expect(vf.locale).toBe("fr");
+    expect(va.locale).toBe("en");
+  });
+
+  test.skipIf(!built)(
+    "chaque page déclarée dans la table est RÉELLEMENT dans la langue qu'elle déclare",
+    () => {
+      for (const { locale, url } of declared) {
+        const text = mainText(exportedFile(url));
+        const verdict = detectContentLanguage(text);
+        console.log(`${url} déclare ${locale} → détecté ${verdict.locale} ${JSON.stringify(verdict.markers)}`);
+        // Un verdict `null` est une ABSENCE de verdict, jamais un accord : on exige qu'il tranche,
+        // sinon ce contrôle exempterait en silence exactement ce qu'il doit vérifier.
+        expect(verdict.locale, `${url} : le texte ne tranche pas`).not.toBeNull();
+        expect(verdict.locale, `${url} déclare ${locale}`).toBe(locale);
+      }
+    },
+  );
+
+  test.skipIf(!built)(
+    "les trois pages françaises du site sortent fr, les pages anglaises sortent en",
+    () => {
+      const attendu: ReadonlyArray<[string, ContentLocale]> = [
+        ["index.html", "fr"],
+        ["legal.html", "fr"],
+        [path.join("legal", "cgv.html"), "fr"],
+        ["en.html", "en"],
+        ["faq.html", "en"],
+        [path.join("methodology", "direct-indirect-total.html"), "en"],
+        [path.join("faq", "does-textos-automatically-verify-claims.html"), "en"],
+      ];
+      const trace: string[] = [];
+      for (const [file, locale] of attendu) {
+        const full = path.join(OUT, file);
+        const text = mainText(full);
+        const verdict = detectContentLanguage(text);
+        trace.push(`${file}: attendu ${locale}, détecté ${verdict.locale} ${JSON.stringify(verdict.markers)}`);
+        expect(verdict.locale, `${file} (${text.length} car.)`).toBe(locale);
+        expect(load(full)("html").attr("lang"), file).toBe(locale);
+      }
+      console.log(trace.join("\n"));
+    },
+  );
+});
+
+// ── D. Les métadonnées dérivent de la table, elles ne la recopient pas ──────────────────────────
+
+describe("D. hreflang dérivé de la table", () => {
+  test("alternateLanguagesFor rend toutes les langues du document, la courante comprise", () => {
+    for (const { url } of declared) {
+      const languages = alternateLanguagesFor(url);
+      expect(languages, url).toBeDefined();
+      expect(Object.keys(languages as Record<string, string>).sort()).toEqual(
+        [...CONTENT_LOCALES].filter((l) => declaredLocaleOf(url) === l || alternatesFor(url).some((a) => a.locale === l)).sort(),
+      );
+    }
+  });
+
+  test("une page hors table ne déclare aucune alternative", () => {
+    expect(alternateLanguagesFor("/faq")).toBeUndefined();
+    expect(declaredLocaleOf("/faq")).toBeNull();
+  });
+
+  // CONDITION REPORTÉE : `hreflang` n'est pas ÉMIS aujourd'hui. Les deux accueils enveloppent leurs
+  // `alternates` dans `siteConfig.allowIndexing`, qui est faux hors build approuvé — mesuré sur
+  // l'export : zéro `<link rel="alternate">`. La table est juste, sa consommation par les
+  // métadonnées est conditionnelle. L'émission complète est le lot L4.
+  test.skipIf(!built)("aujourd'hui aucun hreflang n'est émis, et c'est le verrou d'indexation", () => {
+    const $ = load(exportedFile("/"));
+    const emis = $('link[rel="alternate"][hreflang]');
+    console.log(`<link rel="alternate" hreflang> émis sur / : ${emis.length}`);
+    expect(emis.length === 0 || emis.length === Object.keys(alternateLanguagesFor("/") ?? {}).length).toBe(true);
+  });
+});

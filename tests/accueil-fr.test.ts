@@ -58,8 +58,16 @@ describe("page d'accueil française", () => {
   // La déclaration de langue est désormais vérifiée sur le DOCUMENT RENDU et sur l'EXPORT réel,
   // dans `tests/html-lang.test.tsx`. Ce qui reste ici est ce que ce fichier peut réellement
   // attester : le lien réciproque entre les deux accueils.
-  test("la page d'accueil et la version anglaise se pointent l'une l'autre", () => {
-    expect(accueil).toContain('href="/en"');
-    expect(readFileSync(requirePageFile(["en"]), "utf8")).toContain('href="/"');
+  // Le lien réciproque n'est plus une chaîne de source : les deux accueils montent
+  // `LocaleSwitcher`, qui rend ses liens depuis `lib/i18n/alternates`. Chercher `href="/en"` dans
+  // le texte de ce fichier ne prouverait donc plus rien — et aurait d'ailleurs cessé de prouver
+  // quoi que ce soit au moment où le lien est devenu un composant.
+  //
+  // La réciprocité est vérifiée là où elle est vraie : sur la table (les deux sens concordent) et
+  // sur l'export (chaque lien du sélecteur mène à une page qui existe) —
+  // `tests/locale-tree.test.tsx`, sections A et B. Ce qui reste ici est ce que ce fichier peut
+  // réellement attester : que l'accueil français monte bien un sélecteur.
+  test("la page d'accueil monte le sélecteur de langue", () => {
+    expect(accueil).toContain("LocaleSwitcher");
   });
 });
