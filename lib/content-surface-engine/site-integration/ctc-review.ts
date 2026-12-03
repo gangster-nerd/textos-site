@@ -132,7 +132,7 @@ export function documentSansReferencesInternes(document: ContentDocument): Conte
     if (typeof data.title !== "string" || data.title === "") return bloc;
     retires += 1;
     const ref = typeof data.ref === "string" && data.ref !== "" ? ` (${data.ref})` : "";
-    return { ...bloc, data: { ...data, title: `Source title withheld from this page${ref}` } };
+    return { ...bloc, data: { ...data, title: `Title withheld from this page${ref}` } };
   });
   if (retires === 0) {
     // Aucun titre retiré : soit le paquet a changé de forme, soit les blocs ne sont plus de genre

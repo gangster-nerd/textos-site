@@ -105,7 +105,7 @@ describe("paquet CTC : les références internes ne sortent pas", () => {
     const n = titresRecus().length;
     // Autant d'étiquettes de retrait que de sources reçues : la page ne prétend pas avoir moins
     // de sources qu'elle n'en a.
-    expect((page?.contenu.match(/Source title withheld from this page/g) ?? []).length).toBeGreaterThanOrEqual(n);
+    expect((page?.contenu.match(/Title withheld from this page/g) ?? []).length).toBeGreaterThanOrEqual(n);
   });
 });
 
