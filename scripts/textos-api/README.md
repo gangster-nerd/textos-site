@@ -10,13 +10,40 @@ fichier de `app/`, `components/` ou `lib/`, et un contrôle automatisé le véri
 
 ## Le jeton
 
-**L'en-tête `Authorization` est injecté par le proxy réseau de l'environnement, pour cet
-hôte.** Ce client ne l'écrit pas, ne le lit pas, ne le journalise pas. Aucun identifiant,
-aucun secret, aucun fichier d'authentification n'entre dans le dépôt ni dans le reçu.
-Les reçus sont écrits sous `.artifacts/`, qui est ignoré par git.
+**Ce client n'écrit, ne lit ni ne journalise aucun en-tête `Authorization`.** Il n'envoie
+que `content-type` et `accept`. Aucun identifiant, aucun secret, aucun fichier
+d'authentification n'entre dans le dépôt ni dans le reçu. Les reçus sont écrits sous
+`.artifacts/`, qui est ignoré par git. **Cet invariant-là est vérifié** par un contrôle
+sur les en-têtes réellement passés à `fetch`.
 
-Une injection de secret dans **un** environnement ne prouve aucun accès depuis **un
-autre** : le reçu porte l'identité *déclarée* de l'environnement, jamais une
+### Ce que ce client ne peut pas attester — et ce que le mandat affirmait à tort
+
+Qu'une identification soit **ajoutée en transit** ne lui est pas visible. Un secret réseau
+enregistré sur l'environnement pour un hôte est injecté par le proxy, hors de la vue du
+code : c'est une propriété de l'**environnement**, pas du client, et elle se vérifie
+là-bas.
+
+Le mandat d'origine de ce lot affirmait : « l'en-tête `Authorization` est injecté par le
+proxy réseau de cet environnement, pour cet hôte ». **C'était une intention, pas un état
+du système.** Mesuré le 2026-12-03 à 09:26 UTC sur `env_01147m3gFq8Nq8wrzbiefye8` :
+
+```
+network_secrets : api.perplexity.ai · api.vercel.com · console.neon.tech · openrouter.ai
+                  → AUCUN hôte TextOS
+```
+
+Rien n'était donc injecté, et les `401 invalid_bearer_token` observés portaient une
+requête **sans aucune identification** — ce qui est exactement ce que le diagnostic
+permis dit (« authentification non reçue dans cet exécutant ») et pourquoi ce diagnostic
+était le bon même quand sa justification était fausse.
+
+La phrase a été citée comme un fait dans le reçu, cette documentation et la description
+de la PR pendant une journée, alors que `get_environment` était à un appel de distance.
+**Une prémisse de mandat n'est pas une mesure**, et celle-ci n'avait pas été vérifiée —
+ni par la session qui l'a écrite, ni par celle qui l'a appliquée.
+
+Une identification enregistrée dans **un** environnement ne prouve d'ailleurs aucun accès
+depuis **un autre** : le reçu porte l'identité *déclarée* de l'environnement, jamais une
 identification vérifiée.
 
 ## Cible
@@ -552,7 +579,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-135 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+137 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
@@ -567,7 +594,7 @@ seulement, fraîcheur inconnue de la référence runtime et sa fenêtre au bord 
 **Limites de ces contrôles** : toutes leurs données sont **synthétiques** et le `fetch`
 est injecté. Ils testent le **client** — le découpage des réponses, la pagination, la
 classification, la rédaction du reçu. Ils ne testent **ni** le réseau réel, **ni** le
-proxy, **ni** l'injection du jeton, **ni** les formes réellement renvoyées par le
+proxy, **ni** la présence d'une identification en transit, **ni** les formes réellement renvoyées par le
 déploiement, **ni** l'autorisation de l'espace. **Des données synthétiques testent le
 client ; elles ne sont jamais présentées comme des résultats dogfood.**
 

@@ -5,9 +5,12 @@
  * Usage :
  *   pnpm textos:read-five --executant "<étiquette>" [options]
  *
- * Le jeton n'est NI passé NI lu ici : l'en-tête `Authorization` est injecté par le
- * proxy réseau de cet environnement, pour cet hôte. Aucun identifiant, aucun secret,
- * aucun fichier d'authentification n'est écrit.
+ * Le jeton n'est NI passé NI lu ici : aucun en-tête `Authorization` n'est écrit, et
+ * aucun identifiant, secret ou fichier d'authentification n'est produit.
+ *
+ * Si une identification atteint l'hôte, c'est qu'un secret réseau est enregistré sur
+ * l'environnement pour cet hôte et que le proxy l'ajoute en transit — une propriété de
+ * l'environnement, invisible d'ici, et à vérifier là-bas plutôt qu'à supposer.
  *
  * Codes de sortie :
  *   0  reçu produit, les cinq lectures reçues et non partielles
@@ -117,7 +120,9 @@ async function main(): Promise<number> {
         "",
         `Les cinq lectures figées : ${CAPABILITY_IDS.join(", ")}`,
         "",
-        "Le jeton n'est ni passé ni lu : le proxy réseau injecte Authorization pour cet hôte.",
+        "Le jeton n'est ni passé ni lu : cet outil n'écrit aucun en-tête Authorization.",
+        "Qu'une identification soit ajoutée en transit dépend des secrets réseau de",
+        "l'environnement, ce que cet outil ne voit pas et n'affirme pas.",
       ].join("\n") + "\n",
     );
     return 0;

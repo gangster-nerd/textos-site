@@ -1,9 +1,19 @@
 /**
  * Lot A — Client opérateur minimal pour les cinq lectures de `/invoke`.
  *
- * LE JETON : l'en-tête `Authorization` est injecté par le proxy réseau de cet
- * environnement, pour cet hôte. Ce module ne l'écrit pas, ne le lit pas, ne le
- * journalise pas. Aucun en-tête de réponse n'est conservé.
+ * LE JETON : ce module n'écrit, ne lit ni ne journalise AUCUN en-tête `Authorization`.
+ * Il n'envoie que `content-type` et `accept`. Aucun en-tête de réponse n'est conservé.
+ *
+ * CE QU'IL NE SAIT PAS, ET N'AFFIRME DONC PAS : si une identification est ajoutée en
+ * transit. Un secret réseau enregistré sur l'environnement pour un hôte est injecté par
+ * le proxy et reste invisible à ce code. Son existence est une propriété de
+ * l'ENVIRONNEMENT, pas de ce client, et elle se vérifie là-bas — mesuré le 2026-12-03 à
+ * 09:26Z : aucun secret réseau n'existait pour aucun hôte TextOS, donc rien n'était
+ * injecté et les 401 observés portaient une requête SANS AUCUNE IDENTIFICATION.
+ *
+ * Le mandat d'origine affirmait l'injection comme un mécanisme en place. C'était une
+ * intention, pas un état du système, et elle a été citée ici comme un fait pendant une
+ * journée avant d'être vérifiée.
  *
  * TRANSPORT : `redirect: "manual"`. Aucune redirection n'est suivie — un autre alias
  * sert le même déploiement mais n'est PAS le même nom d'hôte, et le secret réseau est
@@ -321,7 +331,9 @@ async function callOnce(
   try {
     response = await fetchImpl(url, {
       method: "POST",
-      // Aucun en-tête `Authorization` : le proxy réseau l'injecte pour cet hôte.
+      // Aucun en-tête `Authorization` écrit ici, jamais. Si l'environnement porte un
+      // secret réseau pour cet hôte, le proxy l'ajoute en transit, hors de la vue de ce
+      // code ; sinon la requête part sans identification. Ce code ne sait pas lequel.
       headers: { "content-type": "application/json", accept: "application/json" },
       body,
       redirect: "manual",

@@ -118,7 +118,11 @@ describe("périmètre figé des cinq lectures", () => {
 
     const headers = calls[0].init.headers as Record<string, string>;
     const headerNames = Object.keys(headers).map((h) => h.toLowerCase());
+    // L'invariant que ce client PEUT garantir : il n'écrit aucun en-tête d'identification.
+    // Ce qu'un proxy ajoute en transit ne lui est pas visible et n'est pas affirmé ici.
     expect(headerNames).not.toContain("authorization");
+    expect(headerNames).not.toContain("x-vercel-protection-bypass");
+    expect(headerNames.sort()).toEqual(["accept", "content-type"]);
     expect(headerNames).not.toContain("idempotency-key");
     expect(headers["content-type"]).toBe("application/json");
     expect(JSON.stringify(calls[0].body)).not.toMatch(/trustGrantId/);
@@ -1396,6 +1400,22 @@ describe("âge de la référence runtime", () => {
     expect(
       receiptWith("2026-12-03T05:00:00.000Z", at(61)).runtimeReferenceFreshnessUnknown,
     ).toBe(true);
+  });
+
+  it("le reçu n'affirme PAS qu'une identification est injectée — il ne peut pas l'attester", () => {
+    const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T05:10:00.000Z");
+    const caveats = r.standingCaveats.join(" ");
+    // L'invariant VÉRIFIABLE est conservé : ce client ne touche pas au jeton.
+    expect(caveats).toMatch(/n'écrit, ne lit ni ne journalise jamais d'en-tête d'identification/);
+    expect(caveats).toMatch(/n'envoie que `content-type` et `accept`/);
+    // La formulation évite « Authorization » suivi d'un deux-points : la typographie
+    // française met une espace avant, et le garde-fou de rédaction de ce reçu interdit
+    // ce motif à juste titre. Il a attrapé ma première rédaction de cette réserve.
+    // Et ce qu'il ne peut pas attester est dit comme tel.
+    expect(caveats).toMatch(/CE QU'IL NE PEUT PAS ATTESTER/);
+    expect(caveats).toMatch(/compatible avec une requête n'ayant porté AUCUNE identification/);
+    // La prémisse fausse du mandat n'est plus affirmée nulle part dans le reçu.
+    expect(caveats).not.toMatch(/est injecté par le proxy/);
   });
 
   it("le reçu dit le SENS de la divergence de qualification sans en porter les données", () => {
