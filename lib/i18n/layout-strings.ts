@@ -23,6 +23,10 @@ export interface LayoutStrings {
   mainNavLabel: string;
   /** `aria-label` de la navigation de pied de page. */
   legalNavLabel: string;
+  /** `aria-label` du sélecteur de langue. */
+  localeSwitcherLabel: string;
+  /** Nom de la langue DANS cette langue (endonyme) — « Français », jamais « French ». */
+  endonym: string;
 }
 
 export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
@@ -30,11 +34,15 @@ export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
     skipToContent: "Aller au contenu",
     mainNavLabel: "Navigation principale",
     legalNavLabel: "Informations légales",
+    localeSwitcherLabel: "Langue",
+    endonym: "Français",
   },
   en: {
     skipToContent: "Skip to content",
     mainNavLabel: "Main",
     legalNavLabel: "Legal",
+    localeSwitcherLabel: "Language",
+    endonym: "English",
   },
 };
 
