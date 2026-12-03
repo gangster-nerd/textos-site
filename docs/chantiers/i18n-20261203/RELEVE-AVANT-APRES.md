@@ -96,6 +96,23 @@ existaient déjà sur les pages, et une valeur posée en dur les écrasait.
 `/request-measurement/received`. Leur texte, leur titre et leurs liens sont identiques à ceux en
 ligne aujourd'hui.
 
+### 2.5 La page « introuvable » et les trois pages d'aperçu de référence
+
+Ces quatre-là sont nommées à part parce qu'elles ont failli changer plus que prévu, et qu'elles
+sont les seules du site à vivre hors d'une racine de langue.
+
+**`/404`** — la page affichée pour toute adresse inconnue. Pour le visiteur, **rien ne change
+d'autre que l'ajout d'`og:locale`** : même titre, même texte, même cadre. Il a fallu une correction
+pour en arriver là : la restructuration lui avait fait perdre le suffixe « | TextOS » de son titre
+et sa description de partage, parce que cette page n'a aucun gabarit parent dont hériter. Trouvé en
+comparant les deux exports, pas en relisant le code, et épinglé par un test.
+
+**`/reference-preview/*`** (trois pages) — **seul `og:locale` est ajouté**, et il est désormais tiré
+de la langue que chaque document déclare, et non d'une valeur posée sur la page. Elles composaient
+leur propre aperçu de partage, ce qui leur faisait perdre la langue déclarée par leur racine : un
+mécanisme de Next.js, pas un oubli. Leur texte, leur titre et leurs liens sont identiques à ceux en
+ligne.
+
 ---
 
 ## 3. Ce qui ne change pas, et qui a été protégé explicitement
