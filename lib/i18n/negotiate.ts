@@ -1,3 +1,4 @@
+import { alternatesFor } from "./alternates";
 import { CONTENT_LOCALES, isContentLocale, type ContentLocale } from "./locales";
 
 /**
@@ -53,3 +54,38 @@ export function negotiateContentLocale(
 
 /** Les locales que ce site publie, pour les tests et les gardes. Ne dérive rien. */
 export const NEGOTIABLE_LOCALES: readonly ContentLocale[] = CONTENT_LOCALES;
+
+/**
+ * LA DÉCISION d'afficher une suggestion, et laquelle — fonction pure, hors de tout composant.
+ *
+ * ## Pourquoi elle est sortie du composant
+ *
+ * Elle y vivait, et une mutation l'a prise en défaut : retirer le test « la langue préférée est
+ * déjà celle de la page » ne faisait rougir AUCUN des six cas de l'attestation navigateur. La
+ * raison n'est pas un trou de l'attestation, c'est une REDONDANCE : `alternatesFor` ne renvoie
+ * jamais la locale courante, donc sur un montage correct le second test suffit.
+ *
+ * Mais le premier test n'est pas inutile : il protège du montage ERRONÉ. Monter
+ * `<LanguageSuggestion locale="en" currentUrl="/" />` — une page française se déclarant anglaise —
+ * ferait trouver une contrepartie `en` et proposerait `/en` à un anglophone qui lit déjà « de
+ * l'anglais ». Aucun des six cas ne l'exerce, parce que tous les montages du site sont justes.
+ *
+ * Une décision qu'on ne peut mesurer que par ses effets dans un navigateur n'est mesurable que
+ * pour les cas qu'on a pensé à monter. Sortie ici, elle s'éprouve au cas par cas, montage fautif
+ * compris.
+ */
+export function suggestionFor(input: {
+  pageLocale: ContentLocale;
+  currentUrl: string;
+  declared: readonly string[] | null | undefined;
+}): { readonly locale: ContentLocale; readonly url: string } | null {
+  const preferred = negotiateContentLocale(input.declared);
+  if (preferred === null) return null;
+  // La page est déjà dans la langue préférée : il n'y a rien à proposer. Ce test porte sur le
+  // montage, pas sur la table — voir l'en-tête.
+  if (preferred === input.pageLocale) return null;
+  const target = alternatesFor(input.currentUrl).find((a) => a.locale === preferred);
+  // Aucune contrepartie dans la langue préférée : une suggestion vers une page inexistante est
+  // pire que pas de suggestion.
+  return target === undefined ? null : { locale: target.locale, url: target.url };
+}

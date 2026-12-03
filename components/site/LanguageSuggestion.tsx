@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { alternatesFor } from "@/lib/i18n/alternates";
 import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
-import { negotiateContentLocale } from "@/lib/i18n/negotiate";
+import { suggestionFor } from "@/lib/i18n/negotiate";
 import type { ContentLocale } from "@/lib/i18n/locales";
 
 /**
@@ -56,7 +55,7 @@ export function LanguageSuggestion({
   locale: ContentLocale;
   currentUrl: string;
 }) {
-  const [preferred, setPreferred] = useState<ContentLocale | null>(null);
+  const [target, setTarget] = useState<{ locale: ContentLocale; url: string } | null>(null);
 
   useEffect(() => {
     // `navigator.languages` est déjà ordonné par préférence décroissante. Repli sur `language`
@@ -68,22 +67,19 @@ export function LanguageSuggestion({
         : navigator.language
           ? [navigator.language]
           : [];
-    setPreferred(negotiateContentLocale(declared));
-  }, []);
+    // La DÉCISION est dans `suggestionFor`, fonction pure éprouvée cas par cas — montage fautif
+    // compris. Ce composant ne fait que la rendre.
+    setTarget(suggestionFor({ pageLocale: locale, currentUrl, declared }));
+  }, [locale, currentUrl]);
 
-  if (preferred === null || preferred === locale) return null;
-
-  const target = alternatesFor(currentUrl).find((a) => a.locale === preferred);
-  // Aucune contrepartie dans la langue préférée : il n'y a rien à proposer. Une suggestion
-  // pointant vers une page inexistante est pire que pas de suggestion.
-  if (target === undefined) return null;
+  if (target === null) return null;
 
   return (
-    <aside className="language-suggestion" lang={preferred}>
+    <aside className="language-suggestion" lang={target.locale}>
       <p className="language-suggestion__text">
-        {LAYOUT_STRINGS[preferred].alsoAvailable}{" "}
-        <Link href={target.url} hrefLang={preferred} lang={preferred}>
-          {LAYOUT_STRINGS[preferred].endonym}
+        {LAYOUT_STRINGS[target.locale].alsoAvailable}{" "}
+        <Link href={target.url} hrefLang={target.locale} lang={target.locale}>
+          {LAYOUT_STRINGS[target.locale].endonym}
         </Link>
       </p>
     </aside>

@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 
-import { negotiateContentLocale } from "@/lib/i18n/negotiate";
+import { negotiateContentLocale, suggestionFor } from "@/lib/i18n/negotiate";
 import { CONTENT_LOCALES } from "@/lib/i18n/locales";
 
 /**
@@ -93,5 +93,45 @@ describe("la suggestion ne mémorise rien", () => {
     for (const forbidden of ["location.replace", "location.assign", "location.href =", "router.push", "router.replace", "redirect("]) {
       expect(source, `LanguageSuggestion ne doit pas rediriger (${forbidden})`).not.toContain(forbidden);
     }
+  });
+});
+
+// LA DÉCISION d'afficher une suggestion.
+//
+// Elle vivait dans le composant, et une mutation l'a prise en défaut : retirer le test « la langue
+// préférée est déjà celle de la page » ne faisait rougir AUCUN des six cas de l'attestation
+// navigateur, parce que `alternatesFor` ne renvoie jamais la locale courante — le second test
+// suffisait sur un montage juste. Le premier protège du montage FAUTIF, qu'aucun des six
+// n'exerçait. Une décision mesurée seulement par ses effets n'est mesurée que pour les cas qu'on a
+// pensé à monter.
+describe("la décision d'afficher une suggestion", () => {
+  test("elle propose la contrepartie quand la langue préférée diffère et existe", () => {
+    expect(suggestionFor({ pageLocale: "fr", currentUrl: "/", declared: ["en-GB"] })).toEqual({ locale: "en", url: "/en" });
+    expect(suggestionFor({ pageLocale: "en", currentUrl: "/en", declared: ["fr-CA"] })).toEqual({ locale: "fr", url: "/" });
+  });
+
+  test("rien quand la page est DÉJÀ dans la langue préférée", () => {
+    expect(suggestionFor({ pageLocale: "fr", currentUrl: "/", declared: ["fr-FR"] })).toBeNull();
+    expect(suggestionFor({ pageLocale: "en", currentUrl: "/en", declared: ["en-US"] })).toBeNull();
+  });
+
+  test("DÉCISIF : un montage FAUTIF ne propose pas la page qu'on lit déjà", () => {
+    // `/` est française. La déclarer anglaise ferait trouver une contrepartie `en` et proposerait
+    // `/en` à un anglophone en lui disant que « cette page » existe en anglais — alors qu'il la
+    // lit. C'est le seul cas que le test « préférée === page » attrape, et aucun montage du site
+    // ne l'exerce : il est ici parce qu'une protection qu'on ne mesure pas n'en est pas une.
+    expect(suggestionFor({ pageLocale: "en", currentUrl: "/", declared: ["en-GB"] })).toBeNull();
+    expect(suggestionFor({ pageLocale: "fr", currentUrl: "/en", declared: ["fr-FR"] })).toBeNull();
+  });
+
+  test("rien quand la page n'a AUCUNE contrepartie, même pour le bon navigateur", () => {
+    expect(suggestionFor({ pageLocale: "fr", currentUrl: "/legal", declared: ["en-GB"] })).toBeNull();
+    expect(suggestionFor({ pageLocale: "fr", currentUrl: "/inexistante", declared: ["en-GB"] })).toBeNull();
+  });
+
+  test("rien quand aucune langue publiée n'est annoncée — pas de repli déguisé", () => {
+    expect(suggestionFor({ pageLocale: "fr", currentUrl: "/", declared: ["de-DE", "es-ES"] })).toBeNull();
+    expect(suggestionFor({ pageLocale: "fr", currentUrl: "/", declared: ["*"] })).toBeNull();
+    expect(suggestionFor({ pageLocale: "fr", currentUrl: "/", declared: null })).toBeNull();
   });
 });
