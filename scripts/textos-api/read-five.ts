@@ -23,6 +23,7 @@ import {
   DOCUMENT_TITLE_FIELDS,
 } from "./capabilities";
 import { type ClientOptions, type ReadOutcome, readCapability } from "./client";
+import { type QualificationSummary, qualifyJobs } from "./qualification";
 import {
   type DeclaredIdentity,
   type RuntimeReference,
@@ -104,6 +105,10 @@ async function main(): Promise<number> {
         `                           ajoute ${DOCUMENT_TITLE_FIELDS.join(", ")} à l'export.`,
         "                           CONTENU MÉTIER PRIVÉ : fichier LOCAL seulement,",
         "                           ne pas transmettre. Second accord, distinct.",
+        "  --qualify-documents      qualifie chaque job abouti via textos.read_document@1",
+        "                           (HORS des cinq lectures ; un appel par job abouti).",
+        "                           Sans quality/warnings/blocs, la classe est",
+        "                           `inconsistent` par conception, jamais une réussite.",
         "",
         `Les cinq lectures figées : ${CAPABILITY_IDS.join(", ")}`,
         "",
@@ -192,13 +197,17 @@ async function main(): Promise<number> {
   // Second accord, DISTINCT du premier : les titres sont un contenu privé réservé à un
   // fichier local. L'export par défaut ne les porte pas, donc il est transmissible.
   const wantsTitles = wantsDetail && args.get("include-document-titles") === "true";
+  // La qualification a besoin des champs structurels des jobs : elle implique donc la
+  // collecte de détail, et elle n'a jamais besoin d'un titre.
+  const wantsQualification = args.get("qualify-documents") === "true";
+  const collectDetail = wantsDetail || wantsQualification;
 
   const clientOptions: ClientOptions = {
     host,
     workspaceId,
     maxPages,
     timeoutMs,
-    collectDocumentsDetail: wantsDetail,
+    collectDocumentsDetail: collectDetail,
     includeDocumentTitles: wantsTitles,
   };
 
@@ -228,7 +237,22 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  if (wantsDetail) {
+  // Qualification : un appel de qualification par job ABOUTI, après les cinq lectures.
+  // Elle est hors de la réception P01 et ne change aucun de ses verdicts.
+  let qualification: QualificationSummary | null = null;
+  if (wantsQualification) {
+    const documents = outcomes.find((o) => o.capabilityId === "textos.list_documents@1");
+    if (documents?.verdict === "received") {
+      process.stderr.write("→ qualification des jobs aboutis\n");
+      qualification = await qualifyJobs(documents.documentsDetail ?? [], clientOptions);
+    } else {
+      process.stderr.write(
+        `qualification non tentée : textos.list_documents@1 n'a pas été reçue (${documents?.diagnostic ?? "non exécutée"})\n`,
+      );
+    }
+  }
+
+  if (wantsDetail || qualification) {
     const documents = outcomes.find((o) => o.capabilityId === "textos.list_documents@1");
     const rows = documents?.documentsDetail ?? [];
     const target = resolve(detailPath as string);
@@ -259,6 +283,18 @@ async function main(): Promise<number> {
             "au maximum les 50 jobs d'import les plus récents, sans curseur — ne dit rien des documents plus anciens",
           rowCount: rows.length,
           rows,
+          qualification: qualification
+            ? {
+                capabilityId: "textos.read_document@1",
+                notOneOfTheFive:
+                  "cette capacité n'est PAS une des cinq lectures de la réception P01",
+                jobCount: qualification.jobCount,
+                readsIssued: qualification.readsIssued,
+                counts: qualification.counts,
+                jobs: qualification.jobs,
+                caveats: qualification.caveats,
+              }
+            : null,
         },
         null,
         2,

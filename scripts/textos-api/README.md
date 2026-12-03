@@ -210,6 +210,65 @@ Le reçu, lui, reste propre : un contrôle vérifie qu'aucun champ de document n
 même quand l'export est produit, et que le garde-fou refuserait le reçu si quelqu'un
 tentait de l'y greffer.
 
+## Qualification des jobs — une SIXIÈME capacité, hors des cinq
+
+Le mandat initial disait : *« Fixe les cinq `capabilityId` en dur dans l'outil ; il n'en
+appelle pas d'autres. »* Ce périmètre a été **élargi après coup**, sur correction de F1
+relayant une remarque de Marc. C'est signalé ici plutôt que fondu dans le décor.
+
+**Pourquoi.** Les quatre champs structurels d'un job ne suffisent pas à dire qu'une
+lecture a réussi. Un PDF image-seule rend `status: succeeded`, `failureCode: null` et
+**zéro bloc** : avec les seuls champs du job, ce cas se lit comme une réussite alors que
+le texte n'est pas exploitable, et il n'est refusé qu'en aval.
+
+```bash
+pnpm textos:read-five --executant "<étiquette>" \
+  --qualify-documents \
+  --export-documents-detail .artifacts/textos-api/documents-detail.json
+```
+
+`textos.read_document@1`, scope `content:write`, `inline`, **un appel par job abouti**
+(les jobs en échec ne sont pas relus — leur classe est déjà déterminée).
+
+**Exposition vérifiée, forme non vérifiée.** Le 2026-12-03 à 06:03 UTC, sur l'hôte de la
+recette, au moyen du discriminant 401/404 :
+
+```
+textos.read_document@1      → 401 invalid_bearer_token   (donc exposée)
+textos.read_document@2      → 404 not_found
+textos.read_documents@1     → 404 not_found
+textos.get_document@1       → 404 not_found
+```
+
+La capacité existe donc bien sous ce nom exact. En revanche **la forme de son `result`
+n'est pas vérifiée** : elle est décrite par F1, et aucune réponse 200 n'a pu être
+observée faute de jeton. La validation est donc **tolérante** — elle signale ce qui
+manque au lieu de rejeter une forme réelle encore inconnue.
+
+### La règle qui justifie ce module
+
+| classe | quand |
+|---|---|
+| `succeeded_readable` | abouti, signaux présents, au moins un bloc |
+| `succeeded_not_readable` | abouti, aucun échec déclaré, **zéro bloc** — vert mais non exploitable |
+| `failed` | le job se déclare en échec (sans promesse qu'un texte exploitable existe) |
+| `inconsistent` | signaux manquants, lecture refusée ou forme inattendue |
+| `not_applicable` | ni abouti ni en échec |
+
+**En l'absence de `quality`, `warnings` ou du nombre de blocs, la classe est
+`inconsistent` par conception.** Le module refuse de dire qu'un job vert est une lecture
+réussie faute d'avoir pu le vérifier. `null` et `0` ne sont jamais confondus : « aucun
+bloc » et « nombre de blocs inconnu » sont deux états différents, et les confondre est
+exactement l'erreur qui ferait passer un document non exploitable pour une réussite.
+
+### Ce que la qualification n'établit pas
+
+**Le jeton débloque la collecte, il ne garantit pas le diagnostic.** Les cinq lectures
+peuvent réussir sans que le document visé soit qualifié — parce qu'il est hors de la
+fenêtre des 50 jobs les plus récents, parce que son nom réel diffère, ou parce que son
+état tombe dans `inconsistent`. « Cinq lectures reçues » et « cause établie » sont deux
+résultats distincts. Aucun titre ni contenu n'entre dans cette qualification.
+
 ## Référence runtime — elle vieillit, et le reçu le montre
 
 Le reçu reporte la référence fournie par F1 — déploiement, SHA, branche suivie — **avec
@@ -232,10 +291,10 @@ chaque fusion dans le tronc, et passez `--runtime-deployment`, `--runtime-sha`,
 ## Contrôles
 
 ```bash
-npx vitest run tests/textos-api-reception.test.ts
+npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-63 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+84 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
@@ -243,7 +302,9 @@ fenêtre des 50 documents, enveloppe `{ documents }` refusée, `originSubjects` 
 signalé, `providerVerification` inattendu signalé, garde-fou de rédaction, cloisonnement
 des surfaces publiques, direction de l'inférence d'exposition, âge de la référence
 runtime, isolation de l'export de détail des documents et séparation de ses deux niveaux,
-qualification par élimination.
+qualification par élimination, classement des jobs (dont le cas central d'un job vert
+à zéro bloc), `null` jamais confondu avec `0`, un appel de qualification par job abouti
+seulement.
 
 **Limites de ces contrôles** : toutes leurs données sont **synthétiques** et le `fetch`
 est injecté. Ils testent le **client** — le découpage des réponses, la pagination, la
@@ -259,7 +320,8 @@ depuis l'exécutant du webmaster identifié, avec le jeton machine raccordé.
 
 | fichier | rôle |
 |---|---|
-| `capabilities.ts` | les cinq capacités figées : payload, scope, forme attendue, validation de curseur, limites |
+| `capabilities.ts` | les cinq capacités figées, plus la capacité de qualification : payload, scope, forme attendue, validation de curseur, limites |
+| `qualification.ts` | classement des jobs d'import, et la règle `inconsistent` par conception |
 | `client.ts` | transport (`redirect: manual`), classification de réception, tableau des diagnostics permis, pagination bornée |
 | `receipt.ts` | assemblage du reçu, garde-fou de rédaction, rendu texte |
 | `read-five.ts` | CLI opérateur |

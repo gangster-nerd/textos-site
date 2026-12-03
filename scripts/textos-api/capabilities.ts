@@ -303,6 +303,96 @@ export function projectDocumentDetail(
   return out;
 }
 
+/* ------------------------------------------------------------------------- */
+/* Lecture de QUALIFICATION — hors des cinq, et explicitement à part          */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * `textos.read_document@1` — N'EST PAS une des cinq lectures de la réception P01.
+ *
+ * Elle a été ajoutée au mandat APRÈS coup, sur correction de F1 relayant une remarque
+ * de Marc : les quatre champs structurels d'un job ne suffisent pas à qualifier une
+ * lecture. Un PDF image-seule rend `status: succeeded`, `failureCode: null` et ZÉRO
+ * bloc — avec les seuls champs du job, ce cas se lit comme une réussite alors que le
+ * texte n'est pas exploitable.
+ *
+ * Exposition VÉRIFIÉE par moi le 2026-12-03 à 06:03 UTC sur l'hôte de la recette, au
+ * moyen du discriminant 401/404 : `textos.read_document@1` rend 401, tandis que
+ * `textos.read_document@2`, `textos.read_documents@1` et `textos.get_document@1`
+ * rendent 404 `not_found`. Elle est donc bien exposée sous ce nom exact.
+ *
+ * En revanche la FORME de son `result` n'est PAS vérifiée : elle est décrite par F1 et
+ * aucune réponse 200 n'a pu être observée faute de jeton. La validation est donc
+ * TOLÉRANTE et SIGNALE ce qui manque, au lieu de rejeter une forme réelle qu'on ne
+ * connaît pas encore — ou, pire, de conclure en l'absence de champs.
+ *
+ * Elle reste exclue de `CAPABILITIES` : la réception P01 porte sur CINQ lectures, et
+ * ajouter une sixième au compte masquerait le changement de périmètre.
+ */
+export const QUALIFICATION_CAPABILITY_ID = "textos.read_document@1";
+
+const readDocument: CapabilityDescriptor = {
+  capabilityId: QUALIFICATION_CAPABILITY_ID,
+  // Le `jobId` vient de `textos.list_documents@1` ; il est fourni par appel.
+  initialPayload: {},
+  scope: "content:write",
+  pagination: "single_page",
+  resultShape: "FORME NON VÉRIFIÉE — décrite par F1 : quality, warnings, blocs",
+  limits:
+    "hors des cinq lectures de la réception P01 ; forme de `result` non vérifiée (aucun 200 observé) ; " +
+    "l'absence de quality, warnings ou nombre de blocs ne vaut PAS « aucun problème » — elle rend la qualification inconsistante",
+  checkShape(result) {
+    if (!isPlainObject(result)) {
+      return { ok: false, reason: "result n'est pas un objet" };
+    }
+    const notes: string[] = [];
+    const extracted = extractDocumentSignals(result);
+    for (const [field, value] of [
+      ["quality", extracted.quality],
+      ["warnings", extracted.warningCount],
+      ["blockCount", extracted.blockCount],
+    ] as const) {
+      if (value === null || value === undefined) {
+        notes.push(`${field} ABSENT de la réponse — signalé, ne vaut PAS « aucun problème »`);
+      }
+    }
+    return { ok: true, itemCount: 1, notes };
+  },
+};
+
+/** Signaux extraits d'une lecture de document. `null` = absent, jamais 0 par défaut. */
+export interface DocumentSignals {
+  readonly quality: unknown;
+  readonly warningCount: number | null;
+  readonly blockCount: number | null;
+}
+
+/**
+ * Extrait les trois signaux d'une lecture de document, de façon défensive.
+ *
+ * Un champ absent rend `null`, JAMAIS `0` : confondre « aucun bloc » et « nombre de
+ * blocs inconnu » est exactement l'erreur qui ferait passer un document non
+ * exploitable pour une réussite.
+ */
+export function extractDocumentSignals(result: unknown): DocumentSignals {
+  if (!isPlainObject(result)) return { quality: null, warningCount: null, blockCount: null };
+  const warnings = result.warnings;
+  const warningCount = Array.isArray(warnings)
+    ? warnings.length
+    : typeof result.warningCount === "number"
+      ? result.warningCount
+      : null;
+  let blockCount: number | null = null;
+  if (typeof result.blockCount === "number") blockCount = result.blockCount;
+  else if (Array.isArray(result.blocks)) blockCount = result.blocks.length;
+  else if (Array.isArray(result.content)) blockCount = result.content.length;
+  return {
+    quality: result.quality === undefined ? null : result.quality,
+    warningCount,
+    blockCount,
+  };
+}
+
 /** Les cinq lectures, figées, dans l'ordre d'exécution du reçu. */
 export const CAPABILITIES: readonly CapabilityDescriptor[] = Object.freeze([
   getOpportunities,
@@ -314,13 +404,20 @@ export const CAPABILITIES: readonly CapabilityDescriptor[] = Object.freeze([
 
 export const CAPABILITY_IDS: readonly string[] = Object.freeze(CAPABILITIES.map((c) => c.capabilityId));
 
-/** Résout un `capabilityId` parmi les cinq. Toute autre valeur est refusée ici, pas sur le réseau. */
+/**
+ * Toutes les capacités que cet outil sait appeler : les cinq de la réception, PLUS la
+ * lecture de qualification. Toute autre valeur est refusée ici, pas sur le réseau.
+ */
+const KNOWN: readonly CapabilityDescriptor[] = Object.freeze([...CAPABILITIES, readDocument]);
+
+/** Résout un `capabilityId` connu. Toute autre valeur est refusée ici, pas sur le réseau. */
 export function resolveCapability(capabilityId: string): CapabilityDescriptor {
-  const found = CAPABILITIES.find((c) => c.capabilityId === capabilityId);
+  const found = KNOWN.find((c) => c.capabilityId === capabilityId);
   if (!found) {
     throw new Error(
       `capabilityId hors périmètre Lot A : ${JSON.stringify(capabilityId)}. ` +
-        `Les cinq lectures figées sont : ${CAPABILITY_IDS.join(", ")}`,
+        `Les cinq lectures figées sont : ${CAPABILITY_IDS.join(", ")}` +
+        `, plus la lecture de qualification ${QUALIFICATION_CAPABILITY_ID}`,
     );
   }
   return found;

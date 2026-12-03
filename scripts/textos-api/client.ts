@@ -13,7 +13,10 @@
 import {
   CAPABILITIES,
   type CapabilityDescriptor,
+  type DocumentSignals,
+  QUALIFICATION_CAPABILITY_ID,
   type ShapeCheck,
+  extractDocumentSignals,
   projectDocumentDetail,
   resolveCapability,
 } from "./capabilities";
@@ -180,6 +183,12 @@ export interface ReadOutcome {
    * `collectDocumentsDetail` est demandé. N'entre JAMAIS dans le reçu.
    */
   readonly documentsDetail?: readonly Record<string, unknown>[];
+  /**
+   * Trois signaux structurels d'une lecture de document, pour
+   * `textos.read_document@1` uniquement. Aucun contenu, aucun titre. `null` sur un
+   * champ absent — jamais 0 par défaut.
+   */
+  readonly documentSignals?: DocumentSignals;
 }
 
 export interface ClientOptions {
@@ -464,6 +473,8 @@ async function callOnce(
 export async function readCapability(
   capabilityId: string,
   opts: ClientOptions,
+  /** Remplace le payload du premier appel. Sert à passer un `jobId` à la qualification. */
+  payloadOverride?: Readonly<Record<string, unknown>>,
 ): Promise<ReadOutcome> {
   const capability = resolveCapability(capabilityId);
   const maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES;
@@ -473,11 +484,14 @@ export async function readCapability(
   const notes: string[] = [];
   const traceIds: string[] = [];
   const documentsDetail: Record<string, unknown>[] = [];
+  let documentSignals: DocumentSignals | undefined;
+  const isQualification = capability.capabilityId === QUALIFICATION_CAPABILITY_ID;
   const wantsDetail =
     opts.collectDocumentsDetail === true && capability.capabilityId === "textos.list_documents@1";
   const seenCursors = new Set<string>();
 
-  let payload: Record<string, unknown> = { ...capability.initialPayload };
+  const basePayload: Record<string, unknown> = { ...capability.initialPayload, ...payloadOverride };
+  let payload: Record<string, unknown> = { ...basePayload };
   let itemCount = 0;
   let completeness: Completeness =
     capability.pagination === "single_page"
@@ -506,6 +520,7 @@ export async function readCapability(
     if (raw.verdict === "received" && raw.shape?.ok) {
       itemCount += raw.shape.itemCount;
       pageNotes.push(...raw.shape.notes);
+      if (isQualification) documentSignals = extractDocumentSignals(raw.result);
       if (wantsDetail && Array.isArray(raw.result)) {
         for (const doc of raw.result) {
           const projected = projectDocumentDetail(doc, opts.includeDocumentTitles === true);
@@ -593,7 +608,7 @@ export async function readCapability(
     }
 
     // Le curseur est reporté SANS TRANSFORMATION dans `payload.after`.
-    payload = { ...capability.initialPayload, after: nextCursorValue };
+    payload = { ...basePayload, after: nextCursorValue };
   }
 
   const pagesReceived = pages.filter((p) => p.verdict === "received").length;
@@ -627,6 +642,7 @@ export async function readCapability(
     notes,
     pages,
     ...(wantsDetail ? { documentsDetail } : {}),
+    ...(documentSignals ? { documentSignals } : {}),
   };
 }
 
