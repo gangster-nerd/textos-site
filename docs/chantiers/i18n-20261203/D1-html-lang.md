@@ -497,11 +497,28 @@ le HTML construit** :
 **Préexistant, pas introduit par ce lot** : `git show 6c3add64:legal/cgv.md | grep -c` → `5`.
 Ma branche ne touche ni `legal/cgv.md` ni aucun contenu.
 
-**Condition, qui change tout** (H4) : l'export entier est aujourd'hui `User-Agent: * / Disallow: /`
-et la page porte `<meta name="robots" content="noindex, nofollow">` ; aucun déploiement de
-production n'existe. **Ce n'est donc pas une fuite en cours — c'est une fuite armée**, qui devient
-réelle à la seconde où Marc approuve la publication (`PUBLIC_ORIGIN_APPROVED` +
-`PUBLIC_INDEXABLE_BUILD`).
+**CORRECTION DU 03/12/2026 — cette fiche concluait faux, et la faute est de la même famille que
+celle qu'elle décrit.**
+
+Le paragraphe d'origine disait : *l'export porte `User-Agent: * / Disallow: /` et
+`<meta name="robots" content="noindex, nofollow">`, aucun déploiement de production n'existe, **ce
+n'est donc pas une fuite en cours — c'est une fuite armée**.*
+
+**C'était faux.** `Disallow` et `noindex` sont des **demandes adressées aux robots**. Elles ne
+contrôlent aucun accès : elles n'empêchent personne d'ouvrir une URL, et elles ne disent rien de ce
+qui est lisible ailleurs. Ce qu'elles établissent est « non indexé », **jamais « non exposé »**.
+
+Et le fait qui tranche n'est pas dans l'export : **ce dépôt est public.** `legal/cgv.md` portait
+l'adresse personnelle en clair, lisible par quiconque sur GitHub, indépendamment de toute directive
+aux robots et indépendamment de l'existence d'un déploiement. **L'exposition était donc EN COURS**,
+depuis que le fichier existait là — pas armée pour plus tard.
+
+J'ai pris une protection DÉCLARÉE pour une protection EFFECTIVE. C'est exactement ce que cette même
+fiche reproche ailleurs, et c'est la même erreur que transcrire un motif de recherche dans un
+document public en croyant documenter un contrôle.
+
+**Ce qui reste vrai du paragraphe d'origine** : la publication aggraverait l'exposition en la rendant
+indexable et en l'offrant à un public qui ne lit pas les dépôts. Une aggravation n'est pas un début.
 
 **Tension que je ne tranche pas** : l'interdit de Marc (« mon adresse mail […] et mon adresse ne
 doivent jamais être visible sur le site ») et l'obligation légale d'identification de l'éditeur et
@@ -513,7 +530,7 @@ Je ne l'ai pas modifié.
 
 | Option | Conséquence |
 |---|---|
-| **A.** Adresse de contact dédiée (`contact@`/`legal@` sur le domaine), adresse de domiciliation d'entreprise | **Recommandée au plan technique** : satisfait l'identification exigée *et* l'interdit, sans retirer de clause. Exige un domaine et une boîte — hors de mon périmètre. |
+| **A.** Adresse de contact dédiée (`contact@`/`legal@` sur un domaine), adresse de domiciliation d'entreprise | **Recommandée au plan technique** : satisfait l'identification exigée *et* l'interdit, sans retirer de clause. **MESURÉ le 03/12 : les deux domaines nommés dans ce dépôt sont inutilisables** — l'un n'a aucun enregistrement MX, l'autre n'existe pas. « Exige un domaine » n'est donc pas une formalité : il faut un domaine dont on a ÉTABLI qu'il reçoit du courrier, et l'établir demande un envoi réel. |
 | **B.** Statu quo | Les coordonnées personnelles deviennent publiques et indexables dès la publication. |
 | **C.** Retirer les coordonnées des CGV | Risque de non-conformité des CGV. **Décision juridique, pas technique** — je ne peux pas l'évaluer. |
 
