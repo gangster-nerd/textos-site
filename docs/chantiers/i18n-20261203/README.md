@@ -19,6 +19,11 @@ est un autre dépôt et un autre chantier ».
 | **L5** — négociation `Accept-Language` : **mesure d'abord** | non commencé | — |
 | **L6** — axe PAYS, distinct de la langue (GO de Marc) | non commencé | — |
 
+## Ce qui change pour un visiteur
+
+Relevé avant / après entre le SHA servi en production et cette branche, lisible sans ouvrir le
+code : [`RELEVE-AVANT-APRES.md`](RELEVE-AVANT-APRES.md).
+
 ## Réconciliation
 
 Une autre branche du dépôt, `site/langue-racine-et-registre-20261201` @ `cf0618da`, a fait une

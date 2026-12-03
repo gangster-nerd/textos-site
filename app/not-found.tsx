@@ -4,15 +4,15 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 
 import { SiteDocument } from "@/components/site/SiteDocument";
-import { openGraphLocale } from "@/lib/config/root-metadata";
+import { rootMetadata } from "@/lib/config/root-metadata";
 import { DEFAULT_CONTENT_LOCALE } from "@/lib/i18n/locales";
+import "./globals.css";
 
 /**
  * La langue du 404 global : celle par défaut du site, dérivée de la mesure du corpus publié
  * (`DEFAULT_CONTENT_LOCALE`). Une seule constante pour le document rendu ET sa métadonnée.
  */
 const NOT_FOUND_LOCALE = DEFAULT_CONTENT_LOCALE;
-import "./globals.css";
 
 // Page d'erreur statique — `output: "export"` (INV-1) exige que même l'état d'erreur se rende
 // sans appel runtime. Pas de message inventé, une seule destination : revenir au contenu réel.
@@ -26,13 +26,25 @@ import "./globals.css";
 // cessait d'être le 404 global et `out/404.html` retombait sur le 404 interne de Next — « 404 This
 // page could not be found. », SANS attribut `lang`, donc moins bon que l'état d'origine. Le test
 // `tests/html-lang.test.tsx` vérifie désormais `out/404.html` pour cette raison précise.
+// Les métadonnées de la racine sont REPRISES, puis spécialisées.
+//
+// Sans ce `...`, cette page perdait silencieusement ce que `app/layout.tsx` lui donnait avant la
+// restructuration — mesuré en comparant l'export de production à celui de la branche :
+//
+//   <title>          « Page not found | TextOS »  →  « Page not found »     (suffixe perdu)
+//   og:description   présente                     →  ABSENTE
+//
+// Le 404 global vit hors de tout groupe de locale : AUCUN layout racine ne le couvre, donc rien
+// ne lui transmet ni le gabarit de titre, ni `og:description`, ni `og:locale`. C'est le même angle
+// mort que celui qui lui faisait perdre son `<html lang>`, sur d'autres propriétés — et je ne l'ai
+// vu qu'en comparant les deux exports, pas en relisant le fichier.
+//
+// `title` porte le suffixe EN TOUTES LETTRES : `title.template` ne s'applique qu'aux segments
+// ENFANTS d'un layout, et cette page n'a pas de parent. Le gabarit ne peut donc pas la servir.
 export const metadata: Metadata = {
-  title: "Page not found",
+  ...rootMetadata(NOT_FOUND_LOCALE),
+  title: "Page not found | TextOS",
   robots: { index: false, follow: false },
-  // Le 404 global vit HORS de tout groupe de locale : aucun layout racine ne lui donne son
-  // `og:locale`, et il sortait donc sans. Il porte la locale par défaut du site — la même que
-  // celle qu'il rend, et une seule source pour les deux.
-  openGraph: { locale: openGraphLocale(NOT_FOUND_LOCALE) },
 };
 
 export default function NotFound() {
