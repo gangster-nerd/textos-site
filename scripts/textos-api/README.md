@@ -288,25 +288,48 @@ Ce client ne mesure aucun SHA de déploiement. Attendez-vous à ce que l'alias b
 chaque fusion dans le tronc, et passez `--runtime-deployment`, `--runtime-sha`,
 `--runtime-ref` et `--runtime-observed-at` pour une référence fraîche.
 
-### Péremption bruyante, parce que le défaut vieillit tout seul
+### Fraîcheur inconnue, déclarée bruyamment
 
 Afficher l'âge le rend **lisible** ; un lecteur pressé peut encore passer à côté d'un
-« 612 min ». Au-delà de **60 minutes**, le reçu déclare donc la référence **périmée**, en
-toutes lettres et dans la synthèse :
+« 612 min » dans une colonne. Au-delà de **60 minutes**, le reçu déclare donc en toutes
+lettres, et dans la synthèse :
 
 ```
-  ███ RÉFÉRENCE RUNTIME PÉRIMÉE ███
-  Elle précède cet appel de 612 min, au-delà du seuil de 60 min. La fraîcheur est
-  INCONNUE. Ne la citez pas comme décrivant le déploiement servi. […]
+  ███ FRAÎCHEUR DE CETTE RÉFÉRENCE : INCONNUE ███
+  Elle précède cet appel de 612 min, au-delà de la fenêtre de 60 min.
+  Cela ne dit PAS qu'elle est périmée : rien ne permet de l'affirmer non plus.
+  Ne la citez ni comme décrivant le déploiement servi, ni comme ne le décrivant
+  plus. […]
 ```
 
-Le seuil sort d'un fait, pas d'une intuition : pendant une intégration active, les
+La fenêtre sort d'un fait, pas d'une intuition : pendant une intégration active, les
 fusions dans le tronc tombent à moins d'une heure d'intervalle — c'est arrivé deux fois
 le 2026-12-03 avant 06:10. Et comme la valeur par défaut est **codée en dur**, elle
 vieillit sans que personne n'intervienne.
 
-**Un âge inconnu compte comme périmé.** L'absence d'heure de relevé n'est pas une preuve
-de fraîcheur.
+**Le libellé compte.** Au-delà d'une heure, la référence peut parfaitement décrire encore
+le déploiement servi, si rien n'a été fusionné. Dire « périmée » affirmerait un résultat
+**défavorable** à partir d'une absence de mesure — la faute symétrique de celle que ce
+client refuse partout ailleurs. Ce qu'on sait est strictement qu'on ne sait pas, et c'est
+cela qui est écrit.
+
+**Un âge inconnu rend la fraîcheur inconnue**, sans la supposer ni la nier.
+
+### La règle qui traverse tout ce client
+
+> Une absence de mesure n'est ni un résultat favorable, ni un résultat défavorable —
+> c'est une absence, et elle se déclare comme telle.
+
+Elle s'applique au moins quatre fois ici, et c'est le même geste chaque fois :
+
+| application | ce qui est refusé |
+|---|---|
+| `null` n'est pas `0` | « nombre de blocs inconnu » lu comme « aucun bloc » |
+| fraîcheur inconnue | « pas d'heure de relevé » lu comme « référence fraîche » — ou comme « périmée » |
+| un job vert n'est pas une lecture réussie | `succeeded` + zéro bloc lu comme exploitable |
+| un 404 ne prouve pas la non-exposition | il recouvre aussi version absente, espace masqué, ressource absente |
+
+Elle est consignée dans les réserves permanentes du reçu.
 
 ## Contrôles
 
@@ -314,7 +337,7 @@ de fraîcheur.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-88 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+89 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
@@ -324,7 +347,7 @@ des surfaces publiques, direction de l'inférence d'exposition, âge de la réf�
 runtime, isolation de l'export de détail des documents et séparation de ses deux niveaux,
 qualification par élimination, classement des jobs (dont le cas central d'un job vert
 à zéro bloc), `null` jamais confondu avec `0`, un appel de qualification par job abouti
-seulement, péremption de la référence runtime et son seuil au bord exact.
+seulement, fraîcheur inconnue de la référence runtime et sa fenêtre au bord exact.
 
 **Limites de ces contrôles** : toutes leurs données sont **synthétiques** et le `fetch`
 est injecté. Ils testent le **client** — le découpage des réponses, la pagination, la

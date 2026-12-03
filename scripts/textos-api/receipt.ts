@@ -16,16 +16,24 @@ import { CLIENT_VERSION } from "./capabilities";
 import type { Completeness, DiagnosticCode, ReadOutcome, Verdict } from "./client";
 
 /**
- * Au-delà de cet âge, la référence runtime est déclarée PÉRIMÉE dans le reçu.
+ * Au-delà de cet âge, la FRAÎCHEUR de la référence runtime est déclarée INCONNUE.
  *
- * Choisi sur un fait et non sur une intuition : l'alias suit la branche et se déplace à
- * CHAQUE fusion dans le tronc, et pendant une intégration active ces fusions tombent à
- * moins d'une heure d'intervalle — c'est arrivé deux fois le 2026-12-03 avant 06:10.
- * Une référence de plus d'une heure ne peut donc pas être supposée décrire le
- * déploiement servi. Et comme la valeur par défaut est codée en dur, elle vieillit
+ * Le seuil est choisi sur un fait et non sur une intuition : l'alias suit la branche et
+ * se déplace à CHAQUE fusion dans le tronc, et pendant une intégration active ces
+ * fusions tombent à moins d'une heure d'intervalle — c'est arrivé deux fois le
+ * 2026-12-03 avant 06:10. Et comme la valeur par défaut est codée en dur, elle vieillit
  * toute seule : il faut que ce vieillissement soit BRUYANT, pas seulement lisible.
+ *
+ * ATTENTION AU LIBELLÉ. Ce seuil ne permet PAS de dire « la référence est périmée » :
+ * au-delà d'une heure, elle peut parfaitement décrire encore le déploiement servi, si
+ * rien n'a été fusionné. Ce qu'on sait est strictement qu'on ne sait pas. Dire
+ * « périmée » affirmerait un résultat défavorable à partir d'une absence de mesure —
+ * la faute symétrique de celle que ce client refuse partout ailleurs (`null` n'est pas
+ * `0`, un 404 ne prouve pas la non-exposition, un job vert n'est pas une lecture
+ * réussie). Une absence de mesure n'est ni un résultat favorable ni un résultat
+ * défavorable : c'est une absence, et elle se déclare comme telle.
  */
-export const RUNTIME_REFERENCE_STALE_AFTER_MINUTES = 60;
+export const RUNTIME_REFERENCE_FRESHNESS_WINDOW_MINUTES = 60;
 
 /** Une identité déclarée : l'étiquette, et d'où elle vient. Jamais présentée comme vérifiée. */
 export interface DeclaredIdentity {
@@ -83,10 +91,11 @@ export interface Receipt {
   /** Âge de la référence runtime au moment de l'appel, en minutes. */
   readonly runtimeReferenceAgeMinutes: number | null;
   /**
-   * `true` si la référence dépasse le seuil de péremption, OU si son âge est inconnu.
-   * Un âge inconnu compte comme périmé : on ne suppose pas la fraîcheur.
+   * `true` si la référence dépasse la fenêtre de fraîcheur, OU si son âge est inconnu.
+   * Nommé d'après ce qu'on sait — que la fraîcheur est inconnue — et non d'après une
+   * péremption qu'on n'a pas mesurée.
    */
-  readonly runtimeReferenceStale: boolean;
+  readonly runtimeReferenceFreshnessUnknown: boolean;
   readonly maxPagesBound: number;
   readonly timeoutMs: number;
   readonly entries: readonly ReceiptEntry[];
@@ -106,6 +115,7 @@ export const STANDING_CAVEATS: readonly string[] = Object.freeze([
   "L'identité de l'environnement et celle de l'exécutant sont DÉCLARÉES, pas vérifiées automatiquement par ce client.",
   "La référence runtime (déploiement, SHA) est fournie par F1 : valeur ATTENDUE, pas une mesure de ce script. L'alias suit la branche et peut avoir changé depuis le relevé.",
   "Ce reçu n'atteste PAS le SHA servi au moment de l'appel : toute fusion dans le tronc déplace l'alias, l'hôte restant le même. Cas réel observé le 2026-12-03 — un redéploiement à 05:32Z a changé le SHA servi sans changer l'hôte.",
+  "Règle générale appliquée partout dans ce reçu : une absence de mesure n'est ni un résultat favorable, ni un résultat défavorable — c'est une absence, et elle se déclare comme telle.",
   "Aucune valeur de jeton n'entre dans ce reçu. L'en-tête Authorization est injecté par le proxy réseau pour cet hôte ; ce client ne l'écrit ni ne le lit.",
   "Aucune redirection n'est suivie : un autre alias sert le même déploiement mais n'est pas le même nom d'hôte.",
   "Un `result` bien formé mais vide est une réussite métier vide, jamais une panne.",
@@ -162,11 +172,11 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
   const runtimeReferenceAgeMinutes = Number.isFinite(observedMs)
     ? Math.round((Date.parse(calledAtUtc) - observedMs) / 60_000)
     : null;
-  // Un âge inconnu compte comme périmé : l'absence d'heure de relevé n'est pas une
-  // preuve de fraîcheur.
-  const runtimeReferenceStale =
+  // Un âge inconnu rend la fraîcheur inconnue : l'absence d'heure de relevé n'est pas
+  // une preuve de fraîcheur — ni une preuve du contraire.
+  const runtimeReferenceFreshnessUnknown =
     runtimeReferenceAgeMinutes === null ||
-    runtimeReferenceAgeMinutes > RUNTIME_REFERENCE_STALE_AFTER_MINUTES;
+    runtimeReferenceAgeMinutes > RUNTIME_REFERENCE_FRESHNESS_WINDOW_MINUTES;
 
   return {
     receiptKind: "textos-lot-a-reception",
@@ -179,7 +189,7 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
     executor: input.executor,
     runtimeReference: input.runtimeReference,
     runtimeReferenceAgeMinutes,
-    runtimeReferenceStale,
+    runtimeReferenceFreshnessUnknown,
     maxPagesBound: input.maxPagesBound,
     timeoutMs: input.timeoutMs,
     entries,
@@ -201,7 +211,7 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
 /** Clés autorisées dans un reçu sérialisé. Toute autre clé est une violation. */
 const ALLOWED_KEYS: ReadonlySet<string> = new Set([
   "receiptKind", "clientVersion", "calledAtUtc", "host", "workspaceId", "route",
-  "environment", "executor", "runtimeReference", "runtimeReferenceAgeMinutes", "runtimeReferenceStale",
+  "environment", "executor", "runtimeReference", "runtimeReferenceAgeMinutes", "runtimeReferenceFreshnessUnknown",
   "maxPagesBound", "timeoutMs",
   "entries", "summary", "standingCaveats",
   "value", "provenance", "automaticallyVerified",
@@ -331,17 +341,18 @@ export function renderReceiptText(receipt: Receipt): string {
   push(`réserve           ${receipt.runtimeReference.caveat}`);
   push("  ⚠ ce reçu n'atteste pas le SHA servi au moment de l'appel : toute fusion dans");
   push("    le tronc déplace l'alias, l'hôte restant le même.");
-  if (receipt.runtimeReferenceStale) {
+  if (receipt.runtimeReferenceFreshnessUnknown) {
     push();
-    push("  ███ RÉFÉRENCE RUNTIME PÉRIMÉE ███");
+    push("  ███ FRAÎCHEUR DE CETTE RÉFÉRENCE : INCONNUE ███");
     push(
       receipt.runtimeReferenceAgeMinutes === null
-        ? "  Aucune heure de relevé n'a été fournie : la fraîcheur de cette référence est"
-        : `  Elle précède cet appel de ${receipt.runtimeReferenceAgeMinutes} min, au-delà du seuil de ${RUNTIME_REFERENCE_STALE_AFTER_MINUTES} min. La fraîcheur est`,
+        ? "  Aucune heure de relevé n'a été fournie."
+        : `  Elle précède cet appel de ${receipt.runtimeReferenceAgeMinutes} min, au-delà de la fenêtre de ${RUNTIME_REFERENCE_FRESHNESS_WINDOW_MINUTES} min.`,
     );
-    push("  INCONNUE. Ne la citez pas comme décrivant le déploiement servi. Demandez une");
-    push("  référence fraîche et repassez-la via --runtime-deployment / --runtime-sha /");
-    push("  --runtime-ref / --runtime-observed-at.");
+    push("  Cela ne dit PAS qu'elle est périmée : rien ne permet de l'affirmer non plus.");
+    push("  Ne la citez ni comme décrivant le déploiement servi, ni comme ne le décrivant");
+    push("  plus. Demandez une référence fraîche et repassez-la via --runtime-deployment /");
+    push("  --runtime-sha / --runtime-ref / --runtime-observed-at.");
   }
   push();
   push("LES CINQ LECTURES");
@@ -376,7 +387,9 @@ export function renderReceiptText(receipt: Receipt): string {
   push(`partielles        ${receipt.summary.partial}/5`);
   push(
     `réf. runtime      ${
-      receipt.runtimeReferenceStale ? "PÉRIMÉE — voir l'avertissement ci-dessus" : "dans le seuil de fraîcheur"
+      receipt.runtimeReferenceFreshnessUnknown
+        ? "fraîcheur INCONNUE — voir l'avertissement ci-dessus"
+        : "dans la fenêtre de fraîcheur"
     }`,
   );
   push(

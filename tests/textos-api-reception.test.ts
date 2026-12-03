@@ -25,7 +25,7 @@ import {
   readCapability,
 } from "@/scripts/textos-api/client";
 import {
-  RUNTIME_REFERENCE_STALE_AFTER_MINUTES,
+  RUNTIME_REFERENCE_FRESHNESS_WINDOW_MINUTES,
   auditReceiptRedaction,
   buildReceipt,
   renderReceiptText,
@@ -955,42 +955,57 @@ describe("âge de la référence runtime", () => {
     expect(renderReceiptText(r)).toMatch(/inconnu \(aucune heure de relevé fournie\)/);
   });
 
-  it("une référence au-delà du seuil est déclarée PÉRIMÉE, bruyamment", () => {
+  it("au-delà de la fenêtre, le reçu déclare la FRAÎCHEUR INCONNUE — pas la péremption", () => {
     const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T08:30:00.000Z");
     expect(r.runtimeReferenceAgeMinutes).toBe(210);
-    expect(r.runtimeReferenceStale).toBe(true);
+    expect(r.runtimeReferenceFreshnessUnknown).toBe(true);
     const text = renderReceiptText(r);
-    expect(text).toMatch(/RÉFÉRENCE RUNTIME PÉRIMÉE/);
-    expect(text).toMatch(/au-delà du seuil de 60 min/);
-    expect(text).toMatch(/Ne la citez pas comme décrivant le déploiement servi/);
-    expect(text).toMatch(/réf\. runtime\s+PÉRIMÉE/);
+    expect(text).toMatch(/FRAÎCHEUR DE CETTE RÉFÉRENCE : INCONNUE/);
+    expect(text).toMatch(/au-delà de la fenêtre de 60 min/);
+    expect(text).toMatch(/réf\. runtime\s+fraîcheur INCONNUE/);
+    // Il REFUSE les deux lectures, pas seulement la favorable.
+    expect(text).toMatch(/ne dit PAS qu'elle est périmée/);
+    expect(text).toMatch(/ni comme ne le décrivant\s*\n?\s*plus/);
+    // Et il n'affirme nulle part une péremption.
+    expect(text).not.toMatch(/RÉFÉRENCE RUNTIME PÉRIMÉE/);
   });
 
-  it("une référence fraîche n'est pas déclarée périmée et ne crie pas", () => {
+  it("une référence dans la fenêtre ne déclenche aucun avertissement", () => {
     const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T05:13:00.000Z");
     expect(r.runtimeReferenceAgeMinutes).toBe(13);
-    expect(r.runtimeReferenceStale).toBe(false);
+    expect(r.runtimeReferenceFreshnessUnknown).toBe(false);
     const text = renderReceiptText(r);
-    expect(text).not.toMatch(/RÉFÉRENCE RUNTIME PÉRIMÉE/);
-    expect(text).toMatch(/dans le seuil de fraîcheur/);
+    expect(text).not.toMatch(/FRAÎCHEUR DE CETTE RÉFÉRENCE/);
+    expect(text).toMatch(/dans la fenêtre de fraîcheur/);
   });
 
-  it("un âge INCONNU compte comme périmé : l'absence de relevé n'est pas une preuve de fraîcheur", () => {
+  it("un âge INCONNU rend la fraîcheur inconnue, sans la supposer ni la nier", () => {
     const r = receiptWith(null, "2026-12-03T08:30:00.000Z");
     expect(r.runtimeReferenceAgeMinutes).toBeNull();
-    expect(r.runtimeReferenceStale).toBe(true);
+    expect(r.runtimeReferenceFreshnessUnknown).toBe(true);
     const text = renderReceiptText(r);
-    expect(text).toMatch(/RÉFÉRENCE RUNTIME PÉRIMÉE/);
+    expect(text).toMatch(/FRAÎCHEUR DE CETTE RÉFÉRENCE : INCONNUE/);
     expect(text).toMatch(/Aucune heure de relevé n'a été fournie/);
-    expect(text).toMatch(/INCONNUE/);
+    expect(text).toMatch(/ne dit PAS qu'elle est périmée/);
   });
 
-  it("le seuil est juste au bord : 60 min passe, 61 min est périmée", () => {
+  it("la fenêtre est juste au bord : 60 min passe, 61 min bascule en inconnu", () => {
     const base = Date.parse("2026-12-03T05:00:00.000Z");
     const at = (min: number) => new Date(base + min * 60_000).toISOString();
-    expect(RUNTIME_REFERENCE_STALE_AFTER_MINUTES).toBe(60);
-    expect(receiptWith("2026-12-03T05:00:00.000Z", at(60)).runtimeReferenceStale).toBe(false);
-    expect(receiptWith("2026-12-03T05:00:00.000Z", at(61)).runtimeReferenceStale).toBe(true);
+    expect(RUNTIME_REFERENCE_FRESHNESS_WINDOW_MINUTES).toBe(60);
+    expect(
+      receiptWith("2026-12-03T05:00:00.000Z", at(60)).runtimeReferenceFreshnessUnknown,
+    ).toBe(false);
+    expect(
+      receiptWith("2026-12-03T05:00:00.000Z", at(61)).runtimeReferenceFreshnessUnknown,
+    ).toBe(true);
+  });
+
+  it("la règle générale est consignée dans les réserves permanentes", () => {
+    const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T05:10:00.000Z");
+    expect(r.standingCaveats.join(" ")).toMatch(
+      /ni un résultat favorable, ni un résultat défavorable — c'est une absence/,
+    );
   });
 
   it("le reçu dit explicitement qu'il n'atteste pas le SHA servi pendant l'appel", () => {
