@@ -1,0 +1,378 @@
+{
+  "artifactKind": "evidence-review",
+  "artifactVersion": "ctc-evidence-review@0.1",
+  "articleId": "ctc-reading-cited-sources",
+  "producedAt": "2026-12-03",
+  "producedBy": "CTC P06 (session_01Bk8WCiQBrcakn3tCBRn6hG), mandated by F1 (session_01Bk8WCjAeHqefTieemeHH8B) on Marc's instruction of 2026-12-03",
+  "nature": "Additive review record. It requalifies no historical receipt and rewrites no slot prose. It states, finding by finding, which factual property of the article is carried by evidence of the right scope, which is not, and what remains unverified.",
+  "basis": {
+    "repository": "gangster-nerd/textos-site",
+    "baseSha": "5e57b04a29cc302655e8317249b1b3e8ebe6e569",
+    "baseShaProvenance": "head of PR #25 branch claude/compassionate-johnson-3kwq7g, pinned by the mandate; worktree clean at session start",
+    "workBranch": "ctc/p06-paquet-preuves-reading-cited-sources-20261203",
+    "prNotMerged": true,
+    "mergeTokenHeldBy": "F1"
+  },
+  "productTruthAnchor": {
+    "pinnedSha": "2faf90e681c1b0ccf345a80ea6e637fd89be88ab",
+    "why": "It is the only product truth this session can read and independently verify. It is the sha already carried by receipt.json (textos.sha, canonicalProductSha), by intake.json (provenance.canonicalProductSha), by lineage.json and by all ten entries of evidence-clearance.json; and it is the snapshotCommit of product-manifest/textos-v0.capability-manifest.json, whose SHA-256 was recomputed in this container on 2026-12-03 and matches its pinned checksum byte for byte (61b1a83df6a0f84fc19e2ce705ca6e91131424355e6c79f75fdd61c68b44ca7a).",
+    "notPinnedAndWhy": [
+      {
+        "sha": "2988d95532bd753bdcd2f892696c009085722d90",
+        "role": "product sha the independent review worked against",
+        "status": "unverified from this session",
+        "reason": "No read access to gangster-nerd/textos-v0 from this container (see blockers.textos-v0-unreachable). Pinning a sha this session cannot read would be an unverifiable citation."
+      },
+      {
+        "sha": "80c0aaac0f41b85a63f3bd22ff442f53968fb0d7",
+        "role": "trunk head reported by the mandate at 2026-12-03 05:33 UTC",
+        "status": "unverified from this session",
+        "reason": "Same access blocker. Recorded as context only; no property of this article is attributed to it."
+      }
+    ]
+  },
+  "dossierIntegrity": {
+    "method": "sha256sum of each dossier file on 2026-12-03, compared with the digests recorded inside receipt.json",
+    "result": "intact",
+    "verified": {
+      "content-document.json": "0d20288e553f0770fb07f0d4530c43deac39c4d13a9754779b487918d1df8720",
+      "resolved-surface.json": "60ce52ac86eabb235207d5f6527f9c01bf8fa8d6d57b64c9004640ad168e803a",
+      "lineage.json": "c8b2cb969e840a612209bbf55c6b8714fc847b3d90a8e3bb4d5b00a332236e0d",
+      "article-review.json": "581b9feeb2aadf2b057980312b743f6fc22c3f1929c2e45d2a69b8952b2c17cf"
+    },
+    "recordedForReference": {
+      "receipt.json": "93c8c5c460f5ff8eea152d394768713f2de13eabecb1bf7b288f3b1e790c06be",
+      "intake.json": "3f85d11e6a27805b6af15161826d73dfa1933c1383d77cfa187e18fd61d1f0d3",
+      "evidence-clearance.json": "7a441469e04a1ff31024c4d34c3833bf2cceaf198e49591020a837f0624f597d",
+      "editorial-quality.json": "d6917e41e68f253d9155163ae15b142d54159f9fad62d02d7c00b7e1789f4abd",
+      "HUMAN-REVIEW.md": "99d221b1a0c258295cd1b4fb12910559e2c2add8a7f4637fc72397642f67129b",
+      "evidence-usability.json": "f51bf5d955855b27e504b4a04a9d149ce78be799cc0816f2f5bbecd64fca986a",
+      "adapt.json": "f48f569a6f987d60d748f71b689b933489f630796e21480f4994afc2d6f0bfff",
+      "article-structure.json": "6ce910f7669e7095d0f1eab527f03daf932b7f6b639e41db5f51b9d6cb839c95",
+      "writer-outcome.json": "9d7e1c438d1deb58e0b9dba025769e56780e63fbc203b89efc28ad1465f76ee7"
+    }
+  },
+  "receiptScopes": [
+    {
+      "artifact": "receipt.json",
+      "says": "truthCheckVerdict pass; cmoV2 passed; ctcEditorialQuality (ctc-editorial-quality@0.1) pass; releaseAllowed true",
+      "actualScope": "Historical, dated by its product sha 2faf90e6 and the evidence retrieved 2026-10-26/29. Channel controlled_preview only. Says nothing about client reception, nor about factual adequacy to the buyer question.",
+      "notRequalified": true
+    },
+    {
+      "artifact": "article-review.json",
+      "says": "release.allowed true; cmoV2Conformance passed; contentPass passed; editorialQuality (ctc-editorial-quality@0.1) pass with 6 signals",
+      "actualScope": "scope: structural, substantiveQuality: not_demonstrated. Its own notMeasured list excludes buyer_question_fit, factual_usefulness, argument_quality, originality, source_authority and geo_seo_performance. A structural pass is not a statement about truth or usefulness."
+    },
+    {
+      "artifact": "editorial-quality.json",
+      "says": "verdict fail, with seven blocking findings",
+      "actualScope": "A different gate from the one in the receipt: gateVersion editorial-quality@0.3, role satellite, roleBasis default_decision_guide — a generic decision-guide profile. Its own notMeasured list also excludes factual_usefulness, argument_quality, originality and source_authority; substantiveQuality not_demonstrated.",
+      "explainedNotErased": "This fail is explained by two measurable facts, F6 and F7 below: the profile it applied is not the article's declared one, and the structures it measured are not the structures of the adapted document. It is neither erased nor requalified as a success."
+    },
+    {
+      "artifact": "textos/briefs/ctc-reading-cited-sources.json",
+      "says": "publication.humanReview.status pending, reviewer null, reviewedOn null",
+      "actualScope": "No human review has been completed. This session did not change it and must not."
+    },
+    {
+      "artifact": "content-document.json / resolved-surface.json",
+      "says": "publicationStatus draft; sourceAuthority UNCERTIFIED; indexingIntent/effectiveIndexing noindex; conversionAllowed false (ctaSuppressedReason document.conversionAllowed=false)",
+      "actualScope": "A review artifact. No publication, no public availability and no commercial availability follows from it."
+    },
+    {
+      "artifact": "evidence-clearance.json",
+      "says": "APPROVE_PUBLIC_USE for ev-rs-01..10, scope channel controlled_preview, decidedAt 2026-10-27; clientValidationDecision DO_NOT_VALIDATE for all ten; approvedPublicWording null; publicExcerpt null",
+      "actualScope": "Permission to show commit references and dates without links. It is not a client validation and not a licence to expose internal links. No entry was read as validation in this review."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocking",
+      "status": "verified_in_dossier",
+      "locus": {
+        "file": "content-document.json",
+        "blockId": "section-1:body",
+        "statementId": "stmt:9:section-1:2:s1"
+      },
+      "articleText": "The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief.",
+      "evidenceOfRightScope": {
+        "evidenceId": "ev-rs-01",
+        "source": "TextOS product commit 7fb96fe8c4efdeceeaa274d3faa8e373316612d2, 2026-10-26T15:28:22+00:00",
+        "excerpt": "action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable.",
+        "retrievedAt": "2026-10-26T15:28:22+00:00"
+      },
+      "defect": "The evidence states idempotence by the pair (brief, key). The article states non-repetition for the brief alone, dropping the second component of the key. The promise is therefore wider than the evidence quoted under it, which is also what the dossier's own reviewer checklist forbids ('Every factual sentence says no more than the evidence quoted under it', HUMAN-REVIEW.md).",
+      "verifiableWithoutProductAccess": true,
+      "noCodeChangeRequested": true,
+      "disposition": "correction_handed_to_writer",
+      "correctionExpected": "Limit the promise to the resumption of the same identified preparation. State the bound (idempotent per brief and key, so resuming one identified preparation does not re-send a request it already sent), not a general no-repeat guarantee for the brief.",
+      "doNotAssert": "That a new preparation re-reads a page when the snapshot is no longer reusable. That mechanism is described in the mandate from code at 2988d955 and is NOT carried by any approved excerpt in this dossier; this session could not read it (see blockers). Either new evidence of the right scope is added first, or the corrected sentence stays silent on it. ev-rs-03 ('fraîcheur exposée sans fausse garantie') supports exposing freshness without a guarantee; it does not support a re-read rule."
+    },
+    {
+      "id": "F2",
+      "severity": "to_correct",
+      "status": "verified_in_dossier",
+      "locus": {
+        "file": "content-document.json",
+        "blockId": "section-1:body",
+        "statementPosition": "third sentence of the first paragraph"
+      },
+      "articleText": "A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.",
+      "defect": "A causal generalisation about third-party tools. HUMAN-REVIEW.md classifies it as 'editorial', so no evidence is attached and no gate could challenge it; the classification does not make it true. No excerpt in this dossier observes the behaviour of any other tool.",
+      "gateLimitationObserved": "Statements classified editorial carry no evidence requirement in ctc-editorial-quality@0.1. A claim about other products can therefore pass unchallenged. Worth a gate note beyond this article.",
+      "disposition": "correction_handed_to_writer",
+      "correctionExpected": "Remove it, or replace it with the direct reason the bounds exist, attributing no unobserved behaviour to other tools."
+    },
+    {
+      "id": "F3",
+      "severity": "to_bound",
+      "status": "verified_in_dossier",
+      "locus": {
+        "file": "content-document.json",
+        "blockIds": [
+          "answer-1",
+          "section-4:body",
+          "figure:cited-page-path"
+        ]
+      },
+      "articleText": [
+        "answer-1: Nothing read this way turns into a statement by itself; it becomes material for a person to look at.",
+        "section-4:body: None of these passages is approved or offered to the writer until a person qualifies it.",
+        "figure caption: ... and only proposes passages, which a person then qualifies.",
+        "figure alt / boundary: Human step: Nothing proposed reaches the writer before a person decides."
+      ],
+      "evidenceOfRightScope": {
+        "evidenceId": "ev-rs-05",
+        "source": "TextOS product commit cf5b34af83e5fd28a09a3bf1adf0fa19b8cc641c, 2026-10-26T15:50:05+00:00",
+        "commitSubject": "feat: a2 — extraits candidats proposés par la préparation des sources, jamais approuvés",
+        "excerpt": "qualification par le geste humain existant ; rien d'approuvé ni d'offert au rédacteur.",
+        "scopeOfThatEvidence": "Candidate extracts produced by this source preparation. The commit subject names the object: candidate extracts proposed by source preparation, never approved."
+      },
+      "defect": "The four passages read as a rule over all sources and all TextOS articles. The evidence covers one preparation and its candidates.",
+      "disposition": "correction_handed_to_writer",
+      "correctionExpected": "Say explicitly that the description concerns this cited-source preparation and its candidate passages. Infer neither a mandatory human service nor a universal rule of research, monitoring or writing paths.",
+      "relatedBound": {
+        "evidenceId": "ev-rs-04",
+        "excerpt": "chaque page lue propose au plus 3 passages : occurrence démontrée, types, sujet et risques proposés",
+        "rule": "The ceiling of three passages is a property of this preparation. It is never to be presented as a general quota of the offering."
+      }
+    },
+    {
+      "id": "F4",
+      "severity": "to_correct_before_isolated_render",
+      "status": "verified_in_dossier",
+      "locus": {
+        "file": "content-document.json",
+        "blockId": "editorial-next-step:body"
+      },
+      "articleText": "The previous note explains who may say yes to a passage before an article can rely on it. Another note shows how an article that was produced is told apart from one that was checked.",
+      "measured": {
+        "brief.editorial.relatedDocumentIds": [
+          "textos-site:ctc:ctc-evidence-approved-per-article",
+          "textos-site:ctc:ctc-produced-is-not-validated"
+        ],
+        "content-document.relationships.relatedContentIds": [],
+        "resolved-surface.navigation.relatedContentIds": [],
+        "resolved-surface.navigation.showRelatedContent": false,
+        "article-structure.slotOrder.related.present": false
+      },
+      "destinationAvailability": [
+        {
+          "documentId": "textos-site:ctc:ctc-evidence-approved-per-article",
+          "publicationStatus": "draft",
+          "sourceAuthority": "UNCERTIFIED",
+          "indexingIntent": "noindex",
+          "briefHumanReview": "pending",
+          "availableToReader": false
+        },
+        {
+          "documentId": "textos-site:ctc:ctc-produced-is-not-validated",
+          "publicationStatus": "draft",
+          "sourceAuthority": "UNCERTIFIED",
+          "indexingIntent": "noindex",
+          "briefHumanReview": "pending",
+          "availableToReader": false
+        }
+      ],
+      "conclusion": "Both destinations exist as dossiers on this branch and neither is available to a reader. The mandate's condition for restoring the relations ('only if both destinations are really available and authorised') is not met.",
+      "disposition": "correction_handed_to_writer",
+      "correctionExpected": "Do not restore the relations. Adapt the conclusion so the article is usable on its own, with no reference the reader cannot follow."
+    },
+    {
+      "id": "F5",
+      "severity": "clarity_signal",
+      "status": "verified_in_dossier",
+      "locus": {
+        "blockIds": [
+          "lead:body",
+          "answer-1",
+          "section-1:body",
+          "figure:cited-page-path"
+        ]
+      },
+      "measured": {
+        "ctc-editorial-quality@0.1": "ev-rs-01 grounds 4 body slots (lead, answer, section-1, cited-page-path-caption); ev-rs-02 grounds 3 (answer, cited-page-path-caption, section-2); expected at most 2",
+        "editorial-quality@0.3": "ev-rs-01 grounds 5 slots including title and meta; ev-rs-02 grounds 4"
+      },
+      "defect": "The budget fact and the robots.txt reading fact return in the lead, the short answer, section 1 and the caption. Both gates signal it independently.",
+      "disposition": "correction_handed_to_writer",
+      "correctionExpected": "Reduce repetition. Keep the short answer; reserve the body for the conditions and limits. No artificial lengthening to reach a character count — the depth guide (2400 body chars, 500 per section) is a guide, not a target to pad towards."
+    },
+    {
+      "id": "F6",
+      "severity": "finding_new_this_review",
+      "status": "verified_in_dossier",
+      "title": "The adapted document reclassifies the article as a buyer decision guide; the brief does not.",
+      "measured": {
+        "brief.editorial.primaryTopicId": "how-we-build",
+        "brief.editorial.topicIds": ["how-we-build"],
+        "brief.editorial.audience": "reader-technical",
+        "brief.editorial.funnelStage": "awareness",
+        "intake.provenance.searchIntent": "informational",
+        "content-document.editorial.audience": "Buyer looking for a practical decision guide",
+        "content-document.editorial.funnelStage": "consideration",
+        "content-document.seo.searchIntent": "buyer_decision",
+        "editorial-quality.json.roleBasis": "default_decision_guide"
+      },
+      "consequence": "This divergence is the mechanical reason editorial-quality@0.3 applied a generic decision-guide profile and then reported 'Criteria to compare', 'Checking the fit with your situation' and 'Mistakes to avoid' as missing. The sections are absent because the article is a how-we-build engineering note, not because an engineering note is defective.",
+      "disposition": "correction_handed_to_writer",
+      "decision": {
+        "decidedBy": "F1 (session_01Bk8WCjAeHqefTieemeHH8B), 2026-12-03, relayed to this session",
+        "ruling": "The document aligns on the brief. Set content-document.editorial.audience, editorial.funnelStage and seo.searchIntent to the brief's declared values (reader-technical, awareness, informational). The brief is the accepted decision and the adapted document drifted from it; aligning restores the brief's authority and is the smallest change.",
+        "rejectedAlternative": "Declaring a how-we-build profile for this role would change the gate for every article. That is a separate lot, not a recovery gesture.",
+        "appliedHere": false,
+        "whyNotApplied": "These fields live in the files the writer's pass will touch. F1's sequence is evidence package first, slots second: F1's decision, the writer's hand. F1 refers to this item as F9 in its own numbering; the id F6 is kept here so this record and the markdown package stay cross-referenced."
+      }
+    },
+    {
+      "id": "F7",
+      "severity": "finding_new_this_review",
+      "status": "verified_in_dossier",
+      "title": "editorial-quality.json measured an input that is not the adapted document.",
+      "measured": {
+        "editorial-quality.json.measures.sectionCount": 0,
+        "editorial-quality.json.measures.sourceBlocks": 0,
+        "editorial-quality.json finding": "article.draft.heading-present — TextOS article requires at least one `heading` block; article.draft.claims-and-evidence — TextOS article requires at least one claimId",
+        "article-review.json.surfacePlan.observed.headingBlockIds": 7,
+        "article-review.json.surfacePlan.observed.sourceBlockIds": 5,
+        "article-review.json.editorialQuality.measures.sectionCount": 6,
+        "content-document.json.truth.claimIds": 37,
+        "content-document.json body heading blocks": 7,
+        "content-document.json body source blocks": 5
+      },
+      "conclusion": "The adapted document carries 7 heading blocks, 5 source blocks, 6 sections and 37 claimIds. The generic gate recorded 0 sections, 0 source blocks, no heading and no claimId. It did not measure the adapted document. Its fail therefore differs from the receipt's pass in both profile (F6) and input (F7) — two different measurements of two different things.",
+      "independentConvergence": {
+        "reportedBy": "F1, 2026-12-03, relaying the Writer lane's independent measurement on the same pinned head",
+        "theirMeasurement": "sectionCount 0, sourceBlocks 0, 'no heading' as blocking, against a document carrying 7 heading and 5 source blocks",
+        "thisSessionMeasurement": "6 sections, 5 source blocks, 7 heading blocks, 37 claimIds",
+        "status": "Two sessions, two paths, the same finding. Their figures are relayed, not re-derived here."
+      },
+      "noFingerprintOnTheGateResult": {
+        "status": "verified_in_container_2026-12-03",
+        "method": "Enumerated the keys of editorial-quality.json and of article-review.json's editorialQuality block, and searched both for any sha / hash / digest / fingerprint / documentId / timestamp key, at top level and nested.",
+        "result": "editorial-quality.json top-level keys are gateVersion, strategyVersion, role, roleBasis, scope, verdict, findings, measured, notMeasured, substantiveQuality, measures. No digest, no documentId, no timestamp. article-review.json's editorialQuality block likewise carries none, although the sibling cmoV2Conformance, contentPass and surfacePlan blocks each carry a documentId.",
+        "consequence": "A quality verdict cannot be tied to the bytes that produced it, so 'stale verdict' cannot be told apart from 'gate that cannot read this shape'. Reported by F1 from the Writer lane; independently confirmed on the files here.",
+        "perimeter": "The zero measures themselves belong to the Writer lane, and the fingerprint fix deserves its own lot. This session does not attempt to explain them."
+      },
+      "whatNoOneMayConclude": "No one concludes from this fail that the prose is at fault, and no one requalifies it as a pass. Carried by F1, recorded here.",
+      "disposition": "retained_by_ctc_p06",
+      "actionTaken": "Recorded. editorial-quality.json was not modified: a historical receipt is not requalified."
+    },
+    {
+      "id": "F8",
+      "severity": "finding_new_this_review",
+      "status": "verified_in_container_2026-12-03",
+      "title": "At the pinned product truth, no declared capability covers the reading of cited sources.",
+      "method": "Searched all 34 entities of product-manifest/textos-v0.capability-manifest.json (snapshotCommit 2faf90e681c1b0ccf345a80ea6e637fd89be88ab, snapshotCommittedAt 2026-10-29, SHA-256 recomputed 2026-12-03 and matching its pinned checksum) for source-preparation, cited, evidence-candidate, site-intelligence, crawl, fetch and robots, across entity ids, evidence commits, paths, tests, adrs, prohibitedClaims and knownLimits.",
+      "result": "Zero entities match. Zero evidence paths match. The mechanism this article describes therefore has, at that product truth, no implementationStatus, no publicationStatus, no allowedSurfaces and no publicationDecision.",
+      "doNotOverread": "coverage.kind is 'partial' and coverage.note states that 34 entities are declared and that several announced subjects are held elsewhere. Absence in the manifest is not evidence that the mechanism does not exist, and must not be converted into absence — the same discipline ev-rs-10 states for pages ('not_available never converted to absence').",
+      "consequence": "The article's factual properties rest on commit messages with epistemicStatus operator_supplied, not on manifest-declared product truth. Nothing here authorises presenting the mechanism as an available product property on a public surface. It supports keeping the design-note framing with its date and scope legible.",
+      "disposition": "retained_by_ctc_p06"
+    },
+    {
+      "id": "F9",
+      "severity": "blocking_before_presentation_as_current_product",
+      "status": "verified_in_dossier",
+      "title": "The dossier's evidence is dated; the article speaks in the present.",
+      "measured": {
+        "evidence retrievedAt": "ev-rs-01..09: 2026-10-26; ev-rs-10: 2026-10-29",
+        "evidence epistemicStatus": "operator_supplied (all ten)",
+        "evidence maxSupportStrength": "descriptive (all ten)",
+        "evidence limitations": "ev-rs-01..09: 'Commit message in French; quoted as written.'; ev-rs-10: 'Describes the generic site crawler used for owned-surface observation.'",
+        "product sha of that evidence": "2faf90e681c1b0ccf345a80ea6e637fd89be88ab",
+        "clearance decidedAt": "2026-10-27",
+        "title, description, answer, lead, body tense": "present"
+      },
+      "disposition": "retained_by_ctc_p06",
+      "requirement": "Keep the design-note framing with its date and scope legible, or complete the reception of the current path before any wording of availability. Announce no 2026-12-03 novelty: this review produced no new product observation, and ev-rs-10 is explicitly scoped to the generic site crawler used for owned-surface observation, not to the reception of the cited-source path.",
+      "note": "ev-rs-10 corroborates part of the discipline (robots-respecting, same-origin, read-only, bounded, no JS) for the generic crawler. It does not corroborate the cited-source path's client reception, nor all of its network properties."
+    },
+    {
+      "id": "F10",
+      "severity": "open_do_not_assert",
+      "status": "unverified",
+      "title": "Network assertions that remain open.",
+      "assertions": [
+        {
+          "locus": "section-3:body, statement 1",
+          "articleText": "When TextOS connects to a source, it refuses any address that is not public and connects to the exact address it has just checked, so a second lookup cannot send it elsewhere.",
+          "citedEvidence": "ev-rs-06, commit 03fbdf9, 2026-10-26: «lookup de connexion qui refuse toute adresse non publique et rend l'adresse vérifiée à la socket (pas de seconde résolution, pas de TOCTOU)»",
+          "whyStillOpen": "The claim is carried by a commit message, descriptive strength, operator_supplied. The implementations the mandate names — createPublicNetworkTransport() and the address pinning it performs — were not read by the independent review and could not be read by this session. Public network transport and address pinning: NOT VERIFIED."
+        },
+        {
+          "locus": "section-3:body, statement 2",
+          "articleText": "A cited source may be followed between its bare domain and its www version on the same port, and never from https down to http.",
+          "citedEvidence": "ev-rs-08, commit 55e3e8b, 2026-10-26: «la consultation d'une source citée suit site.fr ↔ www.site.fr (même port, jamais https → http) ;»",
+          "whyStillOpen": "followsSourceRedirect was not read. Bare-domain ↔ www redirect behaviour: NOT VERIFIED."
+        },
+        {
+          "locus": "F1",
+          "articleText": "the idempotency key construction and the freshness-dependent reuse of a snapshot",
+          "citedEvidence": "none in this dossier beyond ev-rs-01's «idempotente par (brief, clé)»",
+          "whyStillOpen": "The lookup by briefId and idempotencyKey, the per-trigger daily key ${trigger}:${date} and freshness-dependent reuse are reported by the mandate from code at 2988d955. This session could not read that code. Code-level key construction and reuse rule: NOT VERIFIED."
+        }
+      ],
+      "rule": "None of these is to be presented as a guarantee until the implementation is read. The corrections above are written so that nothing unverified is asserted.",
+      "disposition": "blocked_pending_product_access"
+    }
+  ],
+  "correctionsHandedToWriter": ["F1", "F2", "F3", "F4", "F5", "F6"],
+  "correctionsRetainedByCtcP06": ["F7", "F8", "F9"],
+  "blocked": ["F10"],
+  "notTouchedByThisSession": {
+    "files": [
+      "receipt.json",
+      "article-review.json",
+      "editorial-quality.json",
+      "evidence-clearance.json",
+      "evidence-usability.json",
+      "intake.json",
+      "adapt.json",
+      "article-structure.json",
+      "lineage.json",
+      "writer-outcome.json",
+      "content-document.json",
+      "resolved-surface.json",
+      "HUMAN-REVIEW.md",
+      "responses/*",
+      "textos/briefs/ctc-reading-cited-sources.json"
+    ],
+    "why": "Historical receipts are not requalified. Slot prose belongs to the Writer, and F1 holds the sequence: evidence package first, slots second, because both touch the same dossier files. The brief's publication.humanReview.status stays pending; no human review has been completed."
+  },
+  "blockers": {
+    "textos-v0-unreachable": {
+      "what": "No read access to gangster-nerd/textos-v0 from this session.",
+      "observed": "This session's GitHub access is scoped to gangster-nerd/textos-site. gh api repos/gangster-nerd/textos-v0 returns HTTP 403, 'GitHub access to this repository is not enabled for this session'. mcp__claude-code-remote__add_repo (read) was refused by this session's permission classifier. list_repos does show gangster-nerd/textos-v0 (private), so the account has access; this session does not.",
+      "consequence": "F10 stays unverified; the product sha pinned for this package is 2faf90e6, not 2988d955 and not 80c0aaac.",
+      "remedyNeeded": "A permission rule for mcp__claude-code-remote__add_repo, or the four commit bodies (7fb96fe, cf5b34a, 03fbdf9, 55e3e8b) and the three implementation sites (idempotency key construction and reuse, createPublicNetworkTransport, followsSourceRedirect) supplied as evidence of the right scope at a named sha.",
+      "f1Ruling": "F1, 2026-12-03: the permission restriction is not worked around, and commit bodies are not relayed as evidence, because that would make this package depend on a citation it cannot verify — the same fault refused for the shas. The four assertions stay NOT VERIFIED, as the correct answer rather than a fallback. F1 reports the tooling gap to Marc once."
+    }
+  },
+  "noPublication": {
+    "publicPublication": false,
+    "merge": false,
+    "tokensHeld": "none beyond local writing inside the assigned write-set"
+  }
+}
