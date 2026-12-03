@@ -182,6 +182,21 @@ describe("B. <html lang> dans l'EXPORT STATIQUE (out/)", () => {
     expect($("body").text()).toContain("Page not found");
   });
 
+  // Le 404 global n'a AUCUN layout parent : rien ne lui transmet le gabarit de titre,
+  // `og:description` ni `og:locale`. Il les reprend explicitement de `rootMetadata`.
+  //
+  // Régression mesurée en comparant l'export de production à celui de la branche, pas en relisant
+  // le fichier : le suffixe « | TextOS » et `og:description` avaient disparu, parce que
+  // `title.template` ne s'applique qu'aux segments ENFANTS d'un layout.
+  test.skipIf(!built)("out/404.html garde les métadonnées que la racine lui donnait", () => {
+    const $ = cheerio.load(readFileSync(path.join(OUT, "404.html"), "utf8"));
+    expect($("title").text()).toBe("Page not found | TextOS");
+    expect($('meta[property="og:description"]').attr("content")).toBe(
+      "Measure authority presence in AI answer engines — reproducibly and defensibly.",
+    );
+    expect($('meta[property="og:locale"]').attr("content")).toBe("en_US");
+  });
+
   // Les trois pages françaises mesurées sur l'export au SHA 6c3add64, où elles déclaraient toutes
   // `lang="en"`. Nommées une à une : c'est le défaut en vigueur sur la surface publique.
   test.skipIf(!built)("les pages françaises déclarent fr (défaut d'origine)", () => {
