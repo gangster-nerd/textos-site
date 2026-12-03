@@ -1,6 +1,7 @@
 # SITE-N2 — Relevé de preuves
 
-Sorties brutes. Produites sur `4433fe0`, arbre propre.
+Sorties brutes. Produites sur `7c47f0d`, arbre propre, après nettoyage des arbres de travail de
+porte (voir §6 — sans ce nettoyage les comptes et jusqu'aux échecs sont faux).
 
 ## 1. La preuve demandée, dans les DEUX sens
 
@@ -42,9 +43,13 @@ Tests  2 failed | 2 passed (4)
 **M2 — les empreintes redeviennent soixante-quatre zéros** :
 ```
 × DECISIVE: a not-measured verdict is never a pass, and carries no fabricated digest
-AssertionError: expected '0000000000000000000000000000000000000…' to be null
+AssertionError: an absent fingerprint must not be digest-shaped:
+  expected '0000000000000000000000000000000000000…' not to match /^[0-9a-f]{64}$/
 Tests  1 failed | 3 passed (4)
 ```
+La garde n'exige pas « égal à une sentinelle » mais « ne peut pas se lire comme un digest ».
+C'est l'exigence réelle, et elle survivra au passage des empreintes à `null` côté produit (§7 de la
+fiche).
 
 **M3 — `fidelityState` cesse de distinguer l'absence** :
 ```
@@ -84,14 +89,30 @@ rapport ; et `PP=0` bloque de toute façon l'indexabilité, donc le faux succès
 par un autre verrou. **Correctif latent, sans effet observable — c'est la bonne forme :** il agit au
 premier document headless reçu en JSON, c'est-à-dire au jalon suivant.
 
-## 4. Portes, sur la pointe livrée
+## 4. Portes, sur `7c47f0d`
 
 ```
 pnpm typecheck                                      → tsc --noEmit, aucune sortie
 pnpm vitest run tests/fidelity-not-measured.test.ts → Test Files 1 passed · Tests 4 passed
-pnpm verify:delivery (off + demo)                   → voir §6
-pnpm verify:product-manifest                        → voir §6
+pnpm vitest run tests/cse-ownership.test.ts         → Test Files 1 passed · Tests 27 passed
+pnpm verify:delivery (off + demo)                   → Delivery PASS
+pnpm verify:product-manifest                        → ✅ 17 provenance(s) résolue(s)
+a3r:report                                          → 12 rows | CP=12 FP=12 FP_NOT_MEASURED=0 …
+a3-corpus-report                                    → 12 rows, 0 indexable, 12 noindex
 ```
+
+### La porte a d'abord REFUSÉ ce lot, et elle avait raison
+
+```
+× conformance/fidelity-pass/result.ts n'a pas été modifié ici
+AssertionError: conformance/fidelity-pass/result.ts appartient à textos-v0 :
+  modifier le produit puis re-vendre
+```
+
+J'avais posé le mécanisme dans un fichier **vendu à l'identique depuis `textos-v0`** et scellé par
+sha256. Voir §6 de la fiche : `result.ts` est remis au scellé, le mécanisme est passé dans un
+fichier site-owned qui compose la forme du produit au lieu de la modifier. **La frontière était
+mesurable — `OWNERSHIP.json` est dans le dépôt — et je ne l'ai pas lue avant d'écrire.**
 
 ## 5. Ma faute, et c'est la deuxième fois aujourd'hui sur le même geste
 
@@ -116,3 +137,30 @@ restauration ». L'avoir écrit ne m'a pas empêché de le refaire. La parade n'
 c'est l'ordre : **commiter avant de muter**, toujours.
 
 ## 6. Portes de livraison
+
+## 6. Et la pollution des mesures, pour la troisième fois aujourd'hui
+
+Après une porte, `pnpm vitest run` a rapporté :
+
+```
+Test Files  4 failed | 6 passed (10)
+Tests  12 failed | 143 passed (155)
+```
+
+Douze échecs, dont les trois mêmes répétés quatre fois. Après `git worktree remove` sur les résidus
+de porte :
+
+```
+Tests  4 passed (4)
+```
+
+**Zéro échec réel.** Les copies de `tests/` laissées sous `.artifacts/` par les arbres de travail de
+la porte étaient au commit précédent, où l'import pointait encore vers `fidelity-pass` — elles
+échouaient sur une version du code qui n'existe plus, en s'exécutant avec le `cwd` de l'arbre
+principal.
+
+C'est la **troisième** fois dans la journée que l'absence d'`exclude: [".artifacts/**"]` sur `main`
+me fait lire un rouge qui ne mesure rien. Le correctif existe sur `chantier/i18n-d1-html-lang` et
+nulle part ailleurs. Ce n'est pas ce lot, et je ne l'y ajoute pas — mais à la troisième occurrence,
+ce n'est plus une gêne de poste de travail : c'est un instrument de mesure cassé sur le tronc, et
+deux lanes peuvent en tirer des conclusions opposées sur l'état du dépôt.

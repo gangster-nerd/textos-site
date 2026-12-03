@@ -79,9 +79,17 @@ Cette dernière ligne dit exactement le principe appliqué ici :
 > `null` (« non observable ») quand la méthode ne le produit pas — **jamais confondu avec `0`
 > mesuré**.
 
-J'ai donc repris le vocabulaire (`NOT_MEASURED`) et la règle (`null`, pas de zéros) au lieu de les
-inventer. Soixante-quatre zéros **ressemblent** à un sha256 : c'est précisément le genre d'absence
-déguisée en mesure que cette règle interdit.
+J'ai donc repris le vocabulaire (`NOT_MEASURED`) et le principe au lieu de les inventer.
+Soixante-quatre zéros **ressemblent** à un sha256 : c'est précisément le genre d'absence déguisée
+en mesure que cette règle interdit.
+
+**Mais la lettre de la règle — `null` — ne m'est pas accessible, et c'est la frontière de propriété
+qui l'interdit** (§6). `FidelityPassResult` déclare les empreintes `string`, et ce type est vendu à
+l'identique depuis `textos-v0`. Élargir à `string | null` est le bon correctif et **il appartient au
+produit**. Sous cette contrainte, la chaîne vide est la valeur la moins malhonnête disponible : elle
+ne peut pas être prise pour un digest, là où soixante-quatre zéros en ont exactement l'air. La garde
+n'exige donc pas « égal à `null` » mais « ne peut pas se lire comme un digest » — ce qui est
+l'exigence réelle, et qui survivrait au passage à `null` côté produit.
 
 **Un point où je ne m'abrite PAS derrière la maison.** `src/ctc-filter/core/run.ts:13` note qu'un
 verdict `UNKNOWN` « ne bloque pas ». Mais il s'agit d'un filtre produisant un ensemble de
@@ -95,7 +103,9 @@ compatibilité.
 ## 4. Un seul mécanisme, parce qu'il y avait deux fabrications
 
 Corriger chaque fichier aurait laissé deux endroits capables de réinventer le mensonge.
-`notMeasuredFidelityPass()` est nommé une fois dans `lib/` et utilisé par les deux rapports :
+`notMeasuredFidelityPass()` est nommé une fois dans
+`lib/content-surface-engine/conformance/fidelity-not-measured.ts` — fichier **site-owned**, voir §6 —
+et utilisé par les deux rapports :
 
 - `passed: false` — aucune porte en aval ne peut le prendre pour un document vérifié ;
 - empreintes `null` — rien ne ressemble à un digest réel ;
@@ -120,3 +130,45 @@ fondue dans les succès comme un document vérifié. Elle n'est ni l'un ni l'aut
   certification dont toutes les empreintes bougent mérite son propre examen, pas une inclusion
   silencieuse. `A3R-REPORT.json`, lui, se reproduit à l'octet sur `main` : il est emporté, avec les
   seuls champs que ce lot ajoute.
+
+## 6. La porte m'a refusé mon premier correctif, et elle avait raison
+
+J'avais posé le mécanisme **dans** `conformance/fidelity-pass/result.ts`. La porte de livraison a
+échoué :
+
+```
+× conformance/fidelity-pass/result.ts n'a pas été modifié ici
+AssertionError: conformance/fidelity-pass/result.ts appartient à textos-v0 :
+  modifier le produit puis re-vendre
+  expected '22344b6527f06ed01dc61d249b85e6f6daa61…' to be 'c77a3410d223ef08e25b4d3a88583c31220f7…'
+```
+
+`tests/cse-ownership.test.ts` rend mécanique une frontière que je ne connaissais pas : le CSE est
+réparti entre le **produit** (`textos-v0`, propriétaire du cœur portable et du contrat
+`ContentDocument`) et le **site** (renderer, intégration, politique de surface, conversion). Tout
+`conformance/fidelity-pass/` — `index.ts`, `markdown-evaluator.ts`, `result.ts` — est vendu à
+l'identique et scellé par sha256 dans `OWNERSHIP.json`, parmi vingt fichiers propriété du produit.
+
+**Et je ne pouvais pas prendre la voie légitime** — « modifier le produit puis re-vendre » — puisque
+`textos-v0` est en lecture seule dans mon mandat. Déclasser `result.ts` en `siteAdapted` et le
+re-sceller aurait contourné la garde en forkant un contrat du cœur produit : ce n'est pas une
+décision d'agent.
+
+`result.ts` est donc **remis au scellé** (`c77a3410d223ef08…`, vérifié identique octet pour octet),
+et le troisième état vit dans un fichier site-owned qui **compose** la forme du produit au lieu de
+la modifier. Tout fichier non listé dans `OWNERSHIP.json` est `site_owned` par construction
+(`scripts/cse-ownership.ts:42`), et `conformance/` en héberge déjà — `corpus-loader.ts`,
+`fixtures.ts`.
+
+**Ce que cet incident apprend, et qui vaut au-delà de ce lot :** j'ai choisi l'emplacement d'un
+mécanisme avant d'avoir mesuré à qui appartenait le fichier. La porte l'a attrapé, pas moi. Une
+frontière de propriété est une mesure disponible — `OWNERSHIP.json` est dans le dépôt — et je ne
+l'ai pas lue avant d'écrire.
+
+## 7. Un correctif qui reste à faire, côté produit, et qui n'est pas le mien
+
+Élargir `FidelityPassResult.sourceFingerprint` et `.documentFingerprint` à `string | null` dans
+`textos-v0`, puis re-vendre. C'est la seule façon d'exprimer l'absence d'empreinte au lieu de
+l'approcher. L'en-tête de `fidelity-not-measured.ts` le dit à l'endroit où quelqu'un le lira, et la
+garde en place ne s'y opposera pas : elle interdit une empreinte **en forme de digest**, pas une
+empreinte nulle.
