@@ -463,7 +463,8 @@ describe("refus JSON — code, status et traceId AU NIVEAU SUPÉRIEUR", () => {
     ]);
     const out = await readCapability("textos.list_github_connections@1", opts(fetchImpl));
     expect(out.diagnostic).toBe("refused_404_not_found");
-    expect(out.permittedDiagnosis).toMatch(/ne distingue PAS à lui seul/);
+    expect(out.permittedDiagnosis).toMatch(/ne distingue PAS à lui seul QUATRE cas/);
+    expect(out.permittedDiagnosis).toMatch(/VERSION non exposée/);
     expect(out.neverWrite).toContain("capacité non exposée (comme conclusion)");
     expect(out.traceIds).toEqual(["trace_404"]);
   });
@@ -888,8 +889,13 @@ describe("inférence d'exposition — et sa direction", () => {
     const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
     const notes = out.notes.join(" ");
     expect(notes).toMatch(/l'inférence inverse est INVALIDE/);
+    // Les QUATRE cas qu'un 404 recouvre, la version absente comprise.
+    expect(notes).toMatch(/quatre cas indiscernables/);
+    expect(notes).toMatch(/capacité absente/);
+    expect(notes).toMatch(/VERSION absente/);
     expect(notes).toMatch(/espace non autorisé masqué/);
     expect(notes).toMatch(/ressource absente/);
+    expect(notes).toMatch(/get_opportunities@99 rend 404 alors que @1 rend 401/);
     // Et le diagnostic permis ne conclut rien non plus.
     expect(out.permittedDiagnosis).toMatch(/ne distingue PAS à lui seul/);
     expect(out.neverWrite).toContain("capacité non exposée (comme conclusion)");

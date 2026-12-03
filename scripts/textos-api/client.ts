@@ -53,7 +53,7 @@ export const PERMITTED_DIAGNOSIS: Readonly<Record<DiagnosticCode, string>> = Obj
   refused_403:
     "refus applicatif — lire le code précis (capability_not_enabled, operation_disabled, refus de contrat)",
   refused_404_not_found:
-    "404 not_found ne distingue PAS à lui seul une capacité non exposée, un espace non autorisé masqué, ou une ressource absente — vérifier le cas exact (traceId, capacité, hôte, espace conservés)",
+    "404 not_found ne distingue PAS à lui seul QUATRE cas : une capacité non exposée, une VERSION non exposée d'une capacité qui existe, un espace non autorisé masqué, ou une ressource absente — vérifier le cas exact (traceId, capacité, hôte, espace conservés)",
   refused_503_api_temporarily_disabled: "interrupteur runtime/capacité à faire vérifier",
   refused_503_api_control_plane_not_ready: "control plane à vérifier",
   refused_other_problem: "refus JSON au niveau supérieur — conserver code, status, traceId",
@@ -100,6 +100,9 @@ export const NEVER_WRITE: Readonly<Record<DiagnosticCode, readonly string[]>> = 
  * témoin de F1 : `textos.get_opportunities@1` rend 401, tandis que
  * `textos.does_not_exist@1` et `textos.get_opportunities@99` rendent 404 `not_found`.
  * La route vérifie donc l'exposition AVANT l'authentification.
+ *
+ * Le cas `@99` — une VERSION inexistante d'une capacité qui existe — n'était pas dans
+ * le témoin de F1. Il porte le nombre de cas qu'un 404 recouvre de trois à quatre.
  */
 export const DIAGNOSTIC_NOTES: Readonly<Partial<Record<DiagnosticCode, readonly string[]>>> =
   Object.freeze({
@@ -108,7 +111,9 @@ export const DIAGNOSTIC_NOTES: Readonly<Partial<Record<DiagnosticCode, readonly 
       "cette inférence ne va QUE dans ce sens — voir le diagnostic 404",
     ]),
     refused_404_not_found: Object.freeze([
-      "l'inférence inverse est INVALIDE : un 404 n'établit PAS qu'une capacité n'est pas exposée, puisqu'il couvre aussi un espace non autorisé masqué et une ressource absente",
+      "l'inférence inverse est INVALIDE : un 404 n'établit PAS qu'une capacité n'est pas exposée",
+      "il recouvre quatre cas indiscernables sur ce seul statut : capacité absente, VERSION absente d'une capacité qui existe, espace non autorisé masqué, ressource absente",
+      "la version absente est mesurée : textos.get_opportunities@99 rend 404 alors que @1 rend 401 (vérifié le 2026-12-03T05:48Z sur cet hôte)",
     ]),
   });
 

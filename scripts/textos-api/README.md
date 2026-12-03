@@ -114,7 +114,7 @@ dernier ressort : un lecteur qui n'inspecterait que `error.code` perdrait le dia
 |---|---|---|
 | 401 `invalid_bearer_token` | authentification non reçue dans cet exécutant | « API indisponible », « accès métier validé » |
 | 403 | refus applicatif — lire le code précis (`capability_not_enabled`, `operation_disabled`, refus de contrat) | « scope absent » sur le seul statut |
-| 404 `not_found` | **ne distingue pas** à lui seul une capacité non exposée, un espace non autorisé masqué, ou une ressource absente — conserver `traceId`, capacité, hôte, espace, puis vérifier le cas exact | « capacité non exposée » comme conclusion |
+| 404 `not_found` | **ne distingue pas** à lui seul **quatre** cas : capacité non exposée, **version non exposée** d'une capacité qui existe, espace non autorisé masqué, ressource absente — conserver `traceId`, capacité, hôte, espace, puis vérifier le cas exact | « capacité non exposée » comme conclusion |
 | 503 `api_temporarily_disabled` | interrupteur runtime/capacité à faire vérifier | « jeton faux » |
 | 503 `api_control_plane_not_ready` | control plane à vérifier | liste vide |
 | redirection, HTML, non-JSON | transport ou contrat inattendu | réponse métier |
@@ -132,10 +132,17 @@ textos.get_opportunities@99    → 404 not_found
 ```
 
 Donc un **401 atteste que la capacité est exposée**. L'inverse est **faux** : un 404
-n'établit **pas** la non-exposition, puisqu'il couvre aussi un espace non autorisé masqué
-et une ressource absente. Les deux faces sont attachées aux diagnostics correspondants
-(`DIAGNOSTIC_NOTES`) et vérifiées par les contrôles, y compris le fait qu'aucune note
-d'exposition ne s'attache à un diagnostic qui ne la porte pas.
+recouvre **quatre** cas indiscernables sur ce seul statut —
+
+1. capacité absente ;
+2. **version absente d'une capacité qui existe** (`@99` rend 404 alors que `@1` rend 401) ;
+3. espace non autorisé masqué ;
+4. ressource absente.
+
+Les deux faces sont attachées aux diagnostics correspondants (`DIAGNOSTIC_NOTES`) et
+vérifiées par les contrôles, y compris le fait qu'aucune note d'exposition ne s'attache à
+un diagnostic qui ne la porte pas — un 403 qui hériterait de cette note produirait
+exactement la conclusion fausse que le contrat interdit.
 
 Ce tableau est **dans le code** (`PERMITTED_DIAGNOSIS` et `NEVER_WRITE` de `client.ts`),
 reporté dans chaque reçu, et vérifié par les contrôles.
