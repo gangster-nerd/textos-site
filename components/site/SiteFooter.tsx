@@ -5,9 +5,9 @@
 // destination restent anglais et sont marqués `lang="en"` hors document anglais, parce que les
 // pages derrière eux sont anglaises.
 import { LAYOUT_STRINGS, foreignLabelLang } from "@/lib/i18n/layout-strings";
-import type { Locale } from "@/lib/i18n/locales";
+import type { ContentLocale } from "@/lib/i18n/locales";
 
-export function SiteFooter({ locale }: { locale: Locale }) {
+export function SiteFooter({ locale }: { locale: ContentLocale }) {
   const year = new Date().getFullYear();
   const foreign = foreignLabelLang(locale);
   return (

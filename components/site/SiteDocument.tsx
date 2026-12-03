@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
-import type { Locale } from "@/lib/i18n/locales";
+import type { ContentLocale } from "@/lib/i18n/locales";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -26,7 +26,7 @@ export function SiteDocument({
   className,
   children,
 }: {
-  locale: Locale;
+  locale: ContentLocale;
   className?: string;
   children: ReactNode;
 }) {
