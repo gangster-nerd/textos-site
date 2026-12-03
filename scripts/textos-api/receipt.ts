@@ -12,7 +12,7 @@
  * état l'est.
  */
 
-import { CLIENT_VERSION } from "./capabilities";
+import { CLIENT_VERSION, type SectionCount } from "./capabilities";
 import type { Completeness, DiagnosticCode, ReadOutcome, Verdict } from "./client";
 
 /**
@@ -73,6 +73,9 @@ export interface ReceiptEntry {
   readonly completeness: Completeness;
   readonly partialReason: string | null;
   readonly businessEmpty: boolean;
+  /** Une section au moins est absente : « vide » ne peut pas être conclu. */
+  readonly emptinessUnknown: boolean;
+  readonly sections: readonly SectionCount[];
   readonly limits: string;
   readonly notes: readonly string[];
   readonly cursorStates: readonly string[];
@@ -119,6 +122,7 @@ export const STANDING_CAVEATS: readonly string[] = Object.freeze([
   "Aucune valeur de jeton n'entre dans ce reçu. L'en-tête Authorization est injecté par le proxy réseau pour cet hôte ; ce client ne l'écrit ni ne le lit.",
   "Aucune redirection n'est suivie : un autre alias sert le même déploiement mais n'est pas le même nom d'hôte.",
   "Un `result` bien formé mais vide est une réussite métier vide, jamais une panne.",
+  "« Vide » n'est écrit que si TOUTES les sections pertinentes sont connues ET vides. Une section absente de la réponse est INCONNUE, pas vide : le total ne compte alors que les sections connues, et ce reçu ne conclut pas à une absence de valeur dans l'espace.",
   "textos.list_documents@1 ne couvre au mieux que les 50 jobs d'import les plus récents, sans curseur : aucun inventaire historique exhaustif n'est établi par ce reçu.",
   'textos.list_github_connections@1 renvoie providerVerification "not_checked" : cette lecture n\'appelle pas GitHub, aucun accès au fournisseur n\'est testé.',
   "Une lecture PARTIELLE n'est pas une liste complète, quel que soit le nombre d'items comptés.",
@@ -158,6 +162,8 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
     completeness: o.completeness,
     partialReason: o.partialReason,
     businessEmpty: o.businessEmpty,
+    emptinessUnknown: o.emptinessUnknown,
+    sections: o.sections,
     limits: o.limits,
     notes: o.notes,
     cursorStates: o.pages.map((p) => p.cursorState),
@@ -221,7 +227,8 @@ const ALLOWED_KEYS: ReadonlySet<string> = new Set([
   "capabilityId", "scope", "expectedResultShape", "verdict", "diagnostic",
   "permittedDiagnosis", "neverWrite", "httpStatuses", "problemCodes", "problemTypes",
   "traceIds", "pagesReceived", "itemCount", "completeness", "partialReason",
-  "businessEmpty", "limits", "notes", "cursorStates",
+  "businessEmpty", "emptinessUnknown", "sections", "section", "count",
+  "limits", "notes", "cursorStates",
   "received", "refused", "notReceived", "partial", "allFiveReceived",
 ]);
 
@@ -381,7 +388,18 @@ export function renderReceiptText(receipt: Receipt): string {
     if (e.problemTypes.length > 0) push(`  type problème   ${e.problemTypes.join(", ")}`);
     push(`  traceId         ${e.traceIds.length > 0 ? e.traceIds.join(", ") : "—"}`);
     push(`  pages reçues    ${e.pagesReceived}`);
-    push(`  items comptés   ${e.itemCount}${e.businessEmpty ? "  (réussite métier vide — pas une panne)" : ""}`);
+    push(
+      `  items comptés   ${e.itemCount}${
+        e.businessEmpty ? "  (réussite métier vide — pas une panne)" : ""
+      }${e.emptinessUnknown ? "  (sections connues seulement — voir ci-dessous)" : ""}`,
+    );
+    for (const { section, count } of e.sections) {
+      push(`    ${section.padEnd(26)}${count === null ? "INCONNUE (section absente)" : count}`);
+    }
+    if (e.emptinessUnknown) {
+      push("  ⚠ ce reçu ne dit PAS que cet espace est vide : au moins une section");
+      push("    manque de la réponse, et une section absente est inconnue, pas vide.");
+    }
     push(`  complétude      ${e.completeness}${e.partialReason ? ` — ${e.partialReason}` : ""}`);
     if (e.cursorStates.length > 0) push(`  curseurs        ${e.cursorStates.join(" → ")}`);
     push(`  forme attendue  ${e.expectedResultShape}`);

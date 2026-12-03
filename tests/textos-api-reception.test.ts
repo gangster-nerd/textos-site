@@ -230,6 +230,103 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
     expect(notes).toMatch(/provenance.*: 2/);
   });
 
+  it("LE DÉFAUT CORRIGÉ : briefs et écarts présents, originSubjects absent ⇒ PAS « vide »", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [{ id: "b1" }, { id: "b2" }, { id: "b3" }],
+            runOpportunities: { status: "panel_selected", opportunities: [{ id: "e1" }, { id: "e2" }] },
+            // originSubjects ABSENT
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    // Le verdict de transport reste juste et ne bouge pas.
+    expect(out.verdict).toBe("received");
+    // Mais « vide » est REFUSÉ : une section absente est inconnue, pas vide.
+    expect(out.businessEmpty).toBe(false);
+    expect(out.emptinessUnknown).toBe(true);
+    // Le total compte les sections CONNUES : 3 briefs + 2 écarts.
+    expect(out.itemCount).toBe(5);
+    expect(out.sections).toEqual([
+      { section: "sujets d'origine", count: null },
+      { section: "briefs conservés", count: 3 },
+      { section: "écarts mesurés du run", count: 2 },
+    ]);
+    const notes = out.notes.join(" ");
+    expect(notes).toMatch(/COMPLÉTUDE INCONNUE/);
+    expect(notes).toMatch(/ne dit PAS que cet espace est vide/);
+    expect(notes).not.toMatch(/réussite métier vide/);
+  });
+
+  it("trois sections distinctes : « 0 sujet, 3 briefs » ne rend pas le même compte que l'inverse", async () => {
+    async function lire(payload: Record<string, unknown>) {
+      const { fetchImpl } = stubFetch([
+        () => jsonResponse(resultEnvelope("textos.get_opportunities@1", payload)),
+      ]);
+      return readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    }
+    const a = await lire({
+      scope: {},
+      originSubjects: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      persistedBriefs: [],
+      runOpportunities: { status: "no_panel_selected", opportunities: [{ id: "e" }, { id: "e2" }] },
+    });
+    const b = await lire({
+      scope: {},
+      originSubjects: [],
+      persistedBriefs: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      runOpportunities: { status: "no_panel_selected", opportunities: [] },
+    });
+    // Les deux espaces ne se décrivent pas pareil, même si un total unique les confondrait.
+    expect(a.sections.map((s) => s.count)).toEqual([3, 0, 2]);
+    expect(b.sections.map((s) => s.count)).toEqual([0, 3, 0]);
+    expect(a.businessEmpty).toBe(false);
+    expect(b.businessEmpty).toBe(false);
+    expect(a.emptinessUnknown).toBe(false);
+  });
+
+  it("« vide » n'est écrit que si les TROIS sections sont connues ET vides", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            originSubjects: [],
+            persistedBriefs: [],
+            runOpportunities: { status: "no_panel_selected", opportunities: [] },
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.businessEmpty).toBe(true);
+    expect(out.emptinessUnknown).toBe(false);
+    expect(out.itemCount).toBe(0);
+    expect(out.notes.join(" ")).toMatch(/réussite métier vide/);
+  });
+
+  it("aucun tableau d'écarts trouvé ⇒ section inconnue, jamais zéro", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            originSubjects: [],
+            persistedBriefs: [],
+            runOpportunities: { status: "no_panel_selected" }, // aucun tableau
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.sections[2]).toEqual({ section: "écarts mesurés du run", count: null });
+    expect(out.emptinessUnknown).toBe(true);
+    expect(out.businessEmpty).toBe(false);
+    expect(out.notes.join(" ")).toMatch(/aucun tableau d'écarts trouvé/);
+    expect(out.notes.join(" ")).toMatch(/décompte inconnu, pas zéro/);
+  });
+
   it("get_opportunities SIGNALE un originSubjects absent au lieu de l'effacer", async () => {
     const { fetchImpl } = stubFetch([
       () =>
@@ -243,7 +340,12 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
     ]);
     const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
     expect(out.verdict).toBe("received");
-    expect(out.notes.join(" ")).toMatch(/originSubjects ABSENT/);
+    // Le commentaire du descripteur promettait de SIGNALER sans effacer ; le compteur
+    // effaçait. Les deux disent maintenant la même chose.
+    expect(out.notes.join(" ")).toMatch(/sujets d'origine : section ABSENTE/);
+    expect(out.notes.join(" ")).toMatch(/INCONNUE, ce n'est pas « aucun »/);
+    expect(out.emptinessUnknown).toBe(true);
+    expect(out.businessEmpty).toBe(false);
   });
 
   it("no_panel_selected n'est jamais rendu comme « aucune source »", async () => {
@@ -261,9 +363,11 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
     const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
     const notes = out.notes.join(" ");
     expect(notes).toMatch(/n'implique PAS « aucune source »/);
-    expect(notes).toMatch(/originSubjects: 2 entrée/);
+    expect(notes).toMatch(/sujets d'origine : 2/);
     expect(out.itemCount).toBe(2);
     expect(out.businessEmpty).toBe(false);
+    // no_panel_selected n'empêche pas de compter les sujets.
+    expect(out.sections[0]).toEqual({ section: "sujets d'origine", count: 2 });
   });
 
   it("get_opportunities non reçu si un champ structurant manque", async () => {

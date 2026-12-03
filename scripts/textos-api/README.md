@@ -93,8 +93,38 @@ opérations sont `inline`.
   qualité ni sa publication**.
 - **Opportunités** : `originSubjects` est renseigné **avant** les branches liées à la
   disponibilité des mesures, donc `runOpportunities.status = "no_panel_selected"` ne
-  signifie **pas** « aucune source ». Si `originSubjects` manque, le client le
-  **signale** au lieu de l'effacer.
+  signifie **pas** « aucune source ».
+
+  **Trois sections sont décomptées séparément** — sujets d'origine, briefs conservés,
+  écarts mesurés du run — parce que « 3 sujets, 0 brief, 2 écarts » et « 0 sujet,
+  3 briefs, 0 écart » ne décrivent pas le même espace et ne doivent pas rendre le même
+  nombre.
+
+  Et **« vide » n'est écrit que si les trois sections sont connues ET vides.** Une
+  section absente de la réponse est **inconnue**, pas vide : le total ne compte alors
+  que les sections connues, et le reçu dit en clair qu'il ne conclut pas à une absence
+  de valeur.
+
+  ```
+    items comptés   5  (sections connues seulement — voir ci-dessous)
+      sujets d'origine          INCONNUE (section absente)
+      briefs conservés          3
+      écarts mesurés du run     2
+    ⚠ ce reçu ne dit PAS que cet espace est vide : au moins une section
+      manque de la réponse, et une section absente est inconnue, pas vide.
+  ```
+
+  C'était un défaut mesuré : le compteur ne regardait que `originSubjects` et rendait
+  `0` quand il manquait, donc `businessEmpty`, donc « réussite métier vide » — dans un
+  reçu qui affichait par ailleurs « 3 briefs ». L'en-tête du descripteur promettait
+  pourtant de **signaler sans effacer** ; c'est le compteur qui effaçait. **Le premier
+  `200` depuis l'exécutant webmaster est le jalon du lancement : s'il annonçait « vide »
+  un espace portant des briefs et des écarts, la preuve dirait le contraire de ce
+  qu'elle établit.**
+
+  Les clés sous lesquelles chercher les écarts du run sont une **hypothèse**, aucune
+  réponse 200 n'ayant été observée. Si aucune ne porte de tableau, le décompte est
+  **inconnu**, jamais zéro, et c'est signalé.
 
 ## Réception et diagnostics
 
@@ -461,7 +491,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-114 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+123 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,

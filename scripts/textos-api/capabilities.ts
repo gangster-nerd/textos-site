@@ -24,10 +24,62 @@ export type PaginationMode =
   /** Fenêtre bornée côté serveur, sans curseur : les N plus récents. */
   | "recent_window";
 
+/**
+ * Décompte d'une section d'un `result`.
+ *
+ * `count: null` signifie que la section est ABSENTE, donc INCONNUE — jamais zéro.
+ * Confondre les deux ferait annoncer « vide » un espace dont on n'a pas lu la section,
+ * et c'est exactement la faute que ce client refuse ailleurs (`null` n'est pas `0`,
+ * une représentation non lue n'est pas une contradiction).
+ *
+ * Le nom de la section est une VALEUR, pas une clé : les clés de corps métier
+ * (`originSubjects`, `persistedBriefs`…) sont interdites dans le reçu, et les utiliser
+ * comme clés ici ferait rougir le garde-fou à juste titre.
+ */
+export interface SectionCount {
+  readonly section: string;
+  readonly count: number | null;
+}
+
 /** Issue d'une validation de forme : conforme, ou non reçue avec le motif. */
 export type ShapeCheck =
-  | { ok: true; itemCount: number; notes: string[] }
+  | {
+      ok: true;
+      itemCount: number;
+      notes: string[];
+      /** Décomptes par section, quand la capacité en distingue plusieurs. */
+      sections?: readonly SectionCount[];
+    }
   | { ok: false; reason: string };
+
+/** Longueur d'un tableau, ou `null` s'il est absent ou n'est pas un tableau. */
+function countArray(v: unknown): number | null {
+  return Array.isArray(v) ? v.length : null;
+}
+
+/**
+ * Clés sous lesquelles les écarts mesurés d'un run PEUVENT se trouver.
+ *
+ * Aucune réponse 200 n'a été observée : cette liste est une hypothèse, pas un contrat.
+ * Si aucune ne porte de tableau, le décompte est `null` — inconnu — et c'est signalé.
+ * On ne rend jamais 0 faute d'avoir trouvé la clé.
+ */
+const RUN_GAP_KEYS: readonly string[] = Object.freeze([
+  "opportunities",
+  "gaps",
+  "items",
+  "results",
+  "measuredGaps",
+]);
+
+function countRunGaps(run: unknown): { count: number | null; key: string | null } {
+  if (!isPlainObject(run)) return { count: null, key: null };
+  for (const key of RUN_GAP_KEYS) {
+    const v = run[key];
+    if (Array.isArray(v)) return { count: v.length, key };
+  }
+  return { count: null, key: null };
+}
 
 export interface CapabilityDescriptor {
   readonly capabilityId: string;
@@ -95,14 +147,35 @@ const getOpportunities: CapabilityDescriptor = {
     for (const key of ["scope", "persistedBriefs", "runOpportunities"]) {
       if (!(key in result)) return { ok: false, reason: `champ attendu absent : ${key}` };
     }
-    // `originSubjects` : absence signalée, jamais effacée silencieusement.
-    if (!("originSubjects" in result)) {
-      notes.push("originSubjects ABSENT de la réponse — signalé, non interprété comme « aucune source »");
-    } else if (!Array.isArray(result.originSubjects)) {
-      notes.push("originSubjects présent mais n'est pas un tableau — signalé");
-    } else {
-      notes.push(`originSubjects: ${result.originSubjects.length} entrée(s)`);
+
+    // TROIS SECTIONS DISTINCTES. « 3 sujets, 0 brief, 2 écarts » et « 0 sujet,
+    // 3 briefs, 0 écart » ne décrivent pas le même espace et ne doivent pas rendre le
+    // même nombre. Un total unique les écrasait, et un total tiré du SEUL
+    // `originSubjects` effaçait les deux autres — au point d'annoncer « réussite
+    // métier vide » un espace portant des briefs et des écarts mesurés.
+    const subjects = countArray(result.originSubjects);
+    const briefs = countArray(result.persistedBriefs);
+    const gaps = countRunGaps(result.runOpportunities);
+    const sections: readonly SectionCount[] = Object.freeze([
+      { section: "sujets d'origine", count: subjects },
+      { section: "briefs conservés", count: briefs },
+      { section: "écarts mesurés du run", count: gaps.count },
+    ]);
+
+    // Une section absente est INCONNUE, pas vide — et c'est dit, pas effacé.
+    for (const { section, count } of sections) {
+      notes.push(
+        count === null
+          ? `${section} : section ABSENTE de la réponse — INCONNUE, ce n'est pas « aucun »`
+          : `${section} : ${count}`,
+      );
     }
+    if (gaps.count === null && isPlainObject(result.runOpportunities)) {
+      notes.push(
+        "aucun tableau d'écarts trouvé sous runOpportunities parmi les clés supposées — décompte inconnu, pas zéro",
+      );
+    }
+
     const run = result.runOpportunities;
     if (isPlainObject(run) && typeof run.status === "string") {
       // On ne recopie JAMAIS une valeur de réponse telle quelle dans une note : les
@@ -122,11 +195,11 @@ const getOpportunities: CapabilityDescriptor = {
         );
       }
     }
-    const persisted = result.persistedBriefs;
-    notes.push(
-      `persistedBriefs: ${Array.isArray(persisted) ? `${persisted.length} entrée(s)` : "forme non tabulaire"}`,
-    );
-    return { ok: true, itemCount: Array.isArray(result.originSubjects) ? result.originSubjects.length : 0, notes };
+
+    // Le total ne somme que les sections CONNUES. Les inconnues ne valent pas 0, et
+    // c'est `client.ts` qui refuse d'en conclure « vide ».
+    const itemCount = (subjects ?? 0) + (briefs ?? 0) + (gaps.count ?? 0);
+    return { ok: true, itemCount, notes, sections };
   },
 };
 

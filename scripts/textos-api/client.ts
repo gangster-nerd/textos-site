@@ -15,6 +15,7 @@ import {
   type CapabilityDescriptor,
   type DocumentSignals,
   QUALIFICATION_CAPABILITY_ID,
+  type SectionCount,
   type ShapeCheck,
   extractDocumentSignals,
   projectDocumentDetail,
@@ -182,8 +183,19 @@ export interface ReadOutcome {
   /** Pages RÉELLEMENT reçues (pas demandées). */
   readonly pagesReceived: number;
   readonly itemCount: number;
-  /** Réussite métier vide : `result` bien formé mais vide. Jamais une panne. */
+  /**
+   * Réussite métier vide : `result` bien formé, toutes les sections pertinentes
+   * CONNUES, et toutes vides. Jamais une panne — et jamais déduite d'une section
+   * absente.
+   */
   readonly businessEmpty: boolean;
+  /**
+   * Au moins une section est absente de la réponse : on ne peut donc PAS dire « vide ».
+   * `businessEmpty` est alors faux, et ce drapeau dit pourquoi.
+   */
+  readonly emptinessUnknown: boolean;
+  /** Décomptes par section, pour les capacités qui en distinguent plusieurs. */
+  readonly sections: readonly SectionCount[];
   readonly traceIds: readonly string[];
   readonly notes: readonly string[];
   readonly pages: readonly PageRecord[];
@@ -495,6 +507,7 @@ export async function readCapability(
   const notes: string[] = [];
   const traceIds: string[] = [];
   const documentsDetail: Record<string, unknown>[] = [];
+  let sections: readonly SectionCount[] = [];
   let documentSignals: DocumentSignals | undefined;
   const isQualification = capability.capabilityId === QUALIFICATION_CAPABILITY_ID;
   const wantsDetail =
@@ -541,6 +554,7 @@ export async function readCapability(
       // une note. Le contrôle à sentinelles de tests/textos-api-reception.test.ts la
       // tient, et c'est lui qu'il faut croire plutôt qu'une relecture.
       pageNotes.push(...raw.shape.notes);
+      if (raw.shape.sections) sections = raw.shape.sections;
       if (isQualification) documentSignals = extractDocumentSignals(raw.result);
       if (wantsDetail && Array.isArray(raw.result)) {
         for (const doc of raw.result) {
@@ -639,10 +653,22 @@ export async function readCapability(
   if (verdict === "received" && completeness === "partial") {
     notes.push("INTERRUPTION — cette lecture n'est PAS une liste complète");
   }
-  // Un `result` bien formé mais vide est une réussite métier vide, jamais une panne.
-  const businessEmpty = verdict === "received" && itemCount === 0;
+  // « VIDE » EXIGE DES SECTIONS CONNUES. Une section absente est inconnue, pas vide :
+  // en conclure « réussite métier vide » ferait annoncer une absence de valeur dans un
+  // espace dont on n'a simplement pas lu une section. C'est la même distinction que
+  // `null` n'est pas `0`, et que `needs_representation` n'est pas une contradiction.
+  const unknownSections = sections.filter((s) => s.count === null);
+  const emptinessUnknown = verdict === "received" && unknownSections.length > 0;
+  const businessEmpty = verdict === "received" && itemCount === 0 && !emptinessUnknown;
   if (businessEmpty) {
     notes.push("réussite métier vide (result bien formé, 0 item) — ce n'est pas une panne");
+  }
+  if (emptinessUnknown) {
+    notes.push(
+      `COMPLÉTUDE INCONNUE — ${unknownSections.length} section(s) absente(s) de la réponse : ` +
+        `${unknownSections.map((s) => s.section).join(", ")}. Ce reçu ne dit PAS que cet espace est vide, ` +
+        "et le total ne compte que les sections connues",
+    );
   }
 
   return {
@@ -659,6 +685,8 @@ export async function readCapability(
     pagesReceived,
     itemCount,
     businessEmpty,
+    emptinessUnknown,
+    sections,
     traceIds,
     notes,
     pages,
