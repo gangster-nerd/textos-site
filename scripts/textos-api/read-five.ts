@@ -18,6 +18,7 @@
  *   2  erreur interne, ou violation du garde-fou de rédaction (aucun reçu écrit)
  */
 
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -89,6 +90,67 @@ export function transportPreconditionFailure(
     "  → `pnpm textos:read-five …` (le script pose la variable)\n" +
     "  → ou `NODE_USE_ENV_PROXY=1 tsx scripts/textos-api/read-five.ts …`"
   );
+}
+
+/**
+ * LA DESTINATION D'UN EXPORT DE DÉTAIL EST CONTRAINTE, ET LA CONTRAINTE SE MESURE.
+ *
+ * Trouvé en revue le 2026-12-03, et c'est d'une autre famille que mes autres défauts du
+ * jour : ce n'est pas un contrôle qui mentait, c'est une ÉCRITURE QUI ÉCHAPPAIT AU
+ * GARDE-FOU. L'export de détail s'écrit APRÈS `auditReceiptRedaction`, sur un chemin
+ * quelconque, et avec `--include-document-titles` il porte `originalName` — des titres de
+ * documents clients. Sa seule protection était une chaîne d'avertissement À L'INTÉRIEUR
+ * du fichier, qui ne protège que le lecteur qui l'ouvre déjà.
+ *
+ * Ce dépôt est PUBLIC. Un `--export-documents-detail ./detail.json` déposait donc du
+ * contenu métier privé dans l'arbre de travail d'un dépôt public — et le contrôle de
+ * sortie ne l'aurait pas vu : il cherche des FORMES (`env_`, `dpl_`, UUID, hôte), et
+ * UN TITRE DE DOCUMENT N'A PAS DE FORME. C'est la limite que j'avais écrite moi-même en
+ * resserrant ce contrôle, retournée contre moi.
+ *
+ * La règle : à l'intérieur d'un arbre git, la destination doit être IGNORÉE par git.
+ * `.artifacts/` l'est. Hors de tout arbre git, aucune contrainte — il n'y a rien à
+ * publier par accident. Et la contrainte est mesurée, pas conventionnelle : on demande
+ * à git, on ne suppose pas d'après le chemin.
+ */
+export interface ExportDestinationProbes {
+  /** Racine de l'arbre git contenant la destination, ou `null` hors de tout dépôt. */
+  readonly repoRoot: () => string | null;
+  /** `true` si git ignore ce chemin. */
+  readonly isIgnored: (absolutePath: string) => boolean;
+}
+
+export function exportDestinationRefusal(
+  absolutePath: string,
+  probes: ExportDestinationProbes,
+): string | null {
+  const root = probes.repoRoot();
+  if (root === null) return null; // hors de tout dépôt : rien à publier par accident
+  const inside = absolutePath === root || absolutePath.startsWith(`${root}/`);
+  if (!inside) return null;
+  if (probes.isIgnored(absolutePath)) return null;
+  return (
+    `destination refusée : ${absolutePath}\n` +
+    "Elle est DANS un arbre git et n'y est PAS ignorée. Un export de détail peut porter\n" +
+    "des titres de documents, et un titre n'a aucune forme reconnaissable : aucun contrôle\n" +
+    "de sortie ne le rattrapera s'il est committé.\n" +
+    "AUCUN FICHIER N'EST ÉCRIT. Choisissez une destination ignorée par git — `.artifacts/`\n" +
+    "l'est — ou un chemin hors du dépôt."
+  );
+}
+
+function gitExportProbes(): ExportDestinationProbes {
+  const run = (args: readonly string[], cwd: string): { code: number; out: string } => {
+    const r = spawnSync("git", [...args], { cwd, encoding: "utf-8" });
+    return { code: r.status ?? 1, out: (r.stdout ?? "").trim() };
+  };
+  return {
+    repoRoot: () => {
+      const r = run(["rev-parse", "--show-toplevel"], process.cwd());
+      return r.code === 0 && r.out.length > 0 ? r.out : null;
+    },
+    isIgnored: (abs) => run(["check-ignore", "-q", "--no-index", abs], process.cwd()).code === 0,
+  };
 }
 
 const RUNTIME_REFERENCE_NOT_SUPPLIED = "non fournie";
@@ -335,6 +397,11 @@ async function main(): Promise<number> {
     const documents = outcomes.find((o) => o.capabilityId === "textos.list_documents@1");
     const rows = documents?.documentsDetail ?? [];
     const target = resolve(detailPath as string);
+    const refus = exportDestinationRefusal(target, gitExportProbes());
+    if (refus) {
+      process.stderr.write(`${refus}\n`);
+      return 2;
+    }
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(
       target,

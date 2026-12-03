@@ -713,6 +713,9 @@ export async function readCapability(
   if (emptinessNotEstablished) {
     const notMeasured = notCounted.filter((s) => s.state === "not_measured");
     const abnormal = notCounted.filter((s) => s.state === "absent_unexpected");
+    // Un statut que ce client ne connaît pas n'est PAS une anomalie du produit : c'est
+    // une limite de ce client. Le confondre avec un défaut ferait signaler une évolution.
+    const unknown = notCounted.filter((s) => s.state === "unknown_to_this_client");
     notes.push(
       "« VIDE » NON ÉTABLI — le total ne compte que les sections décomptées, et ce reçu ne dit PAS que cet espace est vide" +
         (notMeasured.length > 0
@@ -720,6 +723,9 @@ export async function readCapability(
           : "") +
         (abnormal.length > 0
           ? ` ; ABSENCE ANORMALE à signaler : ${abnormal.map((s) => s.section).join(", ")}`
+          : "") +
+        (unknown.length > 0
+          ? ` ; INCONNU DE CE CLIENT, pas un défaut du produit : ${unknown.map((s) => s.section).join(", ")}`
           : ""),
     );
   }

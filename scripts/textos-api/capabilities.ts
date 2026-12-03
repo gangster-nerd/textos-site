@@ -28,7 +28,7 @@
  * 1.2.0  qualification des documents, hors des cinq
  * 1.3.0  décomptes par section, trois états, « vide » exige des sections décomptées
  */
-export const CLIENT_VERSION = "lot-a-reception/1.5.0";
+export const CLIENT_VERSION = "lot-a-reception/1.6.0";
 
 /** Mode de complétude attendu d'une lecture, selon son contrat réel. */
 export type PaginationMode =
@@ -67,7 +67,18 @@ export interface SectionCount {
    * - `absent_unexpected`  : absente là où la surface la garantit — défaut produit à
    *                          signaler, ou réponse ne venant pas de cette capacité.
    */
-  readonly state: "counted" | "not_measured" | "absent_unexpected";
+  /**
+   * `unknown_to_this_client` sépare une ÉVOLUTION DU PRODUIT d'un DÉFAUT DE CONTRAT.
+   * Les deux partageaient `absent_unexpected`, et la prose seule les distinguait : un
+   * consommateur qui filtre sur `state` lisait donc un statut nouveau comme une
+   * anomalie à signaler. La valeur inconnue n'est toujours PAS reportée — elle pourrait
+   * porter du métier — mais elle n'est plus présentée comme un défaut.
+   */
+  readonly state:
+    | "counted"
+    | "not_measured"
+    | "absent_unexpected"
+    | "unknown_to_this_client";
   /** Raison lisible, sans recopier aucune valeur de réponse. */
   readonly why?: string;
 }
@@ -139,7 +150,7 @@ function countRunGaps(run: unknown): SectionCount {
     return {
       section,
       count: null,
-      state: "absent_unexpected",
+      state: "unknown_to_this_client",
       why: "statut de run hors de l'union fermée connue — valeur NON reportée ; décompte indéterminable",
     };
   }

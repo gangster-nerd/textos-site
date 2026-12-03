@@ -13,7 +13,10 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { transportPreconditionFailure } from "../scripts/textos-api/read-five";
+import {
+  exportDestinationRefusal,
+  transportPreconditionFailure,
+} from "../scripts/textos-api/read-five";
 
 import {
   CAPABILITIES,
@@ -23,6 +26,7 @@ import {
   DOCUMENT_TITLE_FIELDS,
   projectDocumentDetail,
   resolveCapability,
+  type SectionCount,
 } from "@/scripts/textos-api/capabilities";
 import {
   type ClientOptions,
@@ -354,9 +358,15 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
         ),
     ]);
     const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
-    expect(out.sections[2]).toMatchObject({ count: null, state: "absent_unexpected" });
+    // `unknown_to_this_client`, PAS `absent_unexpected` : un statut que ce client ne
+    // connaît pas est une limite de ce client, pas une anomalie du produit. Les deux
+    // partageaient un état, et `state` est consommé pour construire les notes — un
+    // statut ajouté par le produit était donc annoncé comme une absence anormale.
+    expect(out.sections[2]).toMatchObject({ count: null, state: "unknown_to_this_client" });
     const notes = out.notes.join(" ");
     expect(notes).toMatch(/hors du vocabulaire connu/);
+    expect(notes).toMatch(/INCONNU DE CE CLIENT, pas un défaut du produit/);
+    expect(notes).not.toMatch(/ABSENCE ANORMALE/);
     expect(notes).not.toMatch(/panel_selected/);
   });
 
@@ -2120,4 +2130,94 @@ describe("read-five : importable sans effet de bord", () => {
 
     expect(readdirSync(bac), "un reçu a été écrit").toEqual([]);
   }, 130_000);
+});
+
+/**
+ * DESTINATION D'UN EXPORT DE DÉTAIL.
+ *
+ * Trouvé en revue : l'export s'écrivait APRÈS le garde-fou de rédaction, sur un chemin
+ * quelconque, et avec les titres il porte `originalName`. Ce dépôt est public, et
+ * UN TITRE DE DOCUMENT N'A AUCUNE FORME : le contrôle de sortie, qui cherche `env_`,
+ * `dpl_`, un UUID ou un hôte, ne le rattraperait jamais.
+ *
+ * La contrainte est MESURÉE auprès de git, pas déduite du chemin — un répertoire nommé
+ * `.artifacts` n'est pas forcément ignoré, et un chemin d'apparence anodine peut l'être.
+ */
+describe("destination d'un export de détail", () => {
+  const racine = "/depot";
+  const sondes = (root: string | null, ignores: readonly string[]) => ({
+    repoRoot: () => root,
+    isIgnored: (abs: string) => ignores.includes(abs),
+  });
+
+  it("hors de tout arbre git : aucune contrainte, il n'y a rien à publier par accident", () => {
+    expect(exportDestinationRefusal("/tmp/detail.json", sondes(null, []))).toBeNull();
+  });
+
+  it("hors de l'arbre, alors qu'un arbre existe : autorisé", () => {
+    expect(exportDestinationRefusal("/tmp/detail.json", sondes(racine, []))).toBeNull();
+  });
+
+  it("DANS l'arbre et ignoré : autorisé", () => {
+    const cible = "/depot/.artifacts/detail.json";
+    expect(exportDestinationRefusal(cible, sondes(racine, [cible]))).toBeNull();
+  });
+
+  it("DANS l'arbre et NON ignoré : REFUSÉ, et le refus dit pourquoi", () => {
+    const refus = exportDestinationRefusal("/depot/detail.json", sondes(racine, []));
+    expect(refus).not.toBeNull();
+    expect(refus).toContain("AUCUN FICHIER N'EST ÉCRIT");
+    expect(refus).toContain("aucune forme reconnaissable");
+  });
+
+  it("un chemin qui RESSEMBLE à l'arbre sans y être n'est pas pris pour l'arbre", () => {
+    // `/depot-public` commence par `/depot` sans être dedans.
+    expect(exportDestinationRefusal("/depot-public/detail.json", sondes(racine, []))).toBeNull();
+  });
+
+  it("la racine elle-même, non ignorée, est refusée", () => {
+    expect(exportDestinationRefusal(racine, sondes(racine, []))).not.toBeNull();
+  });
+});
+
+/**
+ * ÉVOLUTION DU PRODUIT ≠ DÉFAUT DE CONTRAT.
+ *
+ * Les deux partageaient `absent_unexpected`. La prose les distinguait, le champ machine
+ * non — et `state` EST consommé pour construire les notes, donc un statut ajouté par le
+ * produit était annoncé comme une « ABSENCE ANORMALE à signaler ».
+ */
+describe("statut de run inconnu : une limite de ce client, pas un défaut du produit", () => {
+  const sectionDuRun = (run: unknown): SectionCount | undefined => {
+    const check = resolveCapability("textos.get_opportunities@1").checkShape({
+      scope: "s",
+      persistedBriefs: [],
+      runOpportunities: run,
+      originSubjects: [],
+    });
+    expect(check.ok, "la forme doit être acceptée pour que les sections existent").toBe(true);
+    if (!check.ok) return undefined;
+    return check.sections?.find((sec) => sec.section.includes("run"));
+  };
+
+  it("un statut hors de l'union fermée n'est plus présenté comme une anomalie", () => {
+    const run = sectionDuRun({ status: "un_statut_que_le_produit_ajoutera", gaps: [] });
+    expect(run?.state).toBe("unknown_to_this_client");
+    expect(run?.count, "la valeur inconnue n'est PAS reportée").toBeNull();
+    expect(run?.why).not.toContain("défaut à signaler");
+    // Et la valeur inconnue elle-même ne ressort nulle part.
+    expect(run?.why).not.toContain("un_statut_que_le_produit_ajoutera");
+  });
+
+  it("un run `ready` sans tableau `gaps` reste un défaut de contrat", () => {
+    const run = sectionDuRun({ status: "ready" });
+    expect(run?.state).toBe("absent_unexpected");
+    expect(run?.why).toContain("défaut à signaler");
+  });
+
+  it("les deux cas ne partagent plus le même `state`", () => {
+    expect(sectionDuRun({ status: "inconnu", gaps: [] })?.state).not.toBe(
+      sectionDuRun({ status: "ready" })?.state,
+    );
+  });
 });
