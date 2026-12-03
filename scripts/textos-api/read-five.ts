@@ -19,6 +19,7 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -114,42 +115,76 @@ export function transportPreconditionFailure(
  * à git, on ne suppose pas d'après le chemin.
  */
 export interface ExportDestinationProbes {
-  /** Racine de l'arbre git contenant la destination, ou `null` hors de tout dépôt. */
-  readonly repoRoot: () => string | null;
-  /** `true` si git ignore ce chemin. */
+  /**
+   * Racine de l'arbre git contenant CE RÉPERTOIRE, ou `null` hors de tout dépôt.
+   *
+   * Prend le répertoire en argument au lieu de le deviner : la version précédente
+   * résolvait la racine depuis le répertoire de LANCEMENT, donc une destination située
+   * dans un AUTRE dépôt tombait hors de ma racine et passait pour « hors de tout
+   * dépôt ». La garde protégeait mon dépôt et laissait exposer celui du voisin.
+   */
+  readonly repoRootFor: (directory: string) => string | null;
+  /** `true` si git ignore ce chemin, index pris en compte. */
   readonly isIgnored: (absolutePath: string) => boolean;
+  /** `true` si ce chemin est DÉJÀ SUIVI par git. Ignoré et non suivi sont distincts. */
+  readonly isTracked: (absolutePath: string) => boolean;
 }
 
 export function exportDestinationRefusal(
   absolutePath: string,
   probes: ExportDestinationProbes,
 ): string | null {
-  const root = probes.repoRoot();
+  // La racine est résolue depuis le répertoire de la DESTINATION : si elle est non
+  // nulle, la destination est dans ce dépôt par construction — plus besoin de comparer
+  // des préfixes de chemin, et plus de dépôt voisin oublié.
+  const root = probes.repoRootFor(dirname(absolutePath));
   if (root === null) return null; // hors de tout dépôt : rien à publier par accident
-  const inside = absolutePath === root || absolutePath.startsWith(`${root}/`);
-  if (!inside) return null;
-  if (probes.isIgnored(absolutePath)) return null;
-  return (
-    `destination refusée : ${absolutePath}\n` +
-    "Elle est DANS un arbre git et n'y est PAS ignorée. Un export de détail peut porter\n" +
-    "des titres de documents, et un titre n'a aucune forme reconnaissable : aucun contrôle\n" +
-    "de sortie ne le rattrapera s'il est committé.\n" +
-    "AUCUN FICHIER N'EST ÉCRIT. Choisissez une destination ignorée par git — `.artifacts/`\n" +
-    "l'est — ou un chemin hors du dépôt."
-  );
+
+  const commun =
+    "Un export de détail peut porter des titres de documents, et un titre n'a aucune\n" +
+    "forme reconnaissable : aucun contrôle de sortie ne le rattrapera s'il est committé.\n" +
+    "AUCUN FICHIER N'EST ÉCRIT.\n" +
+    "  → une destination IGNORÉE par git et NON SUIVIE (`.artifacts/` l'est), ou un\n" +
+    "    chemin hors de tout dépôt.";
+
+  // SUIVI d'abord : un fichier déjà suivi reste suivi même s'il figure dans
+  // `.gitignore`, et `check-ignore` pouvait le déclarer ignoré. Ignoré ne veut pas dire
+  // non suivi, et c'est le suivi qui décide de ce qui part dans un commit.
+  if (probes.isTracked(absolutePath)) {
+    return `destination refusée : ${absolutePath}\nElle est DÉJÀ SUIVIE par git, qu'elle soit ignorée ou non.\n${commun}`;
+  }
+  if (!probes.isIgnored(absolutePath)) {
+    return `destination refusée : ${absolutePath}\nElle est dans l'arbre git ${root} et n'y est PAS ignorée.\n${commun}`;
+  }
+  return null;
 }
 
 function gitExportProbes(): ExportDestinationProbes {
+  // La destination peut ne pas exister encore : on interroge git depuis le premier
+  // ancêtre existant, sinon git échouerait et l'absence de réponse passerait pour
+  // « hors de tout dépôt » — une faiblesse de plus déguisée en permission.
+  const premierExistant = (dir: string): string => {
+    let d = dir;
+    for (;;) {
+      if (existsSync(d)) return d;
+      const parent = dirname(d);
+      if (parent === d) return d;
+      d = parent;
+    }
+  };
   const run = (args: readonly string[], cwd: string): { code: number; out: string } => {
     const r = spawnSync("git", [...args], { cwd, encoding: "utf-8" });
     return { code: r.status ?? 1, out: (r.stdout ?? "").trim() };
   };
   return {
-    repoRoot: () => {
-      const r = run(["rev-parse", "--show-toplevel"], process.cwd());
+    repoRootFor: (dir) => {
+      const r = run(["rev-parse", "--show-toplevel"], premierExistant(dir));
       return r.code === 0 && r.out.length > 0 ? r.out : null;
     },
-    isIgnored: (abs) => run(["check-ignore", "-q", "--no-index", abs], process.cwd()).code === 0,
+    isIgnored: (abs) =>
+      run(["check-ignore", "-q", abs], premierExistant(dirname(abs))).code === 0,
+    isTracked: (abs) =>
+      run(["ls-files", "--error-unmatch", "--", abs], premierExistant(dirname(abs))).code === 0,
   };
 }
 
@@ -344,6 +379,21 @@ async function main(): Promise<number> {
     includeDocumentTitles: wantsTitles,
   };
 
+  // LA DESTINATION EST JUGÉE AVANT TOUTE LECTURE.
+  //
+  // La version précédente la jugeait après : les réponses métier étaient déjà en
+  // mémoire quand la garde refusait. Refuser à ce moment-là empêche l'écriture mais pas
+  // la lecture, et un refus qui arrive après coup n'est pas une garde, c'est un regret.
+  let exportTarget: string | null = null;
+  if (wantsDetail || wantsQualification) {
+    exportTarget = resolve(detailPath as string);
+    const refus = exportDestinationRefusal(exportTarget, gitExportProbes());
+    if (refus) {
+      process.stderr.write(`${refus}\n`);
+      return 2;
+    }
+  }
+
   const outcomes: ReadOutcome[] = [];
   for (const capabilityId of toRun) {
     process.stderr.write(`→ ${capabilityId}\n`);
@@ -396,12 +446,8 @@ async function main(): Promise<number> {
   if (wantsDetail || qualification) {
     const documents = outcomes.find((o) => o.capabilityId === "textos.list_documents@1");
     const rows = documents?.documentsDetail ?? [];
-    const target = resolve(detailPath as string);
-    const refus = exportDestinationRefusal(target, gitExportProbes());
-    if (refus) {
-      process.stderr.write(`${refus}\n`);
-      return 2;
-    }
+    // Destination déjà jugée avant les lectures ; `exportTarget` est donc non nul ici.
+    const target = exportTarget as string;
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(
       target,

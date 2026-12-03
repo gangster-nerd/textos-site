@@ -2165,39 +2165,104 @@ describe("read-five : importable sans effet de bord", () => {
  * `.artifacts` n'est pas forcément ignoré, et un chemin d'apparence anodine peut l'être.
  */
 describe("destination d'un export de détail", () => {
-  const racine = "/depot";
-  const sondes = (root: string | null, ignores: readonly string[]) => ({
-    repoRoot: () => root,
-    isIgnored: (abs: string) => ignores.includes(abs),
+  /**
+   * Trois faiblesses relevées par Marc sur la version précédente, toutes corrigées ici
+   * et chacune avec son cas. Aucune fuite n'avait été observée ; c'est la garde qui
+   * était fausse, pas le dépôt qui était percé.
+   *
+   * 1. La racine était cherchée depuis le répertoire de LANCEMENT. Une destination dans
+   *    un AUTRE dépôt tombait donc hors de ma racine et passait pour « hors de tout
+   *    dépôt » : la garde protégeait mon dépôt et laissait exposer celui du voisin.
+   * 2. `check-ignore --no-index` déclarait ignoré un fichier DÉJÀ SUIVI listé dans
+   *    `.gitignore`. Ignoré et non suivi ne sont pas la même chose, et c'est le suivi
+   *    qui décide de ce qui part dans un commit.
+   * 3. La garde intervenait APRÈS les lectures : les réponses métier étaient déjà en
+   *    mémoire quand la destination était jugée. Un refus qui arrive après coup n'est
+   *    pas une garde, c'est un regret.
+   *
+   * Données synthétiques seulement : on n'éprouve pas une garde avec une réponse réelle.
+   */
+  const sondes = (opts: {
+    racines?: Record<string, string>;
+    ignores?: readonly string[];
+    suivis?: readonly string[];
+  }) => ({
+    repoRootFor: (dir: string) => opts.racines?.[dir] ?? null,
+    isIgnored: (abs: string) => (opts.ignores ?? []).includes(abs),
+    isTracked: (abs: string) => (opts.suivis ?? []).includes(abs),
   });
 
-  it("hors de tout arbre git : aucune contrainte, il n'y a rien à publier par accident", () => {
-    expect(exportDestinationRefusal("/tmp/detail.json", sondes(null, []))).toBeNull();
+  it("hors de tout dépôt : aucune contrainte, il n'y a rien à publier par accident", () => {
+    expect(exportDestinationRefusal("/tmp/detail.json", sondes({}))).toBeNull();
   });
 
-  it("hors de l'arbre, alors qu'un arbre existe : autorisé", () => {
-    expect(exportDestinationRefusal("/tmp/detail.json", sondes(racine, []))).toBeNull();
-  });
-
-  it("DANS l'arbre et ignoré : autorisé", () => {
+  it("dans un dépôt, ignorée et non suivie : autorisée", () => {
     const cible = "/depot/.artifacts/detail.json";
-    expect(exportDestinationRefusal(cible, sondes(racine, [cible]))).toBeNull();
+    expect(
+      exportDestinationRefusal(
+        cible,
+        sondes({ racines: { "/depot/.artifacts": "/depot" }, ignores: [cible] }),
+      ),
+    ).toBeNull();
   });
 
-  it("DANS l'arbre et NON ignoré : REFUSÉ, et le refus dit pourquoi", () => {
-    const refus = exportDestinationRefusal("/depot/detail.json", sondes(racine, []));
+  it("dans un dépôt et NON ignorée : refusée", () => {
+    const cible = "/depot/detail.json";
+    const refus = exportDestinationRefusal(
+      cible,
+      sondes({ racines: { "/depot": "/depot" } }),
+    );
     expect(refus).not.toBeNull();
+    expect(refus).toContain("PAS ignorée");
     expect(refus).toContain("AUCUN FICHIER N'EST ÉCRIT");
-    expect(refus).toContain("aucune forme reconnaissable");
   });
 
-  it("un chemin qui RESSEMBLE à l'arbre sans y être n'est pas pris pour l'arbre", () => {
-    // `/depot-public` commence par `/depot` sans être dedans.
-    expect(exportDestinationRefusal("/depot-public/detail.json", sondes(racine, []))).toBeNull();
+  it("FAIBLESSE 1 — une destination dans un AUTRE dépôt est refusée, pas ignorée", () => {
+    // La racine est résolue depuis le répertoire de la destination, donc un dépôt
+    // voisin est vu comme un dépôt. Avant, il passait pour « hors de tout dépôt ».
+    const cible = "/autre-depot/detail.json";
+    const refus = exportDestinationRefusal(
+      cible,
+      sondes({ racines: { "/autre-depot": "/autre-depot" } }),
+    );
+    expect(refus).not.toBeNull();
+    expect(refus, "le refus doit nommer le dépôt voisin").toContain("/autre-depot");
   });
 
-  it("la racine elle-même, non ignorée, est refusée", () => {
-    expect(exportDestinationRefusal(racine, sondes(racine, []))).not.toBeNull();
+  it("FAIBLESSE 2 — un fichier DÉJÀ SUIVI est refusé MÊME s'il est ignoré", () => {
+    const cible = "/depot/.artifacts/deja-suivi.json";
+    const refus = exportDestinationRefusal(
+      cible,
+      sondes({
+        racines: { "/depot/.artifacts": "/depot" },
+        ignores: [cible], // git le déclare ignoré…
+        suivis: [cible], // …mais il est suivi, donc il partira dans un commit
+      }),
+    );
+    expect(refus).not.toBeNull();
+    expect(refus).toContain("DÉJÀ SUIVIE");
+  });
+
+  it("le suivi est jugé AVANT l'ignorance : le refus nomme la bonne raison", () => {
+    const cible = "/depot/suivi-et-non-ignore.json";
+    const refus = exportDestinationRefusal(
+      cible,
+      sondes({ racines: { "/depot": "/depot" }, suivis: [cible] }),
+    );
+    expect(refus).toContain("DÉJÀ SUIVIE");
+    expect(refus).not.toContain("PAS ignorée");
+  });
+
+  it("FAIBLESSE 3 — la garde est appelée avant la première lecture", () => {
+    // Le contrôle porte sur l'ORDRE dans le source : la garde doit précéder la boucle
+    // de lectures. Un contrôle d'ordre vaut mieux qu'une relecture, parce qu'un
+    // déplacement futur de ces lignes le fera échouer.
+    const src = readFileSync(join(process.cwd(), "scripts/textos-api/read-five.ts"), "utf-8");
+    const garde = src.indexOf("exportDestinationRefusal(exportTarget");
+    const lecture = src.indexOf("outcomes.push(await readCapability(");
+    expect(garde, "appel de la garde introuvable").toBeGreaterThan(0);
+    expect(lecture, "boucle de lectures introuvable").toBeGreaterThan(0);
+    expect(garde, "la garde doit précéder les lectures").toBeLessThan(lecture);
   });
 });
 

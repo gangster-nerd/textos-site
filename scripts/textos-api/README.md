@@ -104,6 +104,27 @@ Hôte **unique**, en un seul morceau. Un autre alias sert le même déploiement 
 **n'est pas le même nom d'hôte**, et le secret réseau est enregistré par hôte. Le client
 utilise `redirect: "manual"` et **ne suit aucune redirection**.
 
+## La destination d'un export de détail est contrainte, et la contrainte est mesurée
+
+`--export-documents-detail` écrit un fichier qui, avec `--include-document-titles`, porte
+`originalName` — des titres de documents. **Un titre n'a aucune forme reconnaissable :
+aucun contrôle de sortie ne le rattrapera s'il est committé.** La destination est donc
+jugée, et jugée **avant la première lecture** : un refus qui arrive après les appels
+empêche l'écriture mais pas la lecture, et ce n'est pas une garde, c'est un regret.
+
+| destination | verdict |
+|---|---|
+| hors de tout arbre git | acceptée — rien à publier par accident |
+| dans un arbre git, ignorée **et** non suivie (`.artifacts/`) | acceptée |
+| dans un arbre git, non ignorée | **refusée**, sortie 2, aucun fichier écrit |
+| **déjà suivie** par git, même si `.gitignore` la liste | **refusée** — ignoré et non suivi sont deux choses, et c'est le suivi qui décide de ce qui part dans un commit |
+
+La racine du dépôt est résolue **depuis le répertoire de la destination**, pas depuis
+celui de lancement : sinon une destination située dans un **autre** dépôt tombe hors de
+la racine courante et passe pour « hors de tout dépôt ». La garde protégerait alors son
+propre dépôt en laissant exposer celui du voisin. Et c'est git qu'on interroge, jamais le
+chemin qu'on devine : un répertoire nommé `.artifacts` n'est pas forcément ignoré.
+
 ## Usage
 
 ```bash
