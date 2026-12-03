@@ -264,3 +264,54 @@ describe("D. hreflang dérivé de la table", () => {
     expect(emis.length === 0 || emis.length === Object.keys(alternateLanguagesFor("/") ?? {}).length).toBe(true);
   });
 });
+
+// ── E. Les métadonnées Open Graph suivent la locale du document ─────────────────────────────────
+
+describe("E. og:locale et og:title suivent la langue de la page", () => {
+  function meta(file: string, property: string): string | undefined {
+    return load(file)(`meta[property="${property}"]`).attr("content");
+  }
+
+  test.skipIf(!built)("chaque page déclarée porte l'og:locale de sa langue", () => {
+    const attendu: Readonly<Record<ContentLocale, string>> = { fr: "fr_FR", en: "en_US" };
+    for (const { locale, url } of declared) {
+      expect(meta(exportedFile(url), "og:locale"), url).toBe(attendu[locale]);
+    }
+  });
+
+  test.skipIf(!built)(
+    "les pages FRANÇAISES n'héritent plus d'un og:title anglais",
+    () => {
+      // Défaut mesuré : `rootMetadata` posait `og:title` et `og:description` EN DUR, en anglais,
+      // pour toutes les locales, et ils écrasaient ceux des pages. `/legal` et `/legal/cgv` —
+      // deux pages françaises — émettaient « TextOS — Authority Intelligence System ».
+      const ANGLAIS_RACINE = "TextOS — Authority Intelligence System";
+      for (const file of ["index.html", "legal.html", path.join("legal", "cgv.html")]) {
+        const full = path.join(OUT, file);
+        expect(meta(full, "og:locale"), file).toBe("fr_FR");
+        expect(meta(full, "og:title"), file).not.toBe(ANGLAIS_RACINE);
+        // Et l'og:title vaut le titre de la page : dérivé, jamais recopié.
+        const titre = load(full)("title").text();
+        expect(titre.length).toBeGreaterThan(0);
+        expect(meta(full, "og:title"), file).toBe(titre);
+      }
+    },
+  );
+
+  test.skipIf(!built)(
+    "la copie publique ANGLAISE est inchangée — aucune accroche n'a été réécrite",
+    () => {
+      // Le remède au défaut ci-dessus n'était pas de traduire l'accroche (décision éditoriale)
+      // mais de ne pas en imposer une aux pages françaises. Côté anglais, les deux chaînes du
+      // SHA 6c3add64 sont conservées au caractère près — ce test les épingle.
+      for (const file of ["en.html", "faq.html"]) {
+        const full = path.join(OUT, file);
+        expect(meta(full, "og:locale"), file).toBe("en_US");
+        expect(meta(full, "og:title"), file).toBe("TextOS — Authority Intelligence System");
+        expect(meta(full, "og:description"), file).toBe(
+          "Measure authority presence in AI answer engines — reproducibly and defensibly.",
+        );
+      }
+    },
+  );
+});

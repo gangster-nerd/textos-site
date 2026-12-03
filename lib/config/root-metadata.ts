@@ -1,6 +1,28 @@
 import type { Metadata } from "next";
 
+import type { ContentLocale } from "@/lib/i18n/locales";
 import { siteConfig } from "./site";
+
+/** Étiquette Open Graph d'une locale. Déclarée, jamais déduite d'un code ISO. */
+const OPEN_GRAPH_LOCALE: Readonly<Record<ContentLocale, string>> = {
+  fr: "fr_FR",
+  en: "en_US",
+};
+
+/**
+ * Accroche Open Graph par locale. L'anglais porte les chaînes du SHA `6c3add64`, inchangées.
+ * Le français n'en a AUCUNE, délibérément : en l'absence d'accroche, Next.js dérive `og:title` et
+ * `og:description` du titre et de la description de la page, qui sont français et déjà approuvés.
+ * Inventer une accroche française ici serait écrire de la copie publique.
+ */
+const OPEN_GRAPH_COPY: Readonly<Record<ContentLocale, { title?: string; description?: string }>> = {
+  fr: {},
+  en: {
+    title: "TextOS — Authority Intelligence System",
+    description:
+      "Measure authority presence in AI answer engines — reproducibly and defensibly.",
+  },
+};
 
 /**
  * Métadonnées de la racine documentaire — FACTORISÉES, parce qu'il y a désormais une racine par
@@ -14,7 +36,7 @@ import { siteConfig } from "./site";
  * est un lot distinct, à soumettre. La valeur est donc identique pour les deux racines — et
  * identique, octet pour octet, à celle de `app/layout.tsx` au SHA 6c3add64.
  */
-export function rootMetadata(): Metadata {
+export function rootMetadata(locale: ContentLocale): Metadata {
   return {
     metadataBase: new URL(siteConfig.origin),
     robots: siteConfig.allowIndexing
@@ -32,11 +54,28 @@ export function rootMetadata(): Metadata {
     openGraph: {
       type: "website",
       siteName: "TextOS",
+      // La locale du document, DÉCLARÉE. Elle manquait : les deux pages légales françaises
+      // n'émettaient aucun `og:locale`, et un aperçu de partage n'avait donc rien pour savoir
+      // dans quelle langue la page est écrite.
+      locale: OPEN_GRAPH_LOCALE[locale],
       // Origine provisoire : pas d'og:url absolu (valeur inconnue = absente, jamais fausse).
       ...(siteConfig.allowIndexing ? { url: siteConfig.origin } : {}),
-      title: "TextOS — Authority Intelligence System",
-      description:
-        "Measure authority presence in AI answer engines — reproducibly and defensibly.",
+      // `title` et `description` Open Graph : LES ANGLAIS SONT CONSERVÉS À L'IDENTIQUE, et il n'y
+      // en a aucun pour le français.
+      //
+      // Le défaut mesuré : ces deux valeurs étaient posées en dur, en anglais, pour TOUTES les
+      // locales — et elles ÉCRASAIENT celles des pages. Sur l'export, `/legal` et `/legal/cgv`,
+      // deux pages françaises, émettaient `og:title` « TextOS — Authority Intelligence System ».
+      //
+      // Le remède n'est PAS de les traduire : écrire une accroche française serait une décision
+      // éditoriale, pas une correction d'accessibilité. Pour le français, on les OMET — Next.js
+      // les dérive alors du `title` et de la `description` résolus de la page, donc du français
+      // déjà écrit et déjà approuvé. Rien n'est inventé.
+      //
+      // Et rien n'est perdu côté anglais : les deux chaînes sont celles du SHA 6c3add64, au
+      // caractère près. Vérifié sur l'export : `/en` et `/faq` émettent les mêmes `og:title` et
+      // `og:description` qu'avant ce lot.
+      ...OPEN_GRAPH_COPY[locale],
     },
   };
 }
