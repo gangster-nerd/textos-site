@@ -10,8 +10,8 @@ Produit par CTC P06 sur mandat de F1, instruction de Marc du 2026-12-03.
 | Branche de travail | `ctc/p06-paquet-preuves-reading-cited-sources-20261203` (isolée ; la branche de la PR #25 n'est pas touchée) |
 | PR #25 | **non fusionnée** ; jeton de fusion chez F1 |
 | Write-set utilisé | `textos/runs/ctc-reading-cited-sources/` — deux fichiers **nouveaux** uniquement |
-| Jetons | `GO COMMIT` (Marc, 2026-12-03). Pas de `GO PUSH`, pas de `GO MERGE` |
-| Publication | aucune. Pas de merge, pas de push, pas de relance programmée |
+| Jetons | `GO COMMIT` puis `GO PUSH` (Marc, 2026-12-03). **Pas de `GO MERGE`** |
+| Publication | aucune publication publique. Branche poussée sur `origin` ; pas de merge, pas de PR ouverte sans F1, pas de relance programmée |
 | Pendant machine-lisible | `evidence-review-2026-12-03.json` (même dossier) |
 
 ## 1. SHA produit épinglé, et pourquoi

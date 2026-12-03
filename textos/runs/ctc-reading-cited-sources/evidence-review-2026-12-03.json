@@ -373,8 +373,8 @@
   "noPublication": {
     "publicPublication": false,
     "merge": false,
-    "tokensHeld": "GO COMMIT, granted by Marc on 2026-12-03, covering the local commits of this package inside the assigned write-set. No GO PUSH and no GO MERGE.",
-    "pushStatus": "not pushed. git push was refused by this session's permission classifier ('Destructive or Unwanted Actions'); it was not retried and not worked around. Two independent reasons now stand against a push from here: no GO PUSH token, and the classifier refusal.",
-    "durability": "The commits live only in this ephemeral container. The full text of both files was relayed to F1 on 2026-12-03 for preservation, with the sha256 of each so the received copy can be checked rather than assumed."
+    "tokensHeld": "GO COMMIT then GO PUSH, both granted by Marc on 2026-12-03. GO PUSH covers pushing this work branch to origin. No GO MERGE: PR #25 is not merged, no pull request is opened for this branch without F1, and the merge token stays with F1.",
+    "pushStatus": "Pushed to origin on the work branch ctc/p06-paquet-preuves-reading-cited-sources-20261203 under GO PUSH. An earlier attempt, made before the token existed, was refused by this session's permission classifier and was neither retried nor worked around at that time; the token, not a workaround, is what changed.",
+    "durability": "Sealed on origin. Before the push, the full text of both files was relayed to F1 for preservation: the markdown verified byte-exact end to end, and the json required three of its seven parts to be resent after F1's per-part digests located them. That relay is now redundant with the branch, and is recorded because it is how the package survived the window in which it existed only in an ephemeral container."
   }
 }
