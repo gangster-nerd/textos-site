@@ -31,10 +31,8 @@ import { evaluateLifecycle } from "@/lib/content-surface-engine/lifecycle";
 import { evaluatePublicationPass } from "@/lib/content-surface-engine/publication";
 import { decideIndexable } from "@/lib/content-surface-engine/publication";
 import { computeLinkGraph, computeBacklinkCandidates } from "@/lib/content-surface-engine/link-graph";
-import {
-  evaluateMarkdownFidelityPass,
-  notMeasuredFidelityPass,
-} from "@/lib/content-surface-engine/conformance/fidelity-pass";
+import { evaluateMarkdownFidelityPass } from "@/lib/content-surface-engine/conformance/fidelity-pass";
+import { notMeasuredFidelityPass } from "@/lib/content-surface-engine/conformance/fidelity-not-measured";
 
 interface RowJson {
   slug: string;

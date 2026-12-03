@@ -15,12 +15,12 @@ import {
   evaluateContentPass,
   pickTextosContentPassProfile,
 } from "@/lib/content-surface-engine/conformance/content-pass";
+import { evaluateMarkdownFidelityPass } from "@/lib/content-surface-engine/conformance/fidelity-pass";
 import {
-  evaluateMarkdownFidelityPass,
   fidelityState,
   notMeasuredFidelityPass,
   type FidelityState,
-} from "@/lib/content-surface-engine/conformance/fidelity-pass";
+} from "@/lib/content-surface-engine/conformance/fidelity-not-measured";
 import { resolveContentSurface } from "@/lib/content-surface-engine/composition/resolve-content-surface";
 import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surface-policy";
 import { RenderReferenceBody } from "@/lib/content-surface-engine/renderer";

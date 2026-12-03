@@ -18,7 +18,7 @@ import {
   FIDELITY_NOT_MEASURED,
   fidelityState,
   notMeasuredFidelityPass,
-} from "@/lib/content-surface-engine/conformance/fidelity-pass";
+} from "@/lib/content-surface-engine/conformance/fidelity-not-measured";
 import { decideIndexable } from "@/lib/content-surface-engine/publication";
 
 const notMeasured = () =>
@@ -32,9 +32,12 @@ describe("an absent fidelity measurement is its own state", () => {
   test("DECISIVE: a not-measured verdict is never a pass, and carries no fabricated digest", () => {
     const fp = notMeasured();
     expect(fp.passed).toBe(false);
-    // Sixty-four zeros LOOK like a sha256. Absence must not be dressed as a measurement.
-    expect(fp.sourceFingerprint).toBeNull();
-    expect(fp.documentFingerprint).toBeNull();
+    // Sixty-four zeros LOOK like a sha256. Absence must not be dressed as a measurement, so the
+    // requirement is not "equals some sentinel" but "cannot be read as a digest".
+    for (const fingerprint of [fp.sourceFingerprint, fp.documentFingerprint]) {
+      expect(fingerprint, "an absent fingerprint must not be digest-shaped").not.toMatch(/^[0-9a-f]{64}$/);
+      expect(fingerprint).toBe("");
+    }
     expect(fp.issues.map((i) => i.code)).toEqual([FIDELITY_NOT_MEASURED]);
     expect(fp.issues[0].message).toContain("no authoritative Markdown source");
   });
