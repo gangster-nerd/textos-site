@@ -6,6 +6,7 @@
  * de l'API TextOS.
  */
 
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -1909,6 +1910,87 @@ describe("cloisonnement : aucun appel privé depuis une surface publique", () =>
     // L'URL d'invocation est la seule construite, et elle finit par /invoke.
     expect(invokeUrl(HOST, WORKSPACE)).toBe(
       `https://${HOST}/api/v1/workspaces/${WORKSPACE}/invoke`,
+    );
+  });
+});
+
+/**
+ * CONTRÔLE DE SORTIE — aucun identifiant interne dans les fichiers suivis.
+ *
+ * Ce dépôt est PUBLIC. Une version antérieure du README y a laissé un identifiant
+ * d'environnement, un identifiant d'espace et un nom d'hôte de certification.
+ *
+ * CE CONTRÔLE CHERCHE LA FORME, JAMAIS LA VALEUR. Un test qui vérifierait l'absence de
+ * l'identifiant réel en le citant pour le chercher le réintroduirait dans le dépôt
+ * public — le contrôle serait lui-même la fuite. Les motifs ci-dessous décrivent donc des
+ * *formes* d'identifiant, et ce fichier ne contient aucune valeur réelle.
+ *
+ * Il borne l'ensemble des fichiers suivis par git au lieu d'énumérer ceux que je
+ * soupçonne : un contrôle qui énumère les cas connus protège du passé.
+ */
+describe("contrôle de sortie : aucun identifiant interne dans les fichiers suivis", () => {
+  /** Chaque motif décrit une FORME. Aucun n'est une valeur réelle. */
+  const FORMES_INTERDITES: ReadonlyArray<{
+    readonly quoi: string;
+    readonly motif: RegExp;
+    readonly pourquoi: string;
+  }> = [
+    {
+      quoi: "identifiant d'environnement",
+      motif: /\benv_[0-9A-Za-z]{20,}\b/,
+      pourquoi: "désigne un environnement réel et ses secrets réseau",
+    },
+    {
+      quoi: "identifiant de déploiement",
+      motif: /\bdpl_[0-9A-Za-z]{20,}\b/,
+      pourquoi: "désigne un déploiement réel",
+    },
+    {
+      quoi: "hôte de déploiement de certification",
+      motif: /\btextos-git-[0-9a-z-]*\.vercel\.app\b/,
+      pourquoi: "nomme une surface interne servie",
+    },
+    {
+      quoi: "UUID d'espace",
+      // Un UUID nu, hors des exemples de forme explicitement neutralisés.
+      motif: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/,
+      pourquoi: "désigne un espace de travail réel",
+    },
+  ];
+
+  /**
+   * Les fichiers de test construisent des UUID synthétiques pour éprouver le client ;
+   * ils sont reconnaissables et ne désignent rien. Le reste du dépôt n'a pas ce droit.
+   */
+  const UUID_SYNTHETIQUES_TOLERES = /^tests\/textos-api-/;
+
+  const racine = process.cwd();
+  const suivis = execFileSync("git", ["ls-files", "-z"], {
+    cwd: racine,
+    encoding: "utf-8",
+    maxBuffer: 64 * 1024 * 1024,
+  })
+    .split("\0")
+    .filter((chemin) => chemin.length > 0);
+
+  it("borne tous les fichiers suivis, et il y en a", () => {
+    expect(suivis.length).toBeGreaterThan(20);
+  });
+
+  it.each(FORMES_INTERDITES)("aucune occurrence : $quoi", ({ motif, pourquoi }) => {
+    const coupables: string[] = [];
+    for (const chemin of suivis) {
+      if (motif.source.includes("{12}") && UUID_SYNTHETIQUES_TOLERES.test(chemin)) continue;
+      let contenu: string;
+      try {
+        contenu = readFileSync(join(racine, chemin), "utf-8");
+      } catch {
+        continue; // fichier binaire ou supprimé de l'index de travail
+      }
+      if (motif.test(contenu)) coupables.push(chemin);
+    }
+    expect(coupables, `forme interdite (${pourquoi}) dans : ${coupables.join(" ")}`).toEqual(
+      [],
     );
   });
 });

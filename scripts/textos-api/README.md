@@ -20,10 +20,24 @@ premier de son sens sans rougir.
 ## Le jeton
 
 **Ce client n'écrit, ne lit ni ne journalise aucun en-tête `Authorization`.** Il n'envoie
-que `content-type` et `accept`. Aucun identifiant, aucun secret, aucun fichier
-d'authentification n'entre dans le dépôt ni dans le reçu. Les reçus sont écrits sous
-`.artifacts/`, qui est ignoré par git. **Cet invariant-là est vérifié** par un contrôle
-sur les en-têtes réellement passés à `fetch`.
+que `content-type` et `accept`. **Cet invariant-là est vérifié** par un contrôle sur les
+en-têtes réellement passés à `fetch`. Aucune valeur de jeton, aucun identifiant
+d'authentification, aucun fichier d'authentification n'entre dans le dépôt ni dans le
+reçu. Les reçus détaillés sont écrits sous `.artifacts/`, qui est ignoré par git.
+
+**La portée de cette phrase est exactement celle-là, et pas plus large.** Elle parle des
+*identifiants d'authentification*. Elle ne dit pas, et ne pourrait pas dire, qu'aucun
+identifiant interne n'entre dans ce dépôt : ce dépôt est **public**, une documentation y
+parle forcément d'une cible, et une version antérieure de ce fichier y a laissé un
+identifiant d'environnement, un identifiant d'espace et un nom d'hôte de certification
+pendant une journée — trente lignes sous un invariant énoncé trop largement. Les
+paramètres sont depuis donnés en **exemple**, et le code ne code plus aucune cible en
+dur : `--host` et `--workspace` sont obligatoires. Un contrôle de sortie cherche désormais
+la **forme** de ces identifiants dans les fichiers suivis, pas leurs valeurs — un test qui
+chercherait la valeur réelle la réintroduirait.
+
+Retirer ces valeurs de HEAD ne les retire pas de l'historique public : cette décision-là,
+et celle d'une éventuelle rotation, ne m'appartiennent pas.
 
 ### Ce que ce client ne peut pas attester — et ce que le mandat affirmait à tort
 
@@ -34,12 +48,13 @@ là-bas.
 
 Le mandat d'origine de ce lot affirmait : « l'en-tête `Authorization` est injecté par le
 proxy réseau de cet environnement, pour cet hôte ». **C'était une intention, pas un état
-du système.** Mesuré le 2026-12-03 à 09:26 UTC sur `env_01147m3gFq8Nq8wrzbiefye8` :
+du système.** Mesuré le 2026-12-03 à 09:26 UTC sur l'environnement de cet exécutant :
+**aucun secret réseau n'y existait pour aucun hôte TextOS.**
 
-```
-network_secrets : api.perplexity.ai · api.vercel.com · console.neon.tech · openrouter.ai
-                  → AUCUN hôte TextOS
-```
+(L'inventaire des hôtes qui *portent* un secret réseau ne figure pas ici. Dans un dépôt
+public, la liste des services auxquels un environnement est authentifié est de la
+reconnaissance d'exploitation : elle n'apprend rien au lecteur sur le mécanisme, et
+beaucoup à qui cherche une surface. Le fait utile est celui énoncé ci-dessus.)
 
 Rien n'était donc injecté, et les `401 invalid_bearer_token` observés portaient une
 requête **sans aucune identification** — ce qui est exactement ce que le diagnostic
@@ -57,11 +72,16 @@ identification vérifiée.
 
 ## Cible
 
+`--host` et `--workspace` sont **obligatoires** : ce dépôt est public, aucune cible n'y
+est codée en dur, et les valeurs ci-dessous sont des **exemples de forme**, pas la cible.
+
 | | |
 |---|---|
-| hôte | `textos-git-cert-textos-v1-e2e-20261023-marcprp-5751s-projects.vercel.app` |
-| espace | `bb15b7e0-5319-4fb7-8e11-be14bd596221` |
+| hôte | `<hôte de votre déploiement>` — par exemple `mon-app.vercel.app` |
+| espace | `<identifiant de l'espace>` — un UUID |
 | route | `POST https://<hôte>/api/v1/workspaces/<espace>/invoke` (`content-type: application/json`) |
+
+Le mécanisme s'explique aussi bien, et mieux, sans valeurs réelles.
 
 Hôte **unique**, en un seul morceau. Un autre alias sert le même déploiement mais
 **n'est pas le même nom d'hôte**, et le secret réseau est enregistré par hôte. Le client
@@ -70,17 +90,29 @@ utilise `redirect: "manual"` et **ne suit aucune redirection**.
 ## Usage
 
 ```bash
-pnpm textos:read-five --executant "<étiquette de l'exécutant>"
+pnpm textos:read-five \
+  --host "<hôte de votre déploiement>" \
+  --workspace "<identifiant de l'espace>" \
+  --executant "<étiquette de l'exécutant>"
 
 # une seule lecture
-pnpm textos:read-five --executant "<étiquette>" --capability textos.list_documents@1
+pnpm textos:read-five --host "<hôte>" --workspace "<espace>" \
+  --executant "<étiquette>" --capability textos.list_documents@1
 
 # bornes
-pnpm textos:read-five --executant "<étiquette>" --max-pages 10 --timeout-ms 15000
+pnpm textos:read-five --host "<hôte>" --workspace "<espace>" \
+  --executant "<étiquette>" --max-pages 10 --timeout-ms 15000
 ```
 
-`--executant` est **obligatoire** : le reçu doit porter l'identité déclarée de
-l'exécutant. `--help` liste toutes les options.
+`--host`, `--workspace` et `--executant` sont **obligatoires**. Les deux premiers parce
+qu'un dépôt public n'est pas un endroit pour une cible interne, et parce qu'une cible
+explicite à chaque exécution vaut mieux qu'une cible implicite. Le troisième parce que le
+reçu doit porter l'identité déclarée de l'exécutant. `--help` liste toutes les options.
+
+La **référence runtime** (`--runtime-deployment`, `--runtime-sha`, `--runtime-ref`,
+`--runtime-observed-at`) n'a pas non plus de valeur par défaut : un identifiant de
+déploiement est interne, et une référence codée en dur vieillit sans que personne
+n'intervienne. Non fournie, le reçu déclare sa fraîcheur **inconnue** — ce qui est exact.
 
 Codes de sortie : `0` les cinq lectures reçues et non partielles · `1` reçu produit mais
 réception incomplète · `2` erreur interne ou violation du garde-fou de rédaction (aucun

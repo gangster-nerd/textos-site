@@ -35,25 +35,27 @@ import {
   renderReceiptText,
 } from "./receipt";
 
-/** Cible du mandat. Hôte unique, en un seul morceau. */
-const DEFAULT_HOST =
-  "textos-git-cert-textos-v1-e2e-20261023-marcprp-5751s-projects.vercel.app";
-const DEFAULT_WORKSPACE = "bb15b7e0-5319-4fb7-8e11-be14bd596221";
+/**
+ * AUCUNE CIBLE PAR DÉFAUT — ce dépôt est PUBLIC.
+ *
+ * L'hôte et l'identifiant d'espace sont des identifiants internes. Les coder en dur
+ * ici les publierait, et un dépôt public est visible de tout le monde. L'opérateur les
+ * fournit donc à chaque exécution, ce qui a aussi l'avantage de rendre la cible
+ * explicite au lieu de la laisser implicite — cohérent avec le reste de ce client, qui
+ * déclare ses hypothèses plutôt que de les supposer.
+ */
 
 /**
- * Référence runtime fournie par F1 : ATTENDUE, pas observée par ce script.
+ * Référence runtime : ATTENDUE quand elle est fournie, jamais observée par ce script.
  *
- * Corrigée le 2026-12-03 : la fusion de la PR #228 dans le tronc a redéployé et
- * déplacé l'alias à 05:32:44Z. Le tuple précédent
- * (dpl_EFTRhhJWDZGizmSdaiswWeD6cuTV / 2988d955…) était vrai la veille à 20:00Z et
- * faux depuis. L'HÔTE n'a pas changé — seul le SHA servi. C'est la raison d'être de
- * `observedAtUtc` : la référence vieillit, et le reçu doit montrer son âge plutôt
- * que de laisser croire qu'elle décrit le déploiement servi pendant l'appel.
+ * Pourquoi aucune valeur par défaut, et pourquoi `observedAtUtc` existe : le 2026-12-03,
+ * une fusion dans le tronc a redéployé et déplacé l'alias en cours de journée. Le tuple
+ * relevé la veille au soir était exact à l'heure de son relevé et faux quelques heures
+ * plus tard. L'hôte n'avait pas changé — seul le SHA servi. Une référence vieillit sans
+ * que personne n'intervienne, et le reçu doit montrer son âge plutôt que de laisser
+ * croire qu'elle décrit le déploiement servi pendant l'appel.
  */
-const F1_DEPLOYMENT = "dpl_25Xmn1cbH3qLPNDEYzoFVTZa1RZy";
-const F1_SHA = "80c0aaac0f41b85a63f3bd22ff442f53968fb0d7";
-const F1_REF = "cert/textos-v1-e2e-20261023";
-const F1_OBSERVED_AT = "2026-12-03T05:37:38Z";
+const RUNTIME_REFERENCE_NOT_SUPPLIED = "non fournie";
 
 function parseArgs(argv: readonly string[]): Map<string, string> {
   const out = new Map<string, string>();
@@ -93,8 +95,9 @@ async function main(): Promise<number> {
         "  --runtime-ref <v>             branche suivie par l'alias",
         "  --runtime-observed-at <v>     heure UTC du relevé de cette référence (ISO 8601)",
         "  --runtime-provenance <v>      d'où vient cette référence",
-        "  --host <v>               hôte, en un seul morceau",
-        "  --workspace <v>          identifiant d'espace",
+        "  --host <v>               hôte, en un seul morceau (OBLIGATOIRE)",
+        "  --workspace <v>          identifiant d'espace (OBLIGATOIRE)",
+        "                           Aucune cible n'est codée en dur : ce dépôt est public.",
         "  --capability <v>         n'exécuter qu'une des cinq lectures",
         "  --max-pages <n>          borne de sécurité de pagination (défaut 50)",
         "  --timeout-ms <n>         délai par appel (défaut 30000)",
@@ -136,8 +139,15 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const host = args.get("host") ?? DEFAULT_HOST;
-  const workspaceId = args.get("workspace") ?? DEFAULT_WORKSPACE;
+  const host = args.get("host");
+  const workspaceId = args.get("workspace");
+  if (!host || host === "true" || !workspaceId || workspaceId === "true") {
+    process.stderr.write(
+      "erreur : --host et --workspace sont OBLIGATOIRES. Ce dépôt est public : aucune\n" +
+        "cible n'y est codée en dur, et les identifiants internes ne s'y écrivent pas.\n",
+    );
+    return 2;
+  }
   const maxPages = Number(args.get("max-pages") ?? 50);
   const timeoutMs = Number(args.get("timeout-ms") ?? 30_000);
 
@@ -177,14 +187,17 @@ async function main(): Promise<number> {
     automaticallyVerified: false,
   };
 
+  // Pas de référence runtime par défaut non plus : un identifiant de déploiement est
+  // un identifiant interne, et une référence codée en dur vieillit sans que personne
+  // n'intervienne. Non fournie, le reçu déclare sa fraîcheur inconnue — ce qui est exact.
   const runtimeReference: RuntimeReference = {
-    deploymentId: args.get("runtime-deployment") ?? F1_DEPLOYMENT,
-    sha: args.get("runtime-sha") ?? F1_SHA,
-    ref: args.get("runtime-ref") ?? F1_REF,
-    observedAtUtc: args.get("runtime-observed-at") ?? F1_OBSERVED_AT,
+    deploymentId: args.get("runtime-deployment") ?? RUNTIME_REFERENCE_NOT_SUPPLIED,
+    sha: args.get("runtime-sha") ?? RUNTIME_REFERENCE_NOT_SUPPLIED,
+    ref: args.get("runtime-ref") ?? null,
+    observedAtUtc: args.get("runtime-observed-at") ?? null,
     provenance:
       args.get("runtime-provenance") ??
-      "fournie par F1 (session d'orchestration d'intégration), mesurée par elle via l'API Vercel ; non mesurée par ce client",
+      "aucune référence runtime fournie à cette exécution ; ce client n'en mesure aucune",
     observedByThisClient: false,
     caveat:
       "référence ATTENDUE : l'alias suit la branche et peut avoir changé depuis le relevé — ne pas présenter comme une mesure",
