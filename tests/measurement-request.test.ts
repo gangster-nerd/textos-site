@@ -9,6 +9,7 @@ import path from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { findClaim } from "@/lib/claims-registry";
+import { resolvePageFile } from "@/lib/routes/page-file";
 import { getCtaVariant } from "@/lib/conversion/cta-registry";
 import {
   ctaDeliveryViolations,
@@ -24,6 +25,16 @@ import {
 } from "@/lib/conversion/measurement-request-copy";
 
 const ROOT = process.cwd();
+
+/**
+ * Chemin ABSOLU du fichier d'une route, résolu dans son groupe de locale. Lève si la route
+ * n'existe plus : un `path.join` en dur renverrait un ENOENT muet sur le changement de groupe.
+ */
+function requirePageFile(segments: readonly string[]): string {
+  const file = resolvePageFile(ROOT, segments);
+  if (file === null) throw new Error(`route introuvable dans tout groupe de locale : /${segments.join("/")}`);
+  return file;
+}
 const CTA = getCtaVariant("measurement_request")!;
 
 // Contexte par défaut : mode `live` complet — c'est l'état le plus exigeant, donc la meilleure
@@ -188,19 +199,20 @@ describe("modes de conversion — la livraison, jamais la proposition", () => {
 });
 
 describe("la copy ne peut pas venir d'ailleurs que du repo", () => {
-  const formPage = path.join(ROOT, "app", "request-measurement", "page.tsx");
-  const receivedPage = path.join(ROOT, "app", "request-measurement", "received", "page.tsx");
+  // Routes résolues dans leur groupe de locale (`app/(en)/…`), jamais reconstruites à la main.
+  const FORM = ["request-measurement"] as const;
+  const RECEIVED = ["request-measurement", "received"] as const;
   const formComponent = path.join(ROOT, "components", "conversion", "MeasurementRequestForm.tsx");
 
   test("les pages et le composant de formulaire existent dans le repo", () => {
-    for (const f of [formPage, receivedPage, formComponent]) {
-      expect(existsSync(f), f).toBe(true);
-    }
+    expect(resolvePageFile(ROOT, FORM), "/request-measurement").not.toBeNull();
+    expect(resolvePageFile(ROOT, RECEIVED), "/request-measurement/received").not.toBeNull();
+    expect(existsSync(formComponent), formComponent).toBe(true);
   });
 
   test("elles lisent le registre de copy, et ne codent aucun texte public en dur", () => {
-    for (const file of [formPage, receivedPage]) {
-      const src = readFileSync(file, "utf8");
+    for (const segments of [FORM, RECEIVED]) {
+      const src = readFileSync(requirePageFile(segments), "utf8");
       expect(src).toContain("measurement-request-copy");
       expect(src).not.toContain('"Request an Authority Presence measurement"');
       expect(src).not.toContain('"Request received."');
@@ -245,7 +257,7 @@ describe("la copy ne peut pas venir d'ailleurs que du repo", () => {
 
   test("la confirmation principale est identique en démo et en production", () => {
     // Le corps gouverné ne dépend d'aucun mode : aucune branche conditionnelle ne le touche.
-    const src = readFileSync(receivedPage, "utf8");
+    const src = readFileSync(requirePageFile(RECEIVED), "utf8");
     expect(src).toContain("confirmation.body");
     expect(src).not.toMatch(/isDemo\s*\?[^:]*confirmation/);
   });

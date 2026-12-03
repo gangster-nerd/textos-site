@@ -8,6 +8,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { dynamicPageFileExists } from "@/lib/routes/page-file";
+
 import { loadCollection, type ResolvedDocument } from "./content-loader";
 
 export interface ManifestEntry {
@@ -33,7 +35,7 @@ export function routedCollections(root: string): string[] {
   return readdirSync(contentRoot, { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
-    .filter((collection) => existsSync(path.join(root, "app", collection, "[slug]", "page.tsx")))
+    .filter((collection) => dynamicPageFileExists(root, collection))
     .sort();
 }
 

@@ -1,0 +1,155 @@
+/**
+ * ─── PROVENANCE ────────────────────────────────────────────────────────────────────────────────
+ * REPRIS de `site/langue-racine-et-registre-20261201` @ `cf0618dafdda8f50abe26464fdde76a9b44686a0`
+ * (branche de ce dépôt, `lib/i18n/copy-guards.ts`), commits `96761e5` et `cf0618d`. Travail de
+ * l'autre branche, pas le mien : l'inventaire des seize fichiers de garde, la table par langue, le
+ * repli des accents des deux côtés et l'arbitrage faux positif / faux négatif sont les siens.
+ *
+ * ADAPTÉ sur un seul point : `SITE_LOCALES` / `SiteLocale` → `CONTENT_LOCALES` / `ContentLocale`,
+ * qui est le nom de la même table dans cette branche. Aucun motif n'est ajouté, retiré ni modifié.
+ * ───────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * GARDES DE COPIE PAR LANGUE — ce qui empêche un overclaim de paraître, dans CHAQUE langue servie.
+ *
+ * LE DÉFAUT QUE CE MODULE CORRIGE, mesuré le 01/12/2026. Seize fichiers de `tests/` protègent la
+ * copie publique contre l'overclaim, et ils le font par motifs littéraux : `/garanti/i`,
+ * `/meilleur/i`, `/premier/i`, `/n°\s?1/i`, « automatically », « guaranteed citation »… Ces motifs
+ * sont FRANÇAIS ou ANGLAIS. Une page espagnole les franchirait tous sans effort : `garantizado`,
+ * `mejor`, `primero`, `nº 1` ne correspondent à aucun d'eux.
+ *
+ * Autrement dit : publier le site dans une langue de plus, en l'état, c'est publier de la copie
+ * commerciale SANS aucune protection contre l'overclaim — sur un site dont la doctrine est
+ * précisément « un texte qui ne peut pas prouver ce qu'il affirme est bloqué, pas édulcoré »
+ * (`copy-safety-rules.spec.md` §0).
+ *
+ * C'est la même classe de défaut que celle mesurée le même jour dans `textos-v0` sur la porte
+ * d'accomplissement du brief : une règle lexicale qui cesse SILENCIEUSEMENT de s'appliquer quand une
+ * langue s'ajoute. Elle ne rougit pas, elle ne dit rien — elle laisse simplement tout passer.
+ *
+ * CE QUE CE MODULE FAIT. Il déclare les motifs interdits PAR LANGUE, et son test de complétude
+ * NOMME une langue déclarée qui n'aurait pas ses motifs. Déclarer `es` dans `CONTENT_LOCALES` sans
+ * écrire ses motifs fait donc rougir la CI, au lieu de livrer une page espagnole sans garde.
+ *
+ * CE QU'IL NE FAIT PAS. Il ne remplace aucun test existant : les seize fichiers gardent leurs
+ * assertions, qui vérifient des surfaces précises. Il leur donne la liste que chacun recopiait, et
+ * il rend l'ajout d'une langue borné. Il ne juge aucune qualité éditoriale, et il ne décide pas
+ * qu'un texte est publiable : la publication reste une décision humaine (A1.5).
+ */
+import { CONTENT_LOCALES, type ContentLocale } from "./locales";
+
+export interface CopyGuard {
+  /** Identifiant stable, indépendant de la langue : c'est lui qui se cite dans un rapport. */
+  readonly id: string;
+  /** Motif à ne pas trouver dans la copie publique de cette langue. */
+  readonly pattern: RegExp;
+  /** Ce que ce motif trahirait, en une phrase. */
+  readonly reason: string;
+}
+
+/**
+ * Motifs INDÉPENDANTS de la langue : noms de concurrents, et chiffres absolus. Un nom propre ne se
+ * traduit pas, donc il se vérifie dans toutes les langues sans duplication.
+ */
+export const LOCALE_INDEPENDENT_GUARDS: readonly CopyGuard[] = [
+  {
+    id: "competitor-named",
+    pattern: /peec|profound|getmint/i,
+    reason: "Nommer un concurrent sur une surface publique engage une comparaison que rien n'étaye.",
+  },
+  {
+    id: "absolute-rank",
+    pattern: /n°\s?1|nº\s?1|no\.\s?1|#\s?1/i,
+    reason: "Un rang absolu est une comparaison de marché, jamais mesurée par TextOS.",
+  },
+];
+
+/**
+ * Motifs par langue. Repris des seize fichiers de test qui les portaient — ce module ne les invente
+ * pas, il les rassemble pour que l'ajout d'une langue soit borné.
+ *
+ * Une entrée manquante pour une langue déclarée est un DÉFAUT, pas un choix : le test de complétude
+ * la nomme. Ajouter une langue à `CONTENT_LOCALES` sans ses motifs fait rougir la CI.
+ */
+export const COPY_GUARDS: Readonly<Record<ContentLocale, readonly CopyGuard[]>> = {
+  fr: [
+    { id: "guarantee", pattern: /garanti/i, reason: "Aucune citation ni aucun résultat n'est garanti." },
+    { id: "superlative-best", pattern: /meilleur/i, reason: "Superlatif comparatif : rien ne l'établit." },
+    { id: "superlative-first", pattern: /premier/i, reason: "Antériorité de marché : rien ne l'établit." },
+    { id: "exhaustive-answers", pattern: /toutes les réponses/i, reason: "L'exhaustivité des réponses d'un moteur n'est pas observable." },
+    { id: "availability-date", pattern: /disponible (le|dès|en) /i, reason: "Une date d'ouverture engage une livraison non décidée." },
+  ],
+  en: [
+    { id: "guarantee", pattern: /guarantee|guaranteed citation/i, reason: "Aucune citation ni aucun résultat n'est garanti." },
+    { id: "superlative-best", pattern: /\bbest\b/i, reason: "Superlatif comparatif : rien ne l'établit." },
+    { id: "superlative-first", pattern: /\bfirst\b(?!\s+(sentence|lines|step))/i, reason: "Antériorité de marché : rien ne l'établit." },
+    { id: "automatic-citation", pattern: /get cited automatically|makes chatgpt cite|automatically cited/i, reason: "Aucun mécanisme automatique de citation n'existe." },
+    { id: "exhaustive-answers", pattern: /all (the )?answers/i, reason: "L'exhaustivité des réponses d'un moteur n'est pas observable." },
+    { id: "client-outcome", pattern: /\b(uplift|revenue|% increase|testimonial)\b/i, reason: "Aucun résultat client n'est établi par la mesure." },
+  ],
+};
+
+/** Toutes les gardes applicables à une langue : les siennes, plus celles qui ne dépendent d'aucune. */
+export function guardsFor(locale: ContentLocale): readonly CopyGuard[] {
+  return [...COPY_GUARDS[locale], ...LOCALE_INDEPENDENT_GUARDS];
+}
+
+/**
+ * REPLI DES ACCENTS, des DEUX côtés de la comparaison — et c'est le cœur de la correction.
+ *
+ * Deux pièges, mesurés le 01/12/2026 sur ces gardes mêmes :
+ *   1. l'accent COUPE la correspondance. `/garanti/i` attrape « garantizado » (par accident de
+ *      préfixe) mais PAS « garantía » : le même mot, accentué, échappe au filtre ;
+ *   2. pire, et je ne l'avais pas vu : une lettre accentuée a DEUX formes Unicode. `/mesuré/`
+ *      n'attrape pas « mesure » suivi d'un accent combinant. Une garde écrite avec un accent est
+ *      donc CONTOURNABLE EN SILENCE par un texte collé depuis une source en forme décomposée.
+ *
+ * Le remède est de replier les deux côtés — le texte ET le motif — vers une forme unique sans
+ * accent. Conséquence assumée : le repli élargit les correspondances, donc produit des faux
+ * positifs. La doctrine du site le tranche explicitement : « le linter préfère un faux positif
+ * (bloquer un texte sûr) à un faux négatif (laisser passer un overclaim) »
+ * (`copy-safety-rules.spec.md` §0). Un faux positif se lève en reformulant ; un faux négatif
+ * publie une promesse que rien n'étaye.
+ *
+ * Effet de bord utile et mesuré : replié, `/garanti/i` attrape désormais AUSSI « garantía ». La
+ * couverture d'une autre langue reste accidentelle et ne dispense d'aucune garde espagnole — mais
+ * elle cesse au moins d'être aléatoire selon l'accentuation.
+ */
+const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+const foldedPattern = new WeakMap<RegExp, RegExp>();
+
+function foldedOf(pattern: RegExp): RegExp {
+  const cached = foldedPattern.get(pattern);
+  if (cached) return cached;
+  // `fold` n'ôte que des marques combinantes : les échappements ASCII d'un motif (`\s`, `\b`,
+  // `(?!…)`) en sortent intacts. Un motif écrit sans accent est donc inchangé.
+  const built = new RegExp(fold(pattern.source), pattern.flags);
+  foldedPattern.set(pattern, built);
+  return built;
+}
+
+export interface GuardHit {
+  readonly guardId: string;
+  readonly matched: string;
+  readonly reason: string;
+}
+
+/**
+ * Les gardes que ce texte enfreint. Une liste vide ne dit PAS que le texte est publiable : elle dit
+ * qu'aucun motif connu n'y figure. C'est une condition nécessaire, jamais suffisante — la doctrine du
+ * site préfère un faux positif à un faux négatif, et l'acceptation reste humaine.
+ */
+export function copyGuardHits(text: string, locale: ContentLocale): readonly GuardHit[] {
+  const hits: GuardHit[] = [];
+  const haystack = fold(text);
+  for (const guard of guardsFor(locale)) {
+    const m = foldedOf(guard.pattern).exec(haystack);
+    if (m) hits.push({ guardId: guard.id, matched: m[0], reason: guard.reason });
+  }
+  return hits;
+}
+
+/** Les langues déclarées qui n'ont AUCUNE garde : le test de complétude les nomme. */
+export function localesWithoutGuards(): readonly string[] {
+  return CONTENT_LOCALES.filter((l) => (COPY_GUARDS[l] ?? []).length === 0);
+}

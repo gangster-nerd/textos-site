@@ -18,6 +18,8 @@ import {
 } from "@/lib/content-surface-engine/site-integration";
 import { serializeJsonLd } from "@/lib/schema-org/serialize";
 import { siteConfig } from "@/lib/config/site";
+import { openGraphLocale } from "@/lib/config/root-metadata";
+import { isContentLocale } from "@/lib/i18n/locales";
 import { deliveryContext } from "@/lib/conversion/delivery-context";
 
 export const dynamic = "force-static";
@@ -68,6 +70,13 @@ export async function generateMetadata({
       : {}),
     openGraph: {
       type: "article",
+      // DÉRIVÉE de la langue DÉCLARÉE du document, pas d'un littéral de page : c'est la dimension
+      // que `content-schema.ts` impose et que le lot L3 a rendue opposable. Sans cette ligne,
+      // cette page perdait `og:locale` — Next.js ne fusionne pas `openGraph` en profondeur, et un
+      // `openGraph` de page remplace entièrement celui du layout racine.
+      ...(isContentLocale(entry.document.identity.language)
+        ? { locale: openGraphLocale(entry.document.identity.language) }
+        : {}),
       title: compiled.metadata.openGraph.title,
       description: compiled.metadata.openGraph.description,
       ...(compiled.metadata.openGraph.url ? { url: compiled.metadata.openGraph.url } : {}),

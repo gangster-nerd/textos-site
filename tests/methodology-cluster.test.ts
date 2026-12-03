@@ -9,12 +9,25 @@ import path from "node:path";
 
 import { describe, expect, test } from "vitest";
 
+import { resolvePageFile } from "@/lib/routes/page-file";
+
 import { findCapability, isMarketableOn } from "@/lib/capability-registry";
 import { CLAIMS, findClaim } from "@/lib/claims-registry";
 import { loadCollection, loadDocument } from "@/lib/content/content-loader";
 import { getVisual } from "@/lib/visuals/visual-registry";
 
 const ROOT = process.cwd();
+
+/**
+ * Chemin ABSOLU du fichier d'une route, résolu dans son groupe de locale. Lève si la route
+ * n'existe plus : un `path.join` en dur renverrait un ENOENT muet sur le changement de groupe.
+ */
+function requirePageFile(segments: readonly string[]): string {
+  const file = resolvePageFile(ROOT, segments);
+  if (file === null) throw new Error(`route introuvable dans tout groupe de locale : /${segments.join("/")}`);
+  return file;
+}
+
 const SLUGS = [
   "authority-presence",
   "direct-indirect-total",
@@ -348,8 +361,8 @@ describe("CTA et frontmatter", () => {
 
 // ── Découvrabilité : un cluster maillé seulement depuis lui-même reste introuvable. ───────────
 describe("maillage entrant vers la page pilier", () => {
-  const HOMEPAGE = path.join(ROOT, "app", "page.tsx");
-  const FAQ_ROUTE = path.join(ROOT, "app", "faq", "[slug]", "page.tsx");
+  const HOMEPAGE = requirePageFile([]);
+  const FAQ_ROUTE = requirePageFile(["faq", "[slug]"]);
   const PILLAR = "/methodology/authority-presence";
 
   // La homepage construit désormais ses liens de méthodologie DEPUIS les documents publiés, pour
