@@ -15,7 +15,7 @@ est un autre dépôt et un autre chantier ».
 | **D1** — `<html lang>` devient la locale de la page, attesté sur le rendu | **livré**, `8ab982b` + `53f0d46` | [`D1-html-lang.md`](D1-html-lang.md) |
 | **L2** — arborescence de locales déclarée et sélecteur visible | **livré**, `ef9da2c` | [`L2-arborescence-et-selecteur.md`](L2-arborescence-et-selecteur.md) |
 | **L3** — dimension de langue du contenu | **livré** | [`L3-langue-du-contenu.md`](L3-langue-du-contenu.md) |
-| **L4** — `hreflang` complet et `sitemap` par locale | non commencé | — |
+| **L4** — `hreflang` et `sitemap` | **clos sans ajout** : déjà livré par L2, vérifié et verrouillé | [`L4-hreflang-et-sitemap.md`](L4-hreflang-et-sitemap.md) |
 | **L5** — négociation `Accept-Language` : **mesure d'abord** | non commencé | — |
 | **L6** — axe PAYS, distinct de la langue (GO de Marc) | non commencé | — |
 
