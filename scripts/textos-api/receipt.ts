@@ -12,7 +12,7 @@
  * état l'est.
  */
 
-import { CLIENT_VERSION, type SectionCount } from "./capabilities";
+import { CLIENT_VERSION, type SectionCount, type ShapeReport } from "./capabilities";
 import type { Completeness, DiagnosticCode, ReadOutcome, Verdict } from "./client";
 
 /**
@@ -76,6 +76,7 @@ export interface ReceiptEntry {
   /** Une section au moins n'est pas décomptée : « vide » ne peut pas être ÉTABLI. */
   readonly emptinessNotEstablished: boolean;
   readonly sections: readonly SectionCount[];
+  readonly shapeReport: ShapeReport;
   readonly limits: string;
   readonly notes: readonly string[];
   readonly cursorStates: readonly string[];
@@ -127,6 +128,7 @@ export const STANDING_CAVEATS: readonly string[] = Object.freeze([
   'textos.list_github_connections@1 renvoie providerVerification "not_checked" : cette lecture n\'appelle pas GitHub, aucun accès au fournisseur n\'est testé.',
   "Une lecture PARTIELLE n'est pas une liste complète, quel que soit le nombre d'items comptés.",
   "Les données synthétiques des contrôles locaux ne sont jamais présentées comme des résultats dogfood.",
+  "Le contrat de référence auquel la forme observée est comparée a été LU SUR LE CODE du produit, pas observé sur une réponse : plus solide qu'une supposition, moins solide qu'une observation. Un écart relevé ne tranche donc PAS qui a tort — le produit peut rendre autre chose, la réponse peut venir d'une autre surface, ou la lecture de code peut avoir été incomplète. Le relevé décrit ; il n'arbitre pas.",
   "Si une qualification de documents a été demandée, elle vit dans un artefact DISTINCT de ce reçu — ce reçu ne porte aucun de ses résultats. Elle diverge délibérément du classifieur du produit sur deux familles de cas, et toujours dans le même sens : ce client ne conclut JAMAIS « document exploitable » là où le produit ne le conclurait pas. Cette asymétrie est vérifiée par un contrôle, pas affirmée.",
 ]);
 
@@ -164,6 +166,7 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
     businessEmpty: o.businessEmpty,
     emptinessNotEstablished: o.emptinessNotEstablished,
     sections: o.sections,
+    shapeReport: o.shapeReport,
     limits: o.limits,
     notes: o.notes,
     cursorStates: o.pages.map((p) => p.cursorState),
@@ -229,6 +232,8 @@ const ALLOWED_KEYS: ReadonlySet<string> = new Set([
   "traceIds", "pagesReceived", "itemCount", "completeness", "partialReason",
   "businessEmpty", "emptinessNotEstablished", "sections", "section", "count",
   "state", "why",
+  "shapeReport", "match", "expectedPresent", "expectedMissing", "unexpected",
+  "observations",
   "limits", "notes", "cursorStates",
   "received", "refused", "notReceived", "partial", "allFiveReceived",
 ]);
@@ -411,6 +416,22 @@ export function renderReceiptText(receipt: Receipt): string {
     push(`  complétude      ${e.completeness}${e.partialReason ? ` — ${e.partialReason}` : ""}`);
     if (e.cursorStates.length > 0) push(`  curseurs        ${e.cursorStates.join(" → ")}`);
     push(`  forme attendue  ${e.expectedResultShape}`);
+    push(
+      `  forme OBSERVÉE  ${
+        e.shapeReport.match === "non_observe"
+          ? "non observée (aucun 200 reçu)"
+          : e.shapeReport.match === "conforme"
+            ? "conforme au contrat de référence"
+            : "ÉCART par rapport au contrat de référence"
+      }`,
+    );
+    if (e.shapeReport.expectedMissing.length > 0) {
+      push(`    clés attendues absentes : ${e.shapeReport.expectedMissing.join(", ")}`);
+    }
+    if (e.shapeReport.unexpected.length > 0) {
+      push(`    clés non décrites        : ${e.shapeReport.unexpected.join(", ")}`);
+    }
+    for (const o of e.shapeReport.observations) push(`    · ${o}`);
     push(`  limites         ${e.limits}`);
     for (const n of e.notes) push(`    · ${n}`);
     push();

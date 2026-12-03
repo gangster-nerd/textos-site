@@ -154,6 +154,39 @@ change.
 `outputContract`, mais rien ne le valide à l'exécution et la route rend le view-model
 brut. La forme attendue peut donc changer sans que le contrat soit versionné.
 
+### Le relevé de forme du premier `200` — il décrit, il n'arbitre pas
+
+Le contrat de référence auquel ce client se compare a été **lu sur le code du produit**,
+pas observé sur une réponse : plus solide qu'une supposition, **moins solide qu'une
+observation**. L'alignement n'est donc pas confirmé tant qu'une réponse réelle n'est pas
+arrivée — et six tests de ce dépôt ont déjà validé ce client contre un contrat inventé,
+ce qui est la raison de ne pas se fier à un banc vert.
+
+Chaque lecture porte donc un `shapeReport`, rendu dans le reçu :
+
+```
+  forme attendue  objet { scope, persistedBriefs, runOpportunities, originSubjects }
+  forme OBSERVÉE  ÉCART par rapport au contrat de référence
+    clés attendues absentes : originSubjects, productChangeOutcome, valueLoop
+    clés non décrites        : autreChoseEntierement
+    · clé(s) attendue(s) absente(s) : … — soit le produit rend autre chose que ce que
+      la lecture de code décrivait, soit cette réponse ne vient pas de cette capacité ;
+      non tranché ici
+```
+
+- `non_observe` **tant qu'aucun `200` n'est arrivé** — jamais « conforme » par défaut.
+- Un écart nomme **les trois causes possibles** sans en trancher aucune : le produit rend
+  autre chose, la réponse vient d'une autre surface, ou la lecture de code était
+  incomplète. Un contrôle vérifie que le relevé ne porte aucun verdict du type « défaut
+  du produit ».
+- Il ne porte que des **noms de clés** et des étiquettes du vocabulaire connu, jamais une
+  valeur de réponse — y compris pour un sixième statut de run, décrit comme possible et
+  non recopié.
+
+C'est aussi la raison pour laquelle l'état `absent_unexpected` est formulé comme une
+**description** : il constate un écart avec un contrat lu sur du code, et ne dit pas qui
+a tort.
+
 ## Réception et diagnostics
 
 **Réussite conforme** : HTTP `200` + JSON + `kind: "result"` + le `capabilityId` demandé
@@ -519,7 +552,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-126 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+135 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,

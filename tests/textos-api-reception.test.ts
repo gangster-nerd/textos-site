@@ -524,6 +524,201 @@ describe("formes de result — le contrat réel, pas le contrat supposé", () =>
 
 /* ------------------------------------------------------------------------- */
 
+describe("relevé de forme du premier 200 — décrit, n'arbitre pas", () => {
+  /**
+   * Le contrat de référence a été LU SUR LE CODE du produit, pas observé sur une
+   * réponse. Un écart ne tranche donc pas qui a tort : le produit peut rendre autre
+   * chose, la réponse peut venir d'une autre surface, ou la lecture de code peut avoir
+   * été incomplète. Ces contrôles vérifient que le relevé dit cela, et pas un verdict.
+   */
+  it("sans aucun 200, le relevé est `non_observe` — jamais « conforme » par défaut", async () => {
+    const { fetchImpl } = stubFetch([
+      () => problemResponse({ status: 401, code: "invalid_bearer_token", traceId: "t" }, 401),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.shapeReport.match).toBe("non_observe");
+    expect(out.shapeReport.observations.join(" ")).toMatch(
+      /la forme réelle n'a pas été observée/,
+    );
+    expect(out.shapeReport.observations.join(" ")).toMatch(
+      /le contrat de référence reste une lecture de code/,
+    );
+  });
+
+  it("une réponse conforme au contrat de référence est relevée comme telle", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [],
+            runOpportunities: { status: "ready", gaps: [] },
+            originSubjects: [],
+            productChangeOutcome: {},
+            valueLoop: {},
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.shapeReport.match).toBe("conforme");
+    expect(out.shapeReport.expectedMissing).toEqual([]);
+    expect(out.shapeReport.unexpected).toEqual([]);
+    const obs = out.shapeReport.observations.join(" ");
+    expect(obs).toMatch(/correspondent exactement au contrat de référence/);
+    expect(obs).toMatch(/appartient à l'union fermée de cinq états/);
+    expect(obs).toMatch(/`ready` et tableau `gaps` présent/);
+  });
+
+  it("LE CAS QUE F1 VEUT APPRENDRE : le produit rend autre chose que ce qu'il a lu", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [],
+            runOpportunities: { status: "ready", gaps: [] },
+            // originSubjects, productChangeOutcome et valueLoop ABSENTS
+            autreChoseEntierement: {},
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.shapeReport.match).toBe("ecart_observe");
+    expect(out.shapeReport.expectedMissing).toEqual([
+      "originSubjects",
+      "productChangeOutcome",
+      "valueLoop",
+    ]);
+    expect(out.shapeReport.unexpected).toEqual(["autreChoseEntierement"]);
+    const obs = out.shapeReport.observations.join(" ");
+    // Les TROIS causes possibles sont nommées, et aucune n'est tranchée.
+    expect(obs).toMatch(/soit le produit rend autre chose/);
+    expect(obs).toMatch(/soit cette réponse ne vient pas de cette capacité/);
+    expect(obs).toMatch(/non tranché ici/);
+    expect(obs).toMatch(/la lecture de code était peut-être incomplète/);
+    // Et le relevé n'accuse personne par verdict.
+    expect(obs).not.toMatch(/défaut du produit|bug|erreur du produit/i);
+  });
+
+  it("un sixième statut de run est relevé comme possible, pas comme une faute", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [],
+            runOpportunities: { status: "un_sixieme_etat" },
+            originSubjects: [],
+            productChangeOutcome: {},
+            valueLoop: {},
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    const obs = out.shapeReport.observations.join(" ");
+    expect(obs).toMatch(/HORS de l'union fermée/);
+    expect(obs).toMatch(/sixième état possible, ou lecture de code incomplète/);
+    // La valeur n'est pas recopiée, même dans un relevé de forme.
+    expect(obs).not.toMatch(/un_sixieme_etat/);
+    expect(JSON.stringify(out.shapeReport)).not.toMatch(/un_sixieme_etat/);
+  });
+
+  it("`ready` sans `gaps` est décrit comme à vérifier, non tranché", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.get_opportunities@1", {
+            scope: {},
+            persistedBriefs: [],
+            runOpportunities: { status: "ready" },
+            originSubjects: [],
+            productChangeOutcome: {},
+            valueLoop: {},
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.get_opportunities@1", opts(fetchImpl));
+    expect(out.shapeReport.observations.join(" ")).toMatch(
+      /`ready` SANS tableau `gaps`.*à vérifier côté produit, non tranché ici/,
+    );
+  });
+
+  it("pour list_documents, le relevé décrit le PREMIER élément et le dit", async () => {
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_documents@1", [
+            { jobId: "j", status: "succeeded", createdAt: "x", champInconnu: 1 },
+            { jobId: "j2", status: "failed", createdAt: "y" },
+          ]),
+        ),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.shapeReport.observations.join(" ")).toMatch(
+      /tableau de 2 élément\(s\) ; le relevé décrit le PREMIER/,
+    );
+    expect(out.shapeReport.expectedMissing).toEqual(["originalName", "failureCode"]);
+    expect(out.shapeReport.unexpected).toEqual(["champInconnu"]);
+  });
+
+  it("un tableau vide ne permet pas d'observer la forme de ses éléments", async () => {
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_documents@1", [])),
+    ]);
+    const out = await readCapability("textos.list_documents@1", opts(fetchImpl));
+    expect(out.shapeReport.match).toBe("non_observe");
+    expect(out.shapeReport.observations.join(" ")).toMatch(/tableau VIDE/);
+  });
+
+  it("le relevé ne porte que des noms de clés, jamais une valeur de réponse", async () => {
+    const S = "ZZVALEUR";
+    const { fetchImpl } = stubFetch([
+      () =>
+        jsonResponse(
+          resultEnvelope("textos.list_accepted_briefs@1", {
+            briefs: [{ id: `${S}_id`, titre: `${S}_titre` }],
+          }),
+        ),
+    ]);
+    const out = await readCapability("textos.list_accepted_briefs@1", opts(fetchImpl));
+    expect(out.shapeReport.match).toBe("conforme");
+    expect(JSON.stringify(out.shapeReport)).not.toMatch(S);
+  });
+
+  it("le reçu porte le relevé, et la réserve qui dit qu'il n'arbitre pas", async () => {
+    const { fetchImpl } = stubFetch([
+      () => jsonResponse(resultEnvelope("textos.list_accepted_briefs@1", { briefs: [] })),
+    ]);
+    const out = await readCapability("textos.list_accepted_briefs@1", opts(fetchImpl));
+    const receipt = buildReceipt({
+      host: HOST,
+      workspaceId: WORKSPACE,
+      environment: { value: "e", provenance: "p", automaticallyVerified: false },
+      executor: { value: "e", provenance: "p", automaticallyVerified: false },
+      runtimeReference: {
+        deploymentId: "d",
+        sha: "0".repeat(40),
+        ref: null,
+        observedAtUtc: null,
+        provenance: "p",
+        observedByThisClient: false,
+        caveat: "c",
+      },
+      outcomes: [out],
+      maxPagesBound: 50,
+      timeoutMs: 30_000,
+    });
+    expect(receipt.entries[0].shapeReport.match).toBe("conforme");
+    const text = renderReceiptText(receipt);
+    expect(text).toMatch(/forme OBSERVÉE  conforme au contrat de référence/);
+    expect(receipt.standingCaveats.join(" ")).toMatch(/LU SUR LE CODE du produit/);
+    expect(receipt.standingCaveats.join(" ")).toMatch(/Le relevé décrit ; il n'arbitre pas/);
+    expect(auditReceiptRedaction(JSON.parse(JSON.stringify(receipt)))).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
 describe("réception : ce qui n'est pas reçu", () => {
   it("HTTP 200 avec du HTML n'est pas reçu", async () => {
     const { fetchImpl } = stubFetch([

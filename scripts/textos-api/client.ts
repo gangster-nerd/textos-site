@@ -15,8 +15,11 @@ import {
   type CapabilityDescriptor,
   type DocumentSignals,
   QUALIFICATION_CAPABILITY_ID,
+  SHAPE_NOT_OBSERVED,
   type SectionCount,
   type ShapeCheck,
+  type ShapeReport,
+  buildShapeReport,
   extractDocumentSignals,
   projectDocumentDetail,
   resolveCapability,
@@ -200,6 +203,12 @@ export interface ReadOutcome {
   readonly emptinessNotEstablished: boolean;
   /** Décomptes par section, pour les capacités qui en distinguent plusieurs. */
   readonly sections: readonly SectionCount[];
+  /**
+   * Relevé de forme du premier 200 reçu : quelles clés sont arrivées, lesquelles
+   * manquaient, et si cela correspond au contrat de RÉFÉRENCE — lu sur le code du
+   * produit, pas observé. `non_observe` tant qu'aucun 200 n'est arrivé.
+   */
+  readonly shapeReport: ShapeReport;
   readonly traceIds: readonly string[];
   readonly notes: readonly string[];
   readonly pages: readonly PageRecord[];
@@ -512,6 +521,7 @@ export async function readCapability(
   const traceIds: string[] = [];
   const documentsDetail: Record<string, unknown>[] = [];
   let sections: readonly SectionCount[] = [];
+  let shapeReport: ShapeReport = SHAPE_NOT_OBSERVED;
   let documentSignals: DocumentSignals | undefined;
   const isQualification = capability.capabilityId === QUALIFICATION_CAPABILITY_ID;
   const wantsDetail =
@@ -559,6 +569,15 @@ export async function readCapability(
       // tient, et c'est lui qu'il faut croire plutôt qu'une relecture.
       pageNotes.push(...raw.shape.notes);
       if (raw.shape.sections) sections = raw.shape.sections;
+      // Relevé sur la PREMIÈRE page reçue seulement : c'est la forme qu'on relève, et
+      // les pages suivantes ne peuvent pas changer le contrat.
+      if (pageIndex === 0 && capability.expectedKeys) {
+        shapeReport = buildShapeReport(
+          raw.result,
+          capability.expectedKeys,
+          capability.describeShape,
+        );
+      }
       if (isQualification) documentSignals = extractDocumentSignals(raw.result);
       if (wantsDetail && Array.isArray(raw.result)) {
         for (const doc of raw.result) {
@@ -697,6 +716,7 @@ export async function readCapability(
     businessEmpty,
     emptinessNotEstablished,
     sections,
+    shapeReport,
     traceIds,
     notes,
     pages,

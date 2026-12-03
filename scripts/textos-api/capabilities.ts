@@ -159,6 +159,109 @@ function countRunGaps(run: unknown): SectionCount {
   return { section, count, state: "counted", why: RUN_STATES.ready };
 }
 
+/**
+ * Relevé de forme d'une réponse réellement reçue.
+ *
+ * POURQUOI CE N'EST PAS UNE VALIDATION. Le contrat de référence a été lu sur le CODE du
+ * produit, pas observé sur une réponse : c'est plus solide qu'une supposition et moins
+ * solide qu'une observation. Un écart ne prouve donc pas que le produit a tort — il peut
+ * aussi vouloir dire que la lecture de code était incomplète, ou que la réponse ne vient
+ * pas de cette capacité. Ce relevé DÉCRIT et n'arbitre pas.
+ *
+ * Il ne porte que des NOMS DE CLÉS et des étiquettes de vocabulaire connu : jamais une
+ * valeur de réponse.
+ */
+export interface ShapeReport {
+  /** `non_observe` tant qu'aucune réponse 200 n'a été reçue — l'état par défaut. */
+  readonly match: "non_observe" | "conforme" | "ecart_observe";
+  readonly expectedPresent: readonly string[];
+  readonly expectedMissing: readonly string[];
+  readonly unexpected: readonly string[];
+  /** Observations descriptives, sans valeur de réponse et sans verdict. */
+  readonly observations: readonly string[];
+}
+
+/** Relevé « rien d'observé », à porter tant qu'aucun 200 n'est arrivé. */
+export const SHAPE_NOT_OBSERVED: ShapeReport = Object.freeze({
+  match: "non_observe" as const,
+  expectedPresent: Object.freeze([]),
+  expectedMissing: Object.freeze([]),
+  unexpected: Object.freeze([]),
+  observations: Object.freeze([
+    "aucune réponse 200 reçue : la forme réelle n'a pas été observée, et le contrat de référence reste une lecture de code",
+  ]),
+});
+
+/**
+ * Construit le relevé de forme en comparant les clés reçues au contrat de référence.
+ *
+ * Pour un `result` tabulaire, le relevé décrit la forme du PREMIER élément et le dit —
+ * un tableau n'a pas de clés propres.
+ */
+export function buildShapeReport(
+  result: unknown,
+  expectedKeys: readonly string[],
+  describe?: (result: unknown) => string[],
+): ShapeReport {
+  const observations: string[] = [];
+  let subject: unknown = result;
+  if (Array.isArray(result)) {
+    if (result.length === 0) {
+      observations.push(
+        "result est un tableau VIDE : la forme de ses éléments n'a pas pu être observée",
+      );
+      return {
+        match: "non_observe",
+        expectedPresent: [],
+        expectedMissing: [],
+        unexpected: [],
+        observations: [...observations, ...(describe?.(result) ?? [])],
+      };
+    }
+    observations.push(
+      `result est un tableau de ${result.length} élément(s) ; le relevé décrit le PREMIER`,
+    );
+    subject = result[0];
+  }
+  if (!isPlainObject(subject)) {
+    return {
+      match: "ecart_observe",
+      expectedPresent: [],
+      expectedMissing: [...expectedKeys],
+      unexpected: [],
+      observations: [
+        ...observations,
+        "la valeur examinée n'est pas un objet : aucune clé à relever",
+        ...(describe?.(result) ?? []),
+      ],
+    };
+  }
+  const present = Object.keys(subject);
+  const expectedPresent = expectedKeys.filter((k) => present.includes(k));
+  const expectedMissing = expectedKeys.filter((k) => !present.includes(k));
+  const unexpected = present.filter((k) => !expectedKeys.includes(k));
+  if (expectedMissing.length > 0) {
+    observations.push(
+      `clé(s) attendue(s) absente(s) : ${expectedMissing.join(", ")} — soit le produit rend autre chose que ce que la lecture de code décrivait, soit cette réponse ne vient pas de cette capacité ; non tranché ici`,
+    );
+  }
+  if (unexpected.length > 0) {
+    observations.push(
+      `clé(s) présente(s) et non décrite(s) par le contrat de référence : ${unexpected.join(", ")} — la lecture de code était peut-être incomplète ; ce n'est pas en soi un écart du produit`,
+    );
+  }
+  if (expectedMissing.length === 0 && unexpected.length === 0) {
+    observations.push("les clés reçues correspondent exactement au contrat de référence");
+  }
+  return {
+    match: expectedMissing.length === 0 ? "conforme" : "ecart_observe",
+    expectedPresent,
+    expectedMissing,
+    unexpected,
+    observations: [...observations, ...(describe?.(result) ?? [])],
+  };
+}
+
 export interface CapabilityDescriptor {
   readonly capabilityId: string;
   /** Payload du premier appel, littéral. */
@@ -180,6 +283,13 @@ export interface CapabilityDescriptor {
   readonly validateCursor?: (cursor: unknown) => { ok: true } | { ok: false; reason: string };
   /** Limites documentées, reportées dans le reçu. */
   readonly limits: string;
+  /**
+   * Clés que le contrat de RÉFÉRENCE décrit — lu sur le code du produit, pas observé
+   * sur une réponse. Sert au relevé de forme du premier 200, pas à valider.
+   */
+  readonly expectedKeys?: readonly string[];
+  /** Observations de forme propres à la capacité, descriptives et sans valeur. */
+  readonly describeShape?: (result: unknown) => string[];
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -219,6 +329,44 @@ const getOpportunities: CapabilityDescriptor = {
   pagination: "single_page",
   resultShape: "objet { scope, persistedBriefs, runOpportunities, originSubjects }",
   limits: "pas de pagination au contrat",
+  // Lues sur le code du produit par F1 : le lecteur rend un retour unique à six champs.
+  expectedKeys: Object.freeze([
+    "scope",
+    "persistedBriefs",
+    "runOpportunities",
+    "originSubjects",
+    "productChangeOutcome",
+    "valueLoop",
+  ]),
+  describeShape(result) {
+    const out: string[] = [];
+    if (!isPlainObject(result)) return out;
+    const run = result.runOpportunities;
+    if (!isPlainObject(run)) {
+      out.push("runOpportunities n'est pas un objet — contraire au contrat de référence");
+      return out;
+    }
+    const status = typeof run.status === "string" ? run.status : null;
+    if (status === null) {
+      out.push("runOpportunities.status absent ou non textuel — contraire au contrat de référence");
+    } else if (status in RUN_STATES) {
+      out.push(
+        `runOpportunities.status appartient à l'union fermée de cinq états décrite par le contrat de référence`,
+      );
+      if (status === "ready") {
+        out.push(
+          Array.isArray(run[RUN_GAPS_KEY])
+            ? "état `ready` et tableau `gaps` présent, comme le contrat le décrit"
+            : "état `ready` SANS tableau `gaps`, que le contrat de référence décrit comme toujours présent — à vérifier côté produit, non tranché ici",
+        );
+      }
+    } else {
+      out.push(
+        "runOpportunities.status HORS de l'union fermée décrite par le contrat de référence — valeur NON reportée ; sixième état possible, ou lecture de code incomplète",
+      );
+    }
+    return out;
+  },
   checkShape(result) {
     if (!isPlainObject(result)) return { ok: false, reason: "result n'est pas un objet" };
     const notes: string[] = [];
@@ -243,7 +391,7 @@ const getOpportunities: CapabilityDescriptor = {
             section: "sujets d'origine",
             count: null,
             state: "absent_unexpected" as const,
-            why: "toujours renseigné sur cette surface — absence anormale : défaut à signaler, ou réponse ne venant pas de cette capacité",
+            why: "le contrat de référence, lu sur le code du produit, le décrit comme toujours renseigné sur cette surface — soit le produit rend autre chose, soit cette réponse ne vient pas de cette capacité, soit la lecture de code était incomplète ; non tranché ici",
           }
         : { section: "sujets d'origine", count: subjects, state: "counted" as const },
       briefs === null
@@ -306,6 +454,7 @@ const listCompetitorCandidates: CapabilityDescriptor = {
   scope: "authority:read",
   pagination: "cursor_next",
   resultShape: "{ items: [...], next: string|null }",
+  expectedKeys: Object.freeze(["items", "next"]),
   limits:
     "limite 1–100 (défaut 40) ; curseur `next` = 64 caractères hexadécimaux ; " +
     "seuls les candidats ayant une ancre, chacun avec son ancre la plus récente (pas l'historique)",
@@ -341,6 +490,7 @@ const listAcceptedBriefs: CapabilityDescriptor = {
   scope: "content:write",
   pagination: "single_page",
   resultShape: "{ briefs: [...] }",
+  expectedKeys: Object.freeze(["briefs"]),
   limits:
     "pas de pagination ; identifiants de mesure possiblement nuls selon l'origine ; " +
     "la présence d'un brouillon n'établit ni sa qualité ni sa publication",
@@ -367,6 +517,8 @@ const listDocuments: CapabilityDescriptor = {
   scope: "content:write",
   pagination: "recent_window",
   resultShape: "tableau directement (PAS { documents: [...] })",
+  // Le relevé décrira la forme du premier job d'import reçu.
+  expectedKeys: Object.freeze(["jobId", "originalName", "status", "createdAt", "failureCode"]),
   limits:
     `au maximum les ${DOCUMENTS_WINDOW} jobs d'import les plus récents, sans curseur ; ` +
     "un résultat plein ne dit rien des documents plus anciens — aucun inventaire historique exhaustif ; " +
@@ -413,6 +565,7 @@ const listGithubConnections: CapabilityDescriptor = {
   scope: "authority:read",
   pagination: "cursor_next_cursor",
   resultShape: '{ connections: [...], nextCursor: string|null, providerVerification: "not_checked" }',
+  expectedKeys: Object.freeze(["connections", "nextCursor", "providerVerification"]),
   limits:
     "limite 1–100 (défaut 25) ; curseur `nextCursor` opaque, 128 caractères au plus ; " +
     'providerVerification "not_checked" — cette lecture n\'appelle pas GitHub, ' +
