@@ -25,7 +25,8 @@
     "verify:delivery": "tsx scripts/verify-delivery.ts",
     "verify:production": "tsx scripts/verify-production.ts",
     "verify:a3r": "tsx scripts/verify-a3r.ts",
-    "cse:ownership": "tsx scripts/cse-ownership.ts"
+    "cse:ownership": "tsx scripts/cse-ownership.ts",
+    "textos:read-five": "NODE_USE_ENV_PROXY=1 tsx scripts/textos-api/read-five.ts"
   },
   "dependencies": {
     "@types/mdast": "^4.0.4",
