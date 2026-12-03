@@ -123,6 +123,7 @@ export const STANDING_CAVEATS: readonly string[] = Object.freeze([
   'textos.list_github_connections@1 renvoie providerVerification "not_checked" : cette lecture n\'appelle pas GitHub, aucun accès au fournisseur n\'est testé.',
   "Une lecture PARTIELLE n'est pas une liste complète, quel que soit le nombre d'items comptés.",
   "Les données synthétiques des contrôles locaux ne sont jamais présentées comme des résultats dogfood.",
+  "Si une qualification de documents a été demandée, elle vit dans un artefact DISTINCT de ce reçu — ce reçu ne porte aucun de ses résultats. Elle diverge délibérément du classifieur du produit sur deux familles de cas, et toujours dans le même sens : ce client ne conclut JAMAIS « document exploitable » là où le produit ne le conclurait pas. Cette asymétrie est vérifiée par un contrôle, pas affirmée.",
 ]);
 
 export interface BuildReceiptInput {

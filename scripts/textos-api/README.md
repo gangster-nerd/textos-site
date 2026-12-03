@@ -351,7 +351,7 @@ pour une réussite.
 ### Divergences résiduelles assumées avec le produit
 
 54 combinaisons de `(quality, warnings, blockCount)` comparées à la règle du produit ;
-**18 divergent, toutes dans deux familles délibérées, aucune accidentelle** :
+**18 divergent, toutes dans deux familles délibérées, aucune accidentelle** (vérifié par un contrôle, qui échouerait si une troisième famille apparaissait) :
 
 1. **`warnings` absent** (10 cas) — ce client rend `needs_representation` ; la règle du
    produit ne lit pas `warnings` et conclut quand même. Cause : les trois signaux
@@ -369,9 +369,21 @@ pour une réussite.
    banc du lot B relève `text.pdf → partial · DEGRADED · 3 blocs` avec un job
    `succeeded`. L'exclure faisait classer `quality_not_recognised` une sortie normale.
 
-Dans les deux familles, la divergence va dans le sens de la prudence. Elle est
-**signalée, pas masquée** : si l'alignement doit être strict, c'est une décision à
-prendre, pas un défaut à corriger en silence.
+Dans les deux familles, **ce client est le plus conservateur**, et ce n'est pas une
+affirmation : un contrôle mesure sur la grille entière qu'**aucune combinaison ne fait
+dire « exploitable » à ce client là où la règle du produit ne le dirait pas**. Un second
+contrôle vérifie que la réciproque se produit bien — le produit est parfois plus
+permissif — pour que l'alignement de ces familles reste une **décision** et non une
+amélioration silencieuse.
+
+**Pourquoi les règles diffèrent légitimement** : le produit valide la qualité à sa
+**frontière d'ingestion**, sur une donnée qu'il écrit lui-même (`contracts/model.ts`
+restreint `status`, `local-adapter.ts` refuse ce qui sort du vocabulaire). Ce client lit
+une **réponse d'API dont il n'a jamais observé la forme**, et `extractDocumentSignals`
+passe la valeur telle quelle. Deux sources, deux règles, aucune contradiction.
+
+Le reçu porte cette asymétrie en une phrase, sans porter aucune donnée de qualification :
+celle-ci vit dans un artefact distinct.
 
 ### Ce que la qualification n'établit pas
 
@@ -449,7 +461,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-108 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+114 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,

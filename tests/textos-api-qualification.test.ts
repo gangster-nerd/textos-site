@@ -453,6 +453,112 @@ describe("les quatre contrôles du tronc, par le VRAI chemin de réponse", () =>
 
 /* ------------------------------------------------------------------------- */
 
+describe("asymétrie avec le produit — mesurée, pas affirmée", () => {
+  /**
+   * Règle du produit (`reading-failure.ts`) telle qu'elle m'a été RELAYÉE. Ce n'est pas
+   * une observation : je n'ai pas lu son code. Elle sert ici de référence pour MESURER
+   * le sens de nos divergences, pas pour prétendre les reproduire.
+   *
+   * Le `quality = 42` qui rend `readable` ci-dessous est FIDÈLE à la règle relayée : son
+   * type est une union de littéraux TypeScript, sans vérification à l'exécution. Le
+   * produit n'en souffre pas aujourd'hui parce que la fonction n'a aucun appelant en
+   * production — ce qui est une troisième possibilité, et non l'une des deux que
+   * j'avais envisagées.
+   */
+  function regleProduit(quality: unknown, blockCount: number | null): string {
+    if (quality === null || quality === undefined || blockCount === null) {
+      return "needs_representation";
+    }
+    if ((quality === "UNSAFE") !== (blockCount === 0)) return "quality_contradicts_block_count";
+    if (quality !== "UNSAFE") return "readable";
+    return "failed(extraction)";
+  }
+
+  const vert = { jobId: "j", status: "succeeded", createdAt: "x" };
+  const qualities: readonly unknown[] = [
+    null,
+    "GOOD",
+    "DEGRADED",
+    "UNSAFE",
+    "INCONNUE_XYZ",
+    42,
+  ];
+  const warns: readonly (number | null)[] = [null, 0, 2];
+  const blocks: readonly (number | null)[] = [null, 0, 3];
+
+  function grille() {
+    const out: { mien: string; leur: string; label: string }[] = [];
+    for (const quality of qualities) {
+      for (const warningCount of warns) {
+        for (const blockCount of blocks) {
+          out.push({
+            mien: classifyJob(vert, { quality, warningCount, blockCount }).qualification,
+            leur: regleProduit(quality, blockCount),
+            label: `q=${JSON.stringify(quality)} w=${warningCount} b=${blockCount}`,
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  it("L'INVARIANT QUI COMPTE : jamais « exploitable » là où le produit ne le dirait pas", () => {
+    const fautes = grille().filter(
+      (c) => c.mien === "succeeded_readable" && c.leur !== "readable",
+    );
+    // C'est la seule asymétrie qui compte pour un webmaster qui décide d'agir sur un
+    // document : ce client ne doit jamais être le plus permissif des deux.
+    expect(fautes.map((f) => f.label)).toEqual([]);
+  });
+
+  it("et la réciproque est bien le cas qui se produit : le produit est parfois plus permissif", () => {
+    const plusPermissifChezEux = grille().filter(
+      (c) => c.leur === "readable" && c.mien !== "succeeded_readable",
+    );
+    // Si cette liste devenait vide, c'est que les divergences ont été alignées — ce qui
+    // serait une DÉCISION, pas une amélioration silencieuse.
+    expect(plusPermissifChezEux.length).toBeGreaterThan(0);
+  });
+
+  it("les divergences se réduisent à DEUX familles, aucune accidentelle", () => {
+    const EQUIV: Record<string, string> = {
+      succeeded_readable: "readable",
+      extraction_failed: "failed(extraction)",
+    };
+    const divergentes = grille().filter((c) => (EQUIV[c.mien] ?? c.mien) !== c.leur);
+    const horsFamilles = divergentes.filter(
+      (c) => c.mien !== "needs_representation" && c.mien !== "quality_not_recognised",
+    );
+    expect(horsFamilles.map((c) => `${c.label} → ${c.mien}`)).toEqual([]);
+    expect(divergentes.length).toBeGreaterThan(0);
+  });
+
+  it("aucune sortie RÉELLE du parseur ne tombe dans quality_not_recognised", () => {
+    // Les trois sorties relevées sur le parseur réel par le lot B.
+    const reelles: readonly { quality: string; blockCount: number }[] = [
+      { quality: "DEGRADED", blockCount: 3 },
+      { quality: "UNSAFE", blockCount: 0 },
+    ];
+    for (const { quality, blockCount } of reelles) {
+      const q = classifyJob(vert, { quality, warningCount: 0, blockCount }).qualification;
+      expect(q, `${quality} · ${blockCount} blocs`).not.toBe("quality_not_recognised");
+    }
+  });
+
+  it("les réserves nomment le SENS de chaque divergence, pas seulement son existence", async () => {
+    const { fetchImpl } = stub(() => jsonResponse(docEnvelope({})));
+    const summary = await qualifyJobs([vert], opts(fetchImpl));
+    const caveats = summary.caveats.join(" ");
+    expect(caveats).toMatch(/CE CLIENT EST LE PLUS CONSERVATEUR/);
+    expect(caveats).toMatch(/asymétrie est VÉRIFIÉE et non affirmée/);
+    expect(caveats).toMatch(/les SOURCES diffèrent/);
+    expect(caveats).toMatch(/frontière d'ingestion/);
+    expect(caveats).toMatch(/Deux sources, deux règles, aucune contradiction/);
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+
 describe("la lecture de qualification signale ses champs manquants", () => {
   it("un result vide est reçu, mais chaque signal absent est signalé", async () => {
     const { fetchImpl } = stub(() => jsonResponse(docEnvelope({})));

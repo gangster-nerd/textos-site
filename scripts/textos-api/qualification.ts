@@ -263,6 +263,9 @@ export const QUALIFICATION_CAVEATS: readonly string[] = Object.freeze([
   "le jeton débloque la COLLECTE, il ne garantit pas le DIAGNOSTIC : les cinq lectures peuvent réussir sans que le document visé soit qualifié",
   "un document hors de la fenêtre des 50 jobs les plus récents n'apparaît pas ici, et son absence n'est pas une information sur son état",
   "avec un ciblage par jobId, les jobs hors cible sont listés et classés `needs_representation` : leur représentation n'a pas été demandée, ce n'est pas un constat sur leur état",
+  "DIVERGENCES ASSUMÉES avec le classifieur du produit, et le SENS de chacune — `warnings` absent : ce client rend `needs_representation` là où le produit conclurait, donc CE CLIENT EST LE PLUS CONSERVATEUR ; `quality` hors vocabulaire connu : ce client rend `quality_not_recognised` là où le produit appliquerait `quality !== \"UNSAFE\"`, donc CE CLIENT EST LE PLUS CONSERVATEUR",
+  "l'asymétrie est VÉRIFIÉE et non affirmée : aucune combinaison ne fait dire « exploitable » à ce client là où la règle du produit ne le dirait pas. Un contrôle le mesure sur la grille complète",
+  "la raison de la divergence est que les SOURCES diffèrent : le produit valide la qualité à sa frontière d'ingestion, sur une donnée qu'il écrit lui-même ; ce client lit une réponse d'API dont il n'a jamais observé la forme. Deux sources, deux règles, aucune contradiction",
   "aucun titre ni contenu de document n'entre dans cette qualification",
 ]);
 

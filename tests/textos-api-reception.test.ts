@@ -1022,6 +1022,17 @@ describe("âge de la référence runtime", () => {
     ).toBe(true);
   });
 
+  it("le reçu dit le SENS de la divergence de qualification sans en porter les données", () => {
+    const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T05:10:00.000Z");
+    const caveats = r.standingCaveats.join(" ");
+    expect(caveats).toMatch(/artefact DISTINCT de ce reçu/);
+    expect(caveats).toMatch(/ne conclut JAMAIS « document exploitable » là où le produit ne le conclurait pas/);
+    expect(caveats).toMatch(/vérifiée par un contrôle, pas affirmée/);
+    // Et le reçu reste structurellement vide de qualification.
+    const serialise = JSON.stringify(r);
+    expect(serialise).not.toMatch(/documentsDetail|documentSignals|succeeded_readable|needs_representation/);
+  });
+
   it("la règle générale est consignée dans les réserves permanentes", () => {
     const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T05:10:00.000Z");
     expect(r.standingCaveats.join(" ")).toMatch(
