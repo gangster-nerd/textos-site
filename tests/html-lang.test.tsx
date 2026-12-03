@@ -188,6 +188,35 @@ describe("B. <html lang> dans l'EXPORT STATIQUE (out/)", () => {
   // Régression mesurée en comparant l'export de production à celui de la branche, pas en relisant
   // le fichier : le suffixe « | TextOS » et `og:description` avaient disparu, parce que
   // `title.template` ne s'applique qu'aux segments ENFANTS d'un layout.
+  // LA PARADE GÉNÉRALE, et c'est elle qui compte plus que les trois assertions ci-dessous.
+  //
+  // `app/not-found.tsx` n'a AUCUN layout parent : tout ce qu'un layout racine fournit, il ne l'a
+  // pas. Cette propriété a déjà produit trois incidents — `<html lang>`, puis `og:locale`, puis le
+  // gabarit de titre et `og:description` — chacun trouvé par la mesure, aucun par la relecture.
+  //
+  // Vérifier les trois valeurs connues n'attraperait pas la quatrième. On compare donc la SURFACE :
+  // le 404 ne doit manquer aucune clé de métadonnée présente sur une page servie par un layout
+  // racine. La prochaine propriété qu'un layout fournira sera signalée sans que personne y pense.
+  test.skipIf(!built)("out/404.html ne manque aucune métadonnée d'une page à layout racine", () => {
+    const clesDe = (file: string) => {
+      const $ = cheerio.load(readFileSync(file, "utf8"));
+      return new Set(
+        $("meta")
+          .map((_, el) => $(el).attr("property") ?? $(el).attr("name"))
+          .get()
+          .filter((k): k is string => typeof k === "string" && k.length > 0),
+      );
+    };
+    // `/en` est servie par `app/(en)/layout.tsx` : elle porte donc tout ce qu'une racine fournit.
+    const reference = clesDe(path.join(OUT, "en.html"));
+    const quatreCentQuatre = clesDe(path.join(OUT, "404.html"));
+    expect(reference.size, "page de référence sans métadonnée").toBeGreaterThan(5);
+    const manquantes = [...reference].filter((k) => !quatreCentQuatre.has(k)).sort();
+    console.log(`référence /en : ${[...reference].sort().join(", ")}`);
+    console.log(`404           : ${[...quatreCentQuatre].sort().join(", ")}`);
+    expect(manquantes, "clés présentes sur une page à layout racine et absentes du 404").toEqual([]);
+  });
+
   test.skipIf(!built)("out/404.html garde les métadonnées que la racine lui donnait", () => {
     const $ = cheerio.load(readFileSync(path.join(OUT, "404.html"), "utf8"));
     expect($("title").text()).toBe("Page not found | TextOS");
