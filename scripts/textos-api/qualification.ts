@@ -21,15 +21,62 @@ import {
 } from "./capabilities";
 import { type ClientOptions, type ReadOutcome, readCapability } from "./client";
 
+/**
+ * Vocabulaire de qualité, tel que la règle du produit le suppose.
+ *
+ * `UNSAFE` ⟺ zéro bloc est la règle du produit (`local-adapter.ts`) : un `UNSAFE`
+ * avec des blocs n'est pas un document exploitable, c'est une contradiction dans les
+ * données — et sa réciproque vaut aussi, un non-`UNSAFE` à zéro bloc l'est également.
+ *
+ * Cette liste est forcément INCOMPLÈTE : aucune réponse 200 n'a été observée, et les
+ * deux étiquettes connues viennent d'une lecture de code relayée. Une valeur hors de
+ * cette liste ne permet donc PAS d'appliquer la règle, et la traiter comme « non
+ * UNSAFE » reviendrait à supposer le cas favorable. Elle est classée à part.
+ */
+export const KNOWN_QUALITIES: readonly string[] = Object.freeze(["GOOD", "UNSAFE"]);
+
 export type Qualification =
   /** Job en échec déclaré par le job lui-même. */
   | "failed"
-  /** `succeeded`, signaux présents, au moins un bloc : lecture exploitable. */
-  | "succeeded_readable"
-  /** `succeeded` mais ZÉRO bloc : vert au niveau du job, texte NON exploitable. */
-  | "succeeded_not_readable"
-  /** Signaux manquants, lecture refusée ou forme inattendue : on REFUSE de conclure. */
+  /**
+   * Lecture de représentation PAS ENCORE obtenue — appel non émis, ou signaux absents
+   * de la réponse. Ce n'est PAS une contradiction : c'est une lecture à compléter.
+   *
+   * Vocabulaire repris du produit (`reading-failure.ts`) À DESSEIN : deux noms pour le
+   * même état recréeraient la divergence que cette correction supprime. Son commentaire
+   * dit pourquoi l'état existe — qualifier un lot depuis la seule liste rendrait sinon
+   * « contradictoire » chaque document réussi, ce qui est faux et alarmant pour rien.
+   */
+  | "needs_representation"
+  /**
+   * La lecture a été ÉMISE et REFUSÉE (401, 403, 404, forme inattendue, réseau).
+   *
+   * Le produit n'a pas ce cas : il lit une base, pas une API. Nommé ici parce qu'un
+   * refus d'accès et une représentation non demandée sont deux états distincts, et que
+   * les écraser ensemble ferait passer un problème d'autorisation pour un travail
+   * inachevé.
+   */
+  | "read_refused"
+  /**
+   * Données CONTRADICTOIRES : `(quality === "UNSAFE") !== (blockCount === 0)`.
+   * Un `UNSAFE` avec des blocs, ou un non-`UNSAFE` sans bloc.
+   */
   | "inconsistent"
+  /**
+   * `quality` hors du vocabulaire connu : la règle `UNSAFE` ⟺ zéro bloc ne peut pas
+   * être appliquée. Ni contradiction établie, ni lecture exploitable — un refus de
+   * conclure, parce que conclure « exploitable » supposerait le cas favorable.
+   */
+  | "quality_not_recognised"
+  /**
+   * `UNSAFE` ET zéro bloc : cohérent, et le texte est perdu à l'extraction. Le produit
+   * appelle cet état `failed` ; nommé autrement ici parce que `failed` désigne déjà
+   * l'échec DÉCLARÉ PAR LE JOB, et confondre les deux perdrait l'information de savoir
+   * lequel des deux niveaux a échoué.
+   */
+  | "extraction_failed"
+  /** Qualité connue et non `UNSAFE`, au moins un bloc : lecture exploitable. */
+  | "succeeded_readable"
   /** Job non `succeeded` et non en échec (en cours, inconnu) : rien à qualifier. */
   | "not_applicable";
 
@@ -100,15 +147,28 @@ export function classifyJob(
   }
 
   // À partir d'ici le job est vert. C'est précisément le cas où il ne faut pas conclure
-  // sans les signaux.
+  // sans les signaux — et où il faut distinguer TROIS états que l'ancienne version
+  // écrasait tous les trois dans `inconsistent` : une représentation à lire, un refus
+  // d'accès, et des données contradictoires.
   if (!signals) {
+    // Un refus d'accès n'est pas un travail inachevé. L'information était déjà dans
+    // `base` (readVerdict, readDiagnostic) sans servir au verdict ; elle sert ici.
+    if (read && read.verdict !== "received") {
+      return {
+        ...base,
+        qualification: "read_refused",
+        reason:
+          "lecture de représentation ÉMISE et refusée — problème d'accès, pas un défaut du document",
+      };
+    }
     return {
       ...base,
-      qualification: "inconsistent",
+      qualification: "needs_representation",
       reason:
-        "job abouti mais lecture de qualification non obtenue — un job vert n'établit pas une lecture réussie",
+        "représentation pas encore obtenue — lecture à compléter, PAS une contradiction ; un job vert n'établit pas une lecture réussie",
     };
   }
+
   const missing: string[] = [];
   if (signals.quality === null || signals.quality === undefined) missing.push("quality");
   if (signals.warningCount === null) missing.push("warnings");
@@ -116,28 +176,60 @@ export function classifyJob(
   if (missing.length > 0) {
     return {
       ...base,
-      qualification: "inconsistent",
-      reason: `job abouti mais signaux manquants (${missing.join(", ")}) — leur absence ne vaut pas « aucun problème »`,
+      qualification: "needs_representation",
+      reason: `représentation incomplète (${missing.join(", ")} absent(s)) — à compléter ; leur absence ne vaut pas « aucun problème »`,
     };
   }
-  if ((signals.blockCount ?? 0) === 0) {
+
+  // Le vocabulaire est forcément incomplet : une valeur inconnue ne permet pas
+  // d'appliquer la règle, et la traiter comme « non UNSAFE » supposerait le favorable.
+  // La valeur elle-même n'est PAS recopiée — elle entrerait dans un artefact.
+  if (typeof signals.quality !== "string" || !KNOWN_QUALITIES.includes(signals.quality)) {
     return {
       ...base,
-      qualification: "succeeded_not_readable",
+      qualification: "quality_not_recognised",
       reason:
-        "job abouti, aucun échec déclaré, mais ZÉRO bloc — le texte n'est pas exploitable malgré un job vert",
+        "quality hors du vocabulaire connu — règle UNSAFE ⟺ zéro bloc inapplicable, aucune conclusion ; valeur NON reportée",
     };
   }
+
+  const unsafe = signals.quality === "UNSAFE";
+  const noBlocks = signals.blockCount === 0;
+
+  // LA RÈGLE DU PRODUIT, reprise comme règle et non comme code : UNSAFE ⟺ zéro bloc.
+  // Les deux sens comptent. C'est l'absence de ce test qui faisait sortir un UNSAFE
+  // avec un bloc en « exploitable », parce que le verdict ne regardait que blockCount.
+  if (unsafe !== noBlocks) {
+    return {
+      ...base,
+      qualification: "inconsistent",
+      reason: unsafe
+        ? "données contradictoires : quality UNSAFE avec des blocs — ce n'est PAS un document exploitable"
+        : "données contradictoires : quality non UNSAFE avec zéro bloc",
+    };
+  }
+
+  if (unsafe) {
+    return {
+      ...base,
+      qualification: "extraction_failed",
+      reason:
+        "quality UNSAFE et zéro bloc, cohérent — texte perdu à l'extraction, refusé en aval",
+    };
+  }
+
   return {
     ...base,
     qualification: "succeeded_readable",
-    reason: `job abouti avec ${signals.blockCount} bloc(s) — lecture exploitable`,
+    reason: `qualité connue non UNSAFE avec ${signals.blockCount} bloc(s) — lecture exploitable`,
   };
 }
 
 export interface QualificationSummary {
   readonly attempted: boolean;
   readonly jobCount: number;
+  /** `jobId` visés, si la qualification a été ciblée. `null` = toute la fenêtre. */
+  readonly targeted: readonly string[] | null;
   readonly counts: Readonly<Record<Qualification, number>>;
   readonly jobs: readonly QualifiedJob[];
   /** Nombre d'appels de qualification réellement émis. */
@@ -148,17 +240,24 @@ export interface QualificationSummary {
 export const QUALIFICATION_CAVEATS: readonly string[] = Object.freeze([
   `la qualification passe par ${QUALIFICATION_CAPABILITY_ID}, qui N'EST PAS une des cinq lectures de la réception P01`,
   "la forme de son `result` n'est pas vérifiée : aucune réponse 200 n'a pu être observée au moment d'écrire ce client",
-  "l'absence de quality, warnings ou nombre de blocs rend la qualification `inconsistent` PAR CONCEPTION — jamais une réussite",
+  "l'absence de quality, warnings ou nombre de blocs rend la qualification `needs_representation` — une lecture à compléter, jamais une réussite et jamais une contradiction",
+  "trois états sont distingués et ne doivent pas être confondus : une représentation à lire (`needs_representation`), un refus d'accès (`read_refused`) et des données contradictoires (`inconsistent`)",
+  'règle du produit reprise ici : `UNSAFE` ⟺ zéro bloc. Un `UNSAFE` avec des blocs n\'est JAMAIS annoncé comme document exploitable — c\'est une contradiction',
+  "le vocabulaire de qualité connu est forcément incomplet (aucune réponse 200 observée) : une valeur hors vocabulaire ne conclut pas, elle est classée `quality_not_recognised`",
   "le jeton débloque la COLLECTE, il ne garantit pas le DIAGNOSTIC : les cinq lectures peuvent réussir sans que le document visé soit qualifié",
   "un document hors de la fenêtre des 50 jobs les plus récents n'apparaît pas ici, et son absence n'est pas une information sur son état",
+  "avec un ciblage par jobId, les jobs hors cible sont listés et classés `needs_representation` : leur représentation n'a pas été demandée, ce n'est pas un constat sur leur état",
   "aucun titre ni contenu de document n'entre dans cette qualification",
 ]);
 
 const EMPTY_COUNTS: Record<Qualification, number> = {
   failed: 0,
-  succeeded_readable: 0,
-  succeeded_not_readable: 0,
+  needs_representation: 0,
+  read_refused: 0,
   inconsistent: 0,
+  quality_not_recognised: 0,
+  extraction_failed: 0,
+  succeeded_readable: 0,
   not_applicable: 0,
 };
 
@@ -170,9 +269,20 @@ const EMPTY_COUNTS: Record<Qualification, number> = {
 export async function qualifyJobs(
   jobs: readonly Record<string, unknown>[],
   opts: ClientOptions,
+  /**
+   * Restreint les lectures de représentation à ces `jobId`.
+   *
+   * Sans cible, un appel part pour CHAQUE job abouti de la fenêtre — jusqu'à 50 — alors
+   * qu'un seul document est souvent cherché. Les autres jobs restent listés et classés
+   * `needs_representation` : ils ne sont pas effacés, leur représentation n'a simplement
+   * pas été demandée. La qualification par élimination garde donc son usage, et le
+   * ciblage s'y ajoute sans la remplacer.
+   */
+  targetJobIds?: readonly string[],
 ): Promise<QualificationSummary> {
   const out: QualifiedJob[] = [];
   let readsIssued = 0;
+  const targeted = targetJobIds && targetJobIds.length > 0 ? [...targetJobIds] : null;
 
   for (const job of jobs) {
     if (!isSucceeded(job) || isFailed(job)) {
@@ -181,6 +291,11 @@ export async function qualifyJobs(
     }
     const jobId = typeof job.jobId === "string" ? job.jobId : null;
     if (!jobId) {
+      out.push(classifyJob(job, undefined));
+      continue;
+    }
+    if (targeted && !targeted.includes(jobId)) {
+      // Hors cible : pas d'appel, et la classe dit « à compléter », pas « contradictoire ».
       out.push(classifyJob(job, undefined));
       continue;
     }
@@ -201,6 +316,7 @@ export async function qualifyJobs(
   return {
     attempted: true,
     jobCount: out.length,
+    targeted,
     counts,
     jobs: out,
     readsIssued,

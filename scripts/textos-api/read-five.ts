@@ -108,7 +108,12 @@ async function main(): Promise<number> {
         "  --qualify-documents      qualifie chaque job abouti via textos.read_document@1",
         "                           (HORS des cinq lectures ; un appel par job abouti).",
         "                           Sans quality/warnings/blocs, la classe est",
-        "                           `inconsistent` par conception, jamais une réussite.",
+        "                           `needs_representation`, jamais une réussite.",
+        "  --qualify-job <id[,id]>  cible la qualification sur ces jobId seulement.",
+        "                           Sans cible, un appel part par job abouti (jusqu'à 50)",
+        "                           alors qu'un seul document est souvent cherché.",
+        "                           Les jobs hors cible restent listés, classés",
+        "                           `needs_representation` — non effacés.",
         "",
         `Les cinq lectures figées : ${CAPABILITY_IDS.join(", ")}`,
         "",
@@ -199,7 +204,13 @@ async function main(): Promise<number> {
   const wantsTitles = wantsDetail && args.get("include-document-titles") === "true";
   // La qualification a besoin des champs structurels des jobs : elle implique donc la
   // collecte de détail, et elle n'a jamais besoin d'un titre.
-  const wantsQualification = args.get("qualify-documents") === "true";
+  // Ciblage : --qualify-job peut être répété sous forme de liste séparée par virgules.
+  const targetedJobs = (args.get("qualify-job") ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0 && v !== "true");
+  const wantsQualification =
+    args.get("qualify-documents") === "true" || targetedJobs.length > 0;
   const collectDetail = wantsDetail || wantsQualification;
 
   const clientOptions: ClientOptions = {
@@ -243,8 +254,16 @@ async function main(): Promise<number> {
   if (wantsQualification) {
     const documents = outcomes.find((o) => o.capabilityId === "textos.list_documents@1");
     if (documents?.verdict === "received") {
-      process.stderr.write("→ qualification des jobs aboutis\n");
-      qualification = await qualifyJobs(documents.documentsDetail ?? [], clientOptions);
+      process.stderr.write(
+        targetedJobs.length > 0
+          ? `→ qualification ciblée sur ${targetedJobs.length} jobId\n`
+          : "→ qualification de TOUS les jobs aboutis de la fenêtre\n",
+      );
+      qualification = await qualifyJobs(
+        documents.documentsDetail ?? [],
+        clientOptions,
+        targetedJobs,
+      );
     } else {
       process.stderr.write(
         `qualification non tentée : textos.list_documents@1 n'a pas été reçue (${documents?.diagnostic ?? "non exécutée"})\n`,
@@ -288,6 +307,7 @@ async function main(): Promise<number> {
                 capabilityId: "textos.read_document@1",
                 notOneOfTheFive:
                   "cette capacité n'est PAS une des cinq lectures de la réception P01",
+                targeted: qualification.targeted,
                 jobCount: qualification.jobCount,
                 readsIssued: qualification.readsIssued,
                 counts: qualification.counts,

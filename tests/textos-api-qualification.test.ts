@@ -17,7 +17,7 @@ import {
   resolveCapability,
 } from "@/scripts/textos-api/capabilities";
 import { type ClientOptions, readCapability } from "@/scripts/textos-api/client";
-import { classifyJob, qualifyJobs } from "@/scripts/textos-api/qualification";
+import { KNOWN_QUALITIES, classifyJob, qualifyJobs } from "@/scripts/textos-api/qualification";
 
 const HOST = "exemple-synthetique.invalid";
 const WORKSPACE = "00000000-0000-0000-0000-000000000000";
@@ -110,34 +110,97 @@ describe("extraction des signaux — absent n'est jamais zéro", () => {
 describe("classement des jobs", () => {
   const vert = { jobId: "j", status: "succeeded", createdAt: "2026-12-01T00:00:00Z" };
 
-  it("LE CAS CENTRAL : job vert, aucun échec, ZÉRO bloc ⇒ texte non exploitable", () => {
-    const q = classifyJob(vert, { quality: "low", warningCount: 2, blockCount: 0 });
-    expect(q.qualification).toBe("succeeded_not_readable");
-    expect(q.reason).toMatch(/ZÉRO bloc/);
-    expect(q.reason).toMatch(/malgré un job vert/);
-    // Et surtout : ce n'est PAS classé comme une réussite.
+  /* --- Les TROIS entrées de la table de divergence, une par test nommé. --- */
+
+  it("TABLE 1 — représentation non obtenue ⇒ needs_representation, PAS inconsistent", () => {
+    const q = classifyJob(vert, undefined);
+    expect(q.qualification).toBe("needs_representation");
+    expect(q.reason).toMatch(/lecture à compléter, PAS une contradiction/);
+    expect(q.reason).toMatch(/un job vert n'établit pas une lecture réussie/);
+    expect(q.readVerdict).toBe("not_attempted");
+    // Une lecture à compléter n'est ni une contradiction ni une réussite.
+    expect(q.qualification).not.toBe("inconsistent");
     expect(q.qualification).not.toBe("succeeded_readable");
   });
 
-  it("job vert avec des blocs ⇒ lecture exploitable", () => {
-    const q = classifyJob(vert, { quality: "ok", warningCount: 0, blockCount: 12 });
+  it("TABLE 2 — UNSAFE avec UN bloc ⇒ inconsistent, JAMAIS exploitable", () => {
+    const q = classifyJob(vert, { quality: "UNSAFE", warningCount: 0, blockCount: 1 });
+    expect(q.qualification).toBe("inconsistent");
+    expect(q.reason).toMatch(/UNSAFE avec des blocs/);
+    expect(q.reason).toMatch(/n'est PAS un document exploitable/);
+    // C'était le défaut : le verdict ne regardait que blockCount, donc 1 bloc suffisait.
+    expect(q.qualification).not.toBe("succeeded_readable");
+  });
+
+  it("TABLE 3 — GOOD avec ZÉRO bloc ⇒ inconsistent (la réciproque de la règle)", () => {
+    const q = classifyJob(vert, { quality: "GOOD", warningCount: 0, blockCount: 0 });
+    expect(q.qualification).toBe("inconsistent");
+    expect(q.reason).toMatch(/non UNSAFE avec zéro bloc/);
+  });
+
+  /* --- Les deux branches cohérentes de la règle UNSAFE ⟺ zéro bloc. --- */
+
+  it("UNSAFE et ZÉRO bloc ⇒ extraction_failed, cohérent et non exploitable", () => {
+    const q = classifyJob(vert, { quality: "UNSAFE", warningCount: 3, blockCount: 0 });
+    expect(q.qualification).toBe("extraction_failed");
+    expect(q.reason).toMatch(/texte perdu à l'extraction, refusé en aval/);
+    // Distinct de l'échec DÉCLARÉ PAR LE JOB, qui garde son propre nom.
+    expect(q.qualification).not.toBe("failed");
+  });
+
+  it("GOOD avec des blocs ⇒ succeeded_readable", () => {
+    const q = classifyJob(vert, { quality: "GOOD", warningCount: 0, blockCount: 12 });
     expect(q.qualification).toBe("succeeded_readable");
     expect(q.blockCount).toBe(12);
+    expect(q.reason).toMatch(/qualité connue non UNSAFE avec 12 bloc/);
   });
 
-  it("job vert SANS signaux ⇒ inconsistent, jamais une réussite", () => {
-    const q = classifyJob(vert, undefined);
-    expect(q.qualification).toBe("inconsistent");
-    expect(q.reason).toMatch(/un job vert n'établit pas une lecture réussie/);
-    expect(q.readVerdict).toBe("not_attempted");
+  /* --- Un refus d'accès n'est pas un travail inachevé. --- */
+
+  it("lecture ÉMISE et refusée ⇒ read_refused, distinct de needs_representation", () => {
+    const q = classifyJob(vert, undefined, {
+      verdict: "refused",
+      diagnostic: "refused_403",
+      traceIds: ["t"],
+    });
+    expect(q.qualification).toBe("read_refused");
+    expect(q.reason).toMatch(/problème d'accès, pas un défaut du document/);
+    expect(q.qualification).not.toBe("needs_representation");
+    expect(q.qualification).not.toBe("inconsistent");
   });
 
-  it("job vert avec signaux INCOMPLETS ⇒ inconsistent, et les manques sont nommés", () => {
+  it("lecture émise et NON REÇUE ⇒ read_refused aussi", () => {
+    const q = classifyJob(vert, undefined, {
+      verdict: "not_received",
+      diagnostic: "http_ok_shape_unexpected",
+      traceIds: [],
+    });
+    expect(q.qualification).toBe("read_refused");
+  });
+
+  /* --- Le vocabulaire est incomplet, donc on ne conclut pas. --- */
+
+  it("quality hors vocabulaire ⇒ quality_not_recognised, et la valeur n'est pas recopiée", () => {
+    const q = classifyJob(vert, { quality: "DEGRADED", warningCount: 0, blockCount: 5 });
+    expect(q.qualification).toBe("quality_not_recognised");
+    expect(q.reason).toMatch(/règle UNSAFE ⟺ zéro bloc inapplicable/);
+    expect(q.reason).toMatch(/valeur NON reportée/);
+    expect(q.reason).not.toMatch(/DEGRADED/);
+    // Surtout : une qualité inconnue avec des blocs n'est PAS déclarée exploitable.
+    expect(q.qualification).not.toBe("succeeded_readable");
+  });
+
+  it("le vocabulaire connu se limite à ce qui a été relevé", () => {
+    expect(KNOWN_QUALITIES).toEqual(["GOOD", "UNSAFE"]);
+  });
+
+  it("signaux INCOMPLETS ⇒ needs_representation, et les manques sont nommés", () => {
     const q = classifyJob(vert, { quality: null, warningCount: null, blockCount: 4 });
-    expect(q.qualification).toBe("inconsistent");
+    expect(q.qualification).toBe("needs_representation");
     expect(q.reason).toMatch(/quality/);
     expect(q.reason).toMatch(/warnings/);
     expect(q.reason).toMatch(/ne vaut pas « aucun problème »/);
+    expect(q.reason).toMatch(/à compléter/);
   });
 
   it("job en échec ⇒ failed, sans promesse de texte exploitable", () => {
@@ -183,9 +246,10 @@ describe("orchestration : un appel par job abouti", () => {
     const { fetchImpl, calls } = stub((body) => {
       const id = body.payload.jobId;
       if (id === "j_ok") {
-        return jsonResponse(docEnvelope({ quality: "ok", warnings: [], blocks: [1, 2] }));
+        return jsonResponse(docEnvelope({ quality: "GOOD", warnings: [], blocks: [1, 2] }));
       }
-      return jsonResponse(docEnvelope({ quality: "low", warnings: ["image_only"], blocks: [] }));
+      // Le PDF image-seule : UNSAFE et zéro bloc, cohérent, texte perdu.
+      return jsonResponse(docEnvelope({ quality: "UNSAFE", warnings: ["image_only"], blocks: [] }));
     });
     const summary = await qualifyJobs(fenetre, opts(fetchImpl));
 
@@ -198,11 +262,15 @@ describe("orchestration : un appel par job abouti", () => {
     expect(summary.jobCount).toBe(4);
     expect(summary.counts).toEqual({
       succeeded_readable: 1,
-      succeeded_not_readable: 1,
+      extraction_failed: 1,
       failed: 1,
+      needs_representation: 0,
+      read_refused: 0,
       inconsistent: 0,
+      quality_not_recognised: 0,
       not_applicable: 1,
     });
+    expect(summary.targeted).toBeNull();
   });
 
   it("une lecture de qualification refusée rend inconsistent, pas une réussite", async () => {
@@ -213,10 +281,11 @@ describe("orchestration : un appel par job abouti", () => {
       ),
     );
     const summary = await qualifyJobs([fenetre[0]], opts(fetchImpl));
-    expect(summary.counts.inconsistent).toBe(1);
+    expect(summary.counts.read_refused).toBe(1);
     expect(summary.counts.succeeded_readable).toBe(0);
+    expect(summary.counts.inconsistent).toBe(0);
     const job = summary.jobs[0];
-    expect(job.qualification).toBe("inconsistent");
+    expect(job.qualification).toBe("read_refused");
     expect(job.readVerdict).toBe("refused");
     expect(job.readDiagnostic).toBe("refused_401_no_authentication_received");
   });
@@ -224,15 +293,53 @@ describe("orchestration : un appel par job abouti", () => {
   it("une forme de result inattendue rend inconsistent", async () => {
     const { fetchImpl } = stub(() => jsonResponse(docEnvelope("pas un objet")));
     const summary = await qualifyJobs([fenetre[0]], opts(fetchImpl));
-    expect(summary.jobs[0].qualification).toBe("inconsistent");
+    // Forme inattendue = lecture non reçue = refus d'accès, pas une contradiction.
+    expect(summary.jobs[0].qualification).toBe("read_refused");
   });
 
-  it("un job abouti sans jobId n'est pas relu et reste inconsistent", async () => {
+  it("un job abouti sans jobId n'est pas relu et reste needs_representation", async () => {
     const { fetchImpl, calls } = stub(() => jsonResponse(docEnvelope({})));
     const summary = await qualifyJobs([{ status: "succeeded" }], opts(fetchImpl));
     expect(calls).toHaveLength(0);
     expect(summary.readsIssued).toBe(0);
-    expect(summary.jobs[0].qualification).toBe("inconsistent");
+    expect(summary.jobs[0].qualification).toBe("needs_representation");
+  });
+
+  it("CIBLAGE — un seul jobId visé : un seul appel, les autres restés à compléter", async () => {
+    const { fetchImpl, calls } = stub(() =>
+      jsonResponse(docEnvelope({ quality: "GOOD", warnings: [], blocks: [1] })),
+    );
+    const summary = await qualifyJobs(fenetre, opts(fetchImpl), ["j_vide"]);
+    // Un seul appel, alors que deux jobs sont aboutis.
+    expect(summary.readsIssued).toBe(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body.payload.jobId).toBe("j_vide");
+    expect(summary.targeted).toEqual(["j_vide"]);
+    // Les jobs hors cible ne sont pas EFFACÉS : ils restent listés, à compléter.
+    expect(summary.jobCount).toBe(4);
+    const horsCible = summary.jobs.find((j) => j.jobId === "j_ok");
+    expect(horsCible?.qualification).toBe("needs_representation");
+    expect(horsCible?.readVerdict).toBe("not_attempted");
+    // Et le job en échec garde sa classe, qui ne dépend d'aucune lecture.
+    expect(summary.jobs.find((j) => j.jobId === "j_ko")?.qualification).toBe("failed");
+  });
+
+  it("une cible vide équivaut à aucune cible : toute la fenêtre est qualifiée", async () => {
+    const { fetchImpl } = stub(() =>
+      jsonResponse(docEnvelope({ quality: "GOOD", warnings: [], blocks: [1] })),
+    );
+    const summary = await qualifyJobs(fenetre, opts(fetchImpl), []);
+    expect(summary.targeted).toBeNull();
+    expect(summary.readsIssued).toBe(2);
+  });
+
+  it("une cible inexistante n'émet aucun appel et n'invente aucun job", async () => {
+    const { fetchImpl, calls } = stub(() => jsonResponse(docEnvelope({})));
+    const summary = await qualifyJobs(fenetre, opts(fetchImpl), ["job_absent"]);
+    expect(calls).toHaveLength(0);
+    expect(summary.readsIssued).toBe(0);
+    expect(summary.jobCount).toBe(4);
+    expect(summary.counts.needs_representation).toBe(2);
   });
 
   it("porte les réserves, dont la distinction collecte / diagnostic", async () => {
@@ -244,6 +351,13 @@ describe("orchestration : un appel par job abouti", () => {
     expect(caveats).toMatch(/hors de la fenêtre des 50/);
     expect(caveats).toMatch(/forme de son `result` n'est pas vérifiée/);
     expect(caveats).toMatch(/aucun titre ni contenu/);
+    // Les trois états à distinguer, et la règle du produit, sont dans les réserves.
+    expect(caveats).toMatch(/une représentation à lire/);
+    expect(caveats).toMatch(/un refus d'accès/);
+    expect(caveats).toMatch(/des données contradictoires/);
+    expect(caveats).toMatch(/`UNSAFE` ⟺ zéro bloc/);
+    expect(caveats).toMatch(/JAMAIS annoncé comme document exploitable/);
+    expect(caveats).toMatch(/vocabulaire de qualité connu est forcément incomplet/);
   });
 
   it("une fenêtre vide ne qualifie rien et n'invente rien", async () => {

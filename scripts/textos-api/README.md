@@ -252,6 +252,13 @@ pnpm textos:read-five --executant "<étiquette>" \
 `textos.read_document@1`, scope `content:write`, `inline`, **un appel par job abouti**
 (les jobs en échec ne sont pas relus — leur classe est déjà déterminée).
 
+`--qualify-job <id[,id]>` cible la qualification sur ces `jobId` seulement. Sans cible,
+un appel part pour **chaque** job abouti de la fenêtre — jusqu'à 50 — alors qu'un seul
+document est souvent cherché. Les jobs hors cible restent **listés** et classés
+`needs_representation` : leur représentation n'a pas été demandée, ce n'est pas un
+constat sur leur état. Le ciblage s'ajoute à la qualification par élimination, il ne la
+remplace pas.
+
 `--qualify-documents` **implique** la collecte du détail des documents, puisque la
 qualification travaille sur les champs structurels des jobs. Cela ne change ni la charge
 envoyée aux cinq lectures, ni le reçu — `buildReceipt` ne lit ni `documentsDetail` ni
@@ -273,21 +280,64 @@ n'est pas vérifiée** : elle est décrite par F1, et aucune réponse 200 n'a pu
 observée faute de jeton. La validation est donc **tolérante** — elle signale ce qui
 manque au lieu de rejeter une forme réelle encore inconnue.
 
-### La règle qui justifie ce module
+### La règle : `UNSAFE` ⟺ zéro bloc, dans les deux sens
+
+Reprise du produit (`local-adapter.ts`, `reading-failure.ts`) comme **règle**, pas comme
+code : les entrées diffèrent — ce client lit une réponse d'API, le produit lit une base.
 
 | classe | quand |
 |---|---|
-| `succeeded_readable` | abouti, signaux présents, au moins un bloc |
-| `succeeded_not_readable` | abouti, aucun échec déclaré, **zéro bloc** — vert mais non exploitable |
 | `failed` | le job se déclare en échec (sans promesse qu'un texte exploitable existe) |
-| `inconsistent` | signaux manquants, lecture refusée ou forme inattendue |
+| `needs_representation` | lecture pas encore obtenue, ou signaux absents de la réponse |
+| `read_refused` | lecture **émise et refusée** (401, 403, 404, forme inattendue, réseau) |
+| `inconsistent` | `(quality === "UNSAFE") !== (blockCount === 0)` — contradiction |
+| `quality_not_recognised` | `quality` hors du vocabulaire connu : règle inapplicable |
+| `extraction_failed` | `UNSAFE` **et** zéro bloc — cohérent, texte perdu à l'extraction |
+| `succeeded_readable` | qualité connue non `UNSAFE`, au moins un bloc |
 | `not_applicable` | ni abouti ni en échec |
 
-**En l'absence de `quality`, `warnings` ou du nombre de blocs, la classe est
-`inconsistent` par conception.** Le module refuse de dire qu'un job vert est une lecture
-réussie faute d'avoir pu le vérifier. `null` et `0` ne sont jamais confondus : « aucun
-bloc » et « nombre de blocs inconnu » sont deux états différents, et les confondre est
-exactement l'erreur qui ferait passer un document non exploitable pour une réussite.
+**Un `UNSAFE` avec des blocs n'est JAMAIS annoncé comme document exploitable.** C'était
+le défaut corrigé : `quality` était collecté, vérifié pour sa présence, publié — et
+jamais utilisé pour le verdict, qui ne regardait que `blockCount`. Mesuré avant/après sur
+les trois entrées de la table de divergence :
+
+```
+entrée                           avant                    après
+représentation non obtenue       inconsistent             needs_representation
+UNSAFE · 1 bloc                  succeeded_readable  ⚠    inconsistent
+GOOD · 0 bloc                    succeeded_not_readable   inconsistent
+```
+
+### Trois états à ne pas confondre
+
+Le reçu doit distinguer **une représentation à lire**, **un refus d'accès** et **des
+données contradictoires**. L'ancienne version les écrasait tous les trois dans
+`inconsistent`, ce qui rendait « contradictoire » chaque document simplement pas encore
+lu — faux, et alarmant pour rien.
+
+`null` et `0` ne sont jamais confondus : « aucun bloc » et « nombre de blocs inconnu »
+sont deux états différents, et les confondre ferait passer un document non exploitable
+pour une réussite.
+
+### Divergences résiduelles assumées avec le produit
+
+45 combinaisons de `(quality, warnings, blockCount)` comparées à la règle du produit ;
+**16 divergent, toutes dans deux familles délibérées, aucune accidentelle** :
+
+1. **`warnings` absent** (6 cas) — ce client rend `needs_representation` ; la règle du
+   produit ne lit pas `warnings` et conclut quand même. Cause : les trois signaux
+   `quality`, `warnings` et nombre de blocs ont été demandés ensemble comme la
+   représentation complète. Ce client est donc **plus conservateur** : il ne conclut
+   jamais « exploitable » là où le produit le ferait.
+2. **`quality` hors de `{GOOD, UNSAFE}`** (10 cas) — ce client rend
+   `quality_not_recognised` ; la règle du produit applique `quality !== "UNSAFE"` et
+   conclut « exploitable ». Le vocabulaire connu est forcément incomplet (aucune réponse
+   200 observée), et traiter une valeur inconnue comme « non UNSAFE » supposerait le cas
+   favorable.
+
+Dans les deux familles, la divergence va dans le sens de la prudence. Elle est
+**signalée, pas masquée** : si l'alignement doit être strict, c'est une décision à
+prendre, pas un défaut à corriger en silence.
 
 ### Ce que la qualification n'établit pas
 
@@ -365,7 +415,7 @@ Elle est consignée dans les réserves permanentes du reçu.
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-95 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+102 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
