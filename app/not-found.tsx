@@ -4,6 +4,14 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 
 import { SiteDocument } from "@/components/site/SiteDocument";
+import { openGraphLocale } from "@/lib/config/root-metadata";
+import { DEFAULT_CONTENT_LOCALE } from "@/lib/i18n/locales";
+
+/**
+ * La langue du 404 global : celle par défaut du site, dérivée de la mesure du corpus publié
+ * (`DEFAULT_CONTENT_LOCALE`). Une seule constante pour le document rendu ET sa métadonnée.
+ */
+const NOT_FOUND_LOCALE = DEFAULT_CONTENT_LOCALE;
 import "./globals.css";
 
 // Page d'erreur statique — `output: "export"` (INV-1) exige que même l'état d'erreur se rende
@@ -21,11 +29,15 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Page not found",
   robots: { index: false, follow: false },
+  // Le 404 global vit HORS de tout groupe de locale : aucun layout racine ne lui donne son
+  // `og:locale`, et il sortait donc sans. Il porte la locale par défaut du site — la même que
+  // celle qu'il rend, et une seule source pour les deux.
+  openGraph: { locale: openGraphLocale(NOT_FOUND_LOCALE) },
 };
 
 export default function NotFound() {
   return (
-    <SiteDocument locale="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <SiteDocument locale={NOT_FOUND_LOCALE} className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <main>
         <h1>Page not found</h1>
         <p>The page you requested does not exist.</p>

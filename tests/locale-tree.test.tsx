@@ -17,7 +17,7 @@
  * « Un banc dont les fixtures sont tirées de l'objet testé prouve la cohérence de cet objet avec
  * lui-même, jamais sa justesse. »
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import * as cheerio from "cheerio";
@@ -312,6 +312,45 @@ describe("E. og:locale et og:title suivent la langue de la page", () => {
           "Measure authority presence in AI answer engines — reproducibly and defensibly.",
         );
       }
+    },
+  );
+});
+
+// ── F. TOUTES les pages exportées, pas seulement celles de la table ─────────────────────────────
+
+describe("F. og:locale sur CHAQUE page exportée", () => {
+  const OG_DE: Readonly<Record<ContentLocale, string>> = { fr: "fr_FR", en: "en_US" };
+
+  test.skipIf(!built)(
+    "aucune page exportée ne perd son og:locale, et il s'accorde à <html lang>",
+    () => {
+      // POURQUOI SUR TOUTES, et pas sur les deux pages de la table : **Next.js ne fusionne pas
+      // `openGraph` en profondeur.** Une page qui compose le sien REMPLACE entièrement celui de
+      // son layout racine, et perd `locale` sans que rien ne le signale. Mesuré : quatre pages
+      // sortaient sans `og:locale` — les trois `reference-preview/*`, qui composent le leur, et
+      // `404.html`, qui vit hors de tout groupe. Un contrôle limité à la table ne les voyait pas.
+      const trace: string[] = [];
+      const manquantes: string[] = [];
+      const incoherentes: string[] = [];
+      for (const relative of globSync("**/*.html", { cwd: OUT }).sort()) {
+        const $ = load(path.join(OUT, relative));
+        if ($("html").attr("id") === "__next_error__") continue;
+        const lang = $("html").attr("lang");
+        const og = $('meta[property="og:locale"]').attr("content");
+        trace.push(`${relative}: lang=${lang} og:locale=${og ?? "(ABSENT)"}`);
+        if (og === undefined) {
+          manquantes.push(relative);
+          continue;
+        }
+        const attendu = CONTENT_LOCALES.find((l) => l === lang);
+        if (attendu === undefined || og !== OG_DE[attendu]) {
+          incoherentes.push(`${relative} (lang=${lang}, og:locale=${og})`);
+        }
+      }
+      console.log(trace.join("\n"));
+      expect(trace.length, "aucune page non-erreur dans l'export").toBeGreaterThan(10);
+      expect(manquantes, "pages sans og:locale").toEqual([]);
+      expect(incoherentes, "og:locale en désaccord avec <html lang>").toEqual([]);
     },
   );
 });

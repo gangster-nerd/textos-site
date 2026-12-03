@@ -165,6 +165,44 @@ les deux champs pour TOUTES les locales. Les pages françaises étaient réparé
 réécrite, exactement ce que je m'étais interdit. Repris : l'anglais garde ses deux chaînes du SHA
 `6c3add64` au caractère près, le français n'en a aucune. Épinglé par un test.
 
+### 2 ter. Le resserrement n'était pas fini, et c'est la mesure sur TOUTES les pages qui l'a dit
+
+Le correctif de §2 bis portait sur les deux layouts racines. **Il laissait quatre pages dehors**,
+et je ne l'ai vu qu'en élargissant la mesure de 2 pages à 19 :
+
+```
+404.html                                      lang=en  og:locale=(ABSENT)
+reference-preview/2026-09-13-rates-v1         lang=en  og:locale=(ABSENT)
+reference-preview/no-affirmation-…            lang=en  og:locale=(ABSENT)
+reference-preview/quality-ledger-observation  lang=en  og:locale=(ABSENT)
+```
+
+**La cause est un mécanisme, pas un oubli** : *Next.js ne fusionne pas `openGraph` en profondeur*.
+Une page qui compose le sien **remplace entièrement** celui de son layout racine, et perd `locale`
+sans que rien ne le signale. Les trois `reference-preview/*` composent le leur ;
+`404.html` vit hors de tout groupe de locale, donc hors de tout layout racine.
+
+Corrigé en dérivant plutôt qu'en recopiant :
+
+- `reference-preview/[slug]` tire sa locale de la **langue déclarée du document**
+  (`identity.language`) — la dimension que `content-schema.ts` impose et que L3 a rendue
+  opposable. Pas un littéral de page ;
+- `app/not-found.tsx` tire la sienne de `DEFAULT_CONTENT_LOCALE`, **la même constante que le
+  document qu'il rend** : une seule source pour la page et pour sa métadonnée.
+
+**Et le vrai correctif est le test**, qui passe de 2 pages à toutes : `tests/locale-tree.test.tsx` F
+vérifie que *chaque* page exportée porte un `og:locale` accordé à son `<html lang>`. Un contrôle
+limité à la table d'alternatives ne voyait pas les quatre. Vérifié par mutation — en retirant la
+ligne de `reference-preview`, le test nomme les trois fichiers :
+
+```
+AssertionError: pages sans og:locale: expected [ …(3) ] to deeply equal []
++   "reference-preview/2026-09-13-rates-v1.html"
++   "reference-preview/no-affirmation-without-evidence.html"
+```
+
+État final : **19 pages non-erreur, toutes cohérentes `lang` ↔ `og:locale`.**
+
 ---
 
 ## 3. Ce que je reprends d'elle, fichier par fichier
