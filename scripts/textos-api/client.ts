@@ -530,6 +530,16 @@ export async function readCapability(
 
     if (raw.verdict === "received" && raw.shape?.ok) {
       itemCount += raw.shape.itemCount;
+      // FRONTIÈRE DE PROVENANCE — ces notes ne sont PAS construites ici.
+      // Elles viennent de `checkShape` dans capabilities.ts, et de nulle part ailleurs.
+      // Quiconque trace ce qui peut entrer dans `notes` — donc dans le reçu, puisque
+      // `notes` est une clé autorisée du garde-fou — doit ouvrir `checkShape` et pas
+      // s'arrêter ici : c'est la source la plus riche des quatre, et la seule qui voit
+      // le corps de la réponse. Une revue l'a lue et traitée comme opaque, concluant
+      // à tort qu'aucune valeur de réponse n'entrait dans les notes ; deux y entraient.
+      // La règle applicable là-bas : une valeur de réponse n'est jamais recopiée dans
+      // une note. Le contrôle à sentinelles de tests/textos-api-reception.test.ts la
+      // tient, et c'est lui qu'il faut croire plutôt qu'une relecture.
       pageNotes.push(...raw.shape.notes);
       if (isQualification) documentSignals = extractDocumentSignals(raw.result);
       if (wantsDetail && Array.isArray(raw.result)) {
