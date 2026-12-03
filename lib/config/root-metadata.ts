@@ -10,6 +10,23 @@ const OPEN_GRAPH_LOCALE: Readonly<Record<ContentLocale, string>> = {
 };
 
 /**
+ * L'étiquette Open Graph d'une locale, pour les pages qui composent LEUR PROPRE `openGraph`.
+ *
+ * Elles doivent l'appeler, et ce n'est pas une commodité : **Next.js ne fusionne pas `openGraph`
+ * en profondeur.** Une page qui en déclare un REMPLACE entièrement celui de son layout racine, et
+ * perd donc `locale` sans que rien ne le signale. Mesuré sur l'export — quatre pages sortaient
+ * sans `og:locale` : les trois `reference-preview/*`, qui composent le leur, et `404.html`, qui
+ * vit hors de tout groupe de locale.
+ *
+ * `tests/locale-tree.test.tsx` F vérifie désormais TOUTES les pages exportées, pas seulement
+ * celles de la table : c'est la seule forme qui attrape la prochaine page à composer son propre
+ * `openGraph`.
+ */
+export function openGraphLocale(locale: ContentLocale): string {
+  return OPEN_GRAPH_LOCALE[locale];
+}
+
+/**
  * Accroche Open Graph par locale. L'anglais porte les chaînes du SHA `6c3add64`, inchangées.
  * Le français n'en a AUCUNE, délibérément : en l'absence d'accroche, Next.js dérive `og:title` et
  * `og:description` du titre et de la description de la page, qui sont français et déjà approuvés.
