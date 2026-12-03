@@ -25,6 +25,7 @@ import {
   readCapability,
 } from "@/scripts/textos-api/client";
 import {
+  RUNTIME_REFERENCE_STALE_AFTER_MINUTES,
   auditReceiptRedaction,
   buildReceipt,
   renderReceiptText,
@@ -952,6 +953,44 @@ describe("âge de la référence runtime", () => {
     const r = receiptWith(null, "2026-12-03T08:30:00.000Z");
     expect(r.runtimeReferenceAgeMinutes).toBeNull();
     expect(renderReceiptText(r)).toMatch(/inconnu \(aucune heure de relevé fournie\)/);
+  });
+
+  it("une référence au-delà du seuil est déclarée PÉRIMÉE, bruyamment", () => {
+    const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T08:30:00.000Z");
+    expect(r.runtimeReferenceAgeMinutes).toBe(210);
+    expect(r.runtimeReferenceStale).toBe(true);
+    const text = renderReceiptText(r);
+    expect(text).toMatch(/RÉFÉRENCE RUNTIME PÉRIMÉE/);
+    expect(text).toMatch(/au-delà du seuil de 60 min/);
+    expect(text).toMatch(/Ne la citez pas comme décrivant le déploiement servi/);
+    expect(text).toMatch(/réf\. runtime\s+PÉRIMÉE/);
+  });
+
+  it("une référence fraîche n'est pas déclarée périmée et ne crie pas", () => {
+    const r = receiptWith("2026-12-03T05:00:00.000Z", "2026-12-03T05:13:00.000Z");
+    expect(r.runtimeReferenceAgeMinutes).toBe(13);
+    expect(r.runtimeReferenceStale).toBe(false);
+    const text = renderReceiptText(r);
+    expect(text).not.toMatch(/RÉFÉRENCE RUNTIME PÉRIMÉE/);
+    expect(text).toMatch(/dans le seuil de fraîcheur/);
+  });
+
+  it("un âge INCONNU compte comme périmé : l'absence de relevé n'est pas une preuve de fraîcheur", () => {
+    const r = receiptWith(null, "2026-12-03T08:30:00.000Z");
+    expect(r.runtimeReferenceAgeMinutes).toBeNull();
+    expect(r.runtimeReferenceStale).toBe(true);
+    const text = renderReceiptText(r);
+    expect(text).toMatch(/RÉFÉRENCE RUNTIME PÉRIMÉE/);
+    expect(text).toMatch(/Aucune heure de relevé n'a été fournie/);
+    expect(text).toMatch(/INCONNUE/);
+  });
+
+  it("le seuil est juste au bord : 60 min passe, 61 min est périmée", () => {
+    const base = Date.parse("2026-12-03T05:00:00.000Z");
+    const at = (min: number) => new Date(base + min * 60_000).toISOString();
+    expect(RUNTIME_REFERENCE_STALE_AFTER_MINUTES).toBe(60);
+    expect(receiptWith("2026-12-03T05:00:00.000Z", at(60)).runtimeReferenceStale).toBe(false);
+    expect(receiptWith("2026-12-03T05:00:00.000Z", at(61)).runtimeReferenceStale).toBe(true);
   });
 
   it("le reçu dit explicitement qu'il n'atteste pas le SHA servi pendant l'appel", () => {

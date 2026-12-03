@@ -288,13 +288,33 @@ Ce client ne mesure aucun SHA de déploiement. Attendez-vous à ce que l'alias b
 chaque fusion dans le tronc, et passez `--runtime-deployment`, `--runtime-sha`,
 `--runtime-ref` et `--runtime-observed-at` pour une référence fraîche.
 
+### Péremption bruyante, parce que le défaut vieillit tout seul
+
+Afficher l'âge le rend **lisible** ; un lecteur pressé peut encore passer à côté d'un
+« 612 min ». Au-delà de **60 minutes**, le reçu déclare donc la référence **périmée**, en
+toutes lettres et dans la synthèse :
+
+```
+  ███ RÉFÉRENCE RUNTIME PÉRIMÉE ███
+  Elle précède cet appel de 612 min, au-delà du seuil de 60 min. La fraîcheur est
+  INCONNUE. Ne la citez pas comme décrivant le déploiement servi. […]
+```
+
+Le seuil sort d'un fait, pas d'une intuition : pendant une intégration active, les
+fusions dans le tronc tombent à moins d'une heure d'intervalle — c'est arrivé deux fois
+le 2026-12-03 avant 06:10. Et comme la valeur par défaut est **codée en dur**, elle
+vieillit sans que personne n'intervienne.
+
+**Un âge inconnu compte comme périmé.** L'absence d'heure de relevé n'est pas une preuve
+de fraîcheur.
+
 ## Contrôles
 
 ```bash
 npx vitest run tests/textos-api-reception.test.ts tests/textos-api-qualification.test.ts
 ```
 
-84 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
+88 contrôles : vrais tableaux vides, formes invalides, mauvais `capabilityId`, HTML en
 200, 202 `kind: job`, `traceId` absent, refus JSON au niveau supérieur (401/403/404/503,
 et la primauté du code de niveau supérieur sur `error.code`), redirection non suivie,
 plusieurs pages, curseur répété / absent / invalide / trop long, borne de pages atteinte,
@@ -304,7 +324,7 @@ des surfaces publiques, direction de l'inférence d'exposition, âge de la réf�
 runtime, isolation de l'export de détail des documents et séparation de ses deux niveaux,
 qualification par élimination, classement des jobs (dont le cas central d'un job vert
 à zéro bloc), `null` jamais confondu avec `0`, un appel de qualification par job abouti
-seulement.
+seulement, péremption de la référence runtime et son seuil au bord exact.
 
 **Limites de ces contrôles** : toutes leurs données sont **synthétiques** et le `fetch`
 est injecté. Ils testent le **client** — le découpage des réponses, la pagination, la

@@ -15,6 +15,18 @@
 import { CLIENT_VERSION } from "./capabilities";
 import type { Completeness, DiagnosticCode, ReadOutcome, Verdict } from "./client";
 
+/**
+ * Au-delà de cet âge, la référence runtime est déclarée PÉRIMÉE dans le reçu.
+ *
+ * Choisi sur un fait et non sur une intuition : l'alias suit la branche et se déplace à
+ * CHAQUE fusion dans le tronc, et pendant une intégration active ces fusions tombent à
+ * moins d'une heure d'intervalle — c'est arrivé deux fois le 2026-12-03 avant 06:10.
+ * Une référence de plus d'une heure ne peut donc pas être supposée décrire le
+ * déploiement servi. Et comme la valeur par défaut est codée en dur, elle vieillit
+ * toute seule : il faut que ce vieillissement soit BRUYANT, pas seulement lisible.
+ */
+export const RUNTIME_REFERENCE_STALE_AFTER_MINUTES = 60;
+
 /** Une identité déclarée : l'étiquette, et d'où elle vient. Jamais présentée comme vérifiée. */
 export interface DeclaredIdentity {
   readonly value: string;
@@ -70,6 +82,11 @@ export interface Receipt {
   readonly runtimeReference: RuntimeReference;
   /** Âge de la référence runtime au moment de l'appel, en minutes. */
   readonly runtimeReferenceAgeMinutes: number | null;
+  /**
+   * `true` si la référence dépasse le seuil de péremption, OU si son âge est inconnu.
+   * Un âge inconnu compte comme périmé : on ne suppose pas la fraîcheur.
+   */
+  readonly runtimeReferenceStale: boolean;
   readonly maxPagesBound: number;
   readonly timeoutMs: number;
   readonly entries: readonly ReceiptEntry[];
@@ -145,6 +162,11 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
   const runtimeReferenceAgeMinutes = Number.isFinite(observedMs)
     ? Math.round((Date.parse(calledAtUtc) - observedMs) / 60_000)
     : null;
+  // Un âge inconnu compte comme périmé : l'absence d'heure de relevé n'est pas une
+  // preuve de fraîcheur.
+  const runtimeReferenceStale =
+    runtimeReferenceAgeMinutes === null ||
+    runtimeReferenceAgeMinutes > RUNTIME_REFERENCE_STALE_AFTER_MINUTES;
 
   return {
     receiptKind: "textos-lot-a-reception",
@@ -157,6 +179,7 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
     executor: input.executor,
     runtimeReference: input.runtimeReference,
     runtimeReferenceAgeMinutes,
+    runtimeReferenceStale,
     maxPagesBound: input.maxPagesBound,
     timeoutMs: input.timeoutMs,
     entries,
@@ -178,7 +201,7 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
 /** Clés autorisées dans un reçu sérialisé. Toute autre clé est une violation. */
 const ALLOWED_KEYS: ReadonlySet<string> = new Set([
   "receiptKind", "clientVersion", "calledAtUtc", "host", "workspaceId", "route",
-  "environment", "executor", "runtimeReference", "runtimeReferenceAgeMinutes",
+  "environment", "executor", "runtimeReference", "runtimeReferenceAgeMinutes", "runtimeReferenceStale",
   "maxPagesBound", "timeoutMs",
   "entries", "summary", "standingCaveats",
   "value", "provenance", "automaticallyVerified",
@@ -308,6 +331,18 @@ export function renderReceiptText(receipt: Receipt): string {
   push(`réserve           ${receipt.runtimeReference.caveat}`);
   push("  ⚠ ce reçu n'atteste pas le SHA servi au moment de l'appel : toute fusion dans");
   push("    le tronc déplace l'alias, l'hôte restant le même.");
+  if (receipt.runtimeReferenceStale) {
+    push();
+    push("  ███ RÉFÉRENCE RUNTIME PÉRIMÉE ███");
+    push(
+      receipt.runtimeReferenceAgeMinutes === null
+        ? "  Aucune heure de relevé n'a été fournie : la fraîcheur de cette référence est"
+        : `  Elle précède cet appel de ${receipt.runtimeReferenceAgeMinutes} min, au-delà du seuil de ${RUNTIME_REFERENCE_STALE_AFTER_MINUTES} min. La fraîcheur est`,
+    );
+    push("  INCONNUE. Ne la citez pas comme décrivant le déploiement servi. Demandez une");
+    push("  référence fraîche et repassez-la via --runtime-deployment / --runtime-sha /");
+    push("  --runtime-ref / --runtime-observed-at.");
+  }
   push();
   push("LES CINQ LECTURES");
   push("=".repeat(72));
@@ -339,6 +374,11 @@ export function renderReceiptText(receipt: Receipt): string {
   push(`refusées          ${receipt.summary.refused}/5`);
   push(`non reçues        ${receipt.summary.notReceived}/5`);
   push(`partielles        ${receipt.summary.partial}/5`);
+  push(
+    `réf. runtime      ${
+      receipt.runtimeReferenceStale ? "PÉRIMÉE — voir l'avertissement ci-dessus" : "dans le seuil de fraîcheur"
+    }`,
+  );
   push(
     `cinq reçues        ${receipt.summary.allFiveReceived ? "OUI" : "NON"}` +
       (receipt.summary.allFiveReceived ? "" : " — la réception P01 n'est pas établie par ce reçu"),
