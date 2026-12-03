@@ -1,5 +1,5 @@
 {
-  "text": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one.",
+  "text": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note, read from the product's own commits of 26 October 2026 at a pinned build: it describes what that path is built to do, not that the behaviour has been received end to end or that the capability is available to buy.",
   "statements": [
     {
       "id": "s1",
@@ -44,6 +44,18 @@
     {
       "id": "s4",
       "text": "This note sets out the rules of that step, one by one.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s5",
+      "text": "It is a design note, read from the product's own commits of 26 October 2026 at a pinned build: it describes what that path is built to do, not that the behaviour has been received end to end or that the capability is available to buy.",
       "kind": "editorial",
       "subject": {
         "kind": "general_domain",

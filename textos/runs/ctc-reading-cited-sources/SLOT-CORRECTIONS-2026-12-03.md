@@ -35,10 +35,16 @@ lancer la chaîne, ou une session qui en a déjà un et consomme ce fichier.
 
 > « The reading step has its own limits on requests and duration and sends one request at a time to a
 > given origin. **It is idempotent per brief and key**: resuming one identified preparation does not
-> re-send a request that preparation already sent. That is the bound, and it is worth reading twice —
-> it is not a promise that a page is fetched only once per brief, because a later preparation
-> identified by a different key is outside what the guarantee covers. A preparation can be resumed
-> after an interruption, or cancelled. »
+> re-send a request that preparation already sent. **The guarantee does not extend further**: it is
+> not a promise that a page is fetched only once per brief, because a later preparation identified by
+> a different key falls outside it. A preparation can be resumed after an interruption, or
+> cancelled. »
+
+*Écrit dans* `responses/section-1.json` : `s1`–`s4` **factual** sur `ev-rs-01`, `s5` **factual** sur
+`ev-rs-03`, `s6` **editorial**. Les phrases sont resserrées par rapport à la première version de ce
+document, pour que **chaque énoncé se type proprement** : la clause de portée est devenue sa propre
+phrase factuelle au lieu d'être mêlée à une incise éditoriale, parce qu'une entrée du registre doit
+correspondre mot pour mot à une phrase du slot.
 
 Appuyé par `ev-rs-01` : « idempotente par **(brief, clé)**, reprenable, annulable ». **Une mesure
 conditionnelle garde sa condition** : la condition est portée comme la **portée** de la garantie — ce
@@ -64,14 +70,19 @@ Portée de `ev-rs-05` (commit `cf5b34a`, sujet : « a2 — extraits **candidats*
 préparation des sources, jamais approuvés ») : les candidats de **cette** préparation.
 
 - `section-4:body` → « **In this cited-source preparation**, none of the candidate passages is
-  approved or offered to the writer until a person qualifies it. […] This describes that preparation
-  and its candidates — **not a human step bolted onto every path through the product**. »
+  approved or offered to the writer until a person qualifies it. […] **That describes this
+  preparation and its candidates, not a human step bolted onto every path through the product**. »
 - `answer-1` → « Nothing **this preparation** reads turns into a statement by itself; it becomes
   **candidate** material for a person to look at. »
 - légende de la figure → « **In this cited-source preparation**, TextOS checks robots.txt… »
-- frontière de la figure → « Human step: **in this preparation**, nothing proposed reaches the writer
-  before a person decides. » *(rendue par la chaîne depuis `figures[0].boundary.lines` du brief : ce
-  sont ces lignes qu'il faut changer, pas la chaîne alt à la main.)*
+- frontière de la figure → `figures[0].boundary.lines` du brief passe de
+  `["Nothing proposed reaches the", "writer before a person decides."]` à
+  `["Nothing this preparation proposes", "reaches the writer unqualified."]`. La chaîne rend la figure
+  **et en dérive le texte alternatif** depuis ces lignes : la chaîne alt n'est jamais éditée à la
+  main. Largeurs : 28 et 31 caractères avant, 33 et 31 après — la première ligne gagne cinq
+  caractères, et comme je n'ai jamais vu la figure rendue depuis cette session, un débordement de
+  cadre apparaîtrait dans la sortie de chaîne et me reviendrait au lieu d'être deviné. `unqualified`
+  reprend le vocabulaire du quatrième nœud de la figure, « Person qualifies ».
 
 Le plafond de trois passages (`ev-rs-04`) reste une propriété **de cette préparation**, jamais un
 quota général de l'offre. Le premier paragraphe de `section-4:body` se lit déjà ainsi : inchangé.
@@ -81,8 +92,10 @@ quota général de l'offre. Le premier paragraphe de `section-4:body` se lit dé
 Phrase ajoutée en fin de lead :
 
 > « It is a **design note**, read from the product's own commits of **26 October 2026** at a pinned
-> build: it describes what that path is **built to do**, and it is **not** a statement that the
-> behaviour has been received end to end or that the capability is available to buy. »
+> build: it describes what that path is **built to do**, **not** that the behaviour has been received
+> end to end or that the capability is available to buy. »
+
+570 caractères pour une borne de slot de 300 à 700.
 
 Preuves datées : `retrievedAt` 2026-10-26 (`ev-rs-01..09`) et 2026-10-29 (`ev-rs-10`),
 `operator_supplied`, `descriptive`. Produit épinglé `2faf90e6…`. Aucune propriété réseau du chemin

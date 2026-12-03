@@ -1,9 +1,9 @@
 {
-  "text": "The previous note explains who may say yes to a passage before an article can rely on it. Another note shows how an article that was produced is told apart from one that was checked.",
+  "text": "If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing. Those two answers tell you more than any feature list.",
   "statements": [
     {
       "id": "s1",
-      "text": "The previous note explains who may say yes to a passage before an article can rely on it.",
+      "text": "If you take one thing from this note, take the question it implies about any tool you let read the web for you: not whether it can reach a page, but what it records when it cannot, and who decides that what it read is worth citing.",
       "kind": "editorial",
       "subject": {
         "kind": "general_domain",
@@ -15,7 +15,7 @@
     },
     {
       "id": "s2",
-      "text": "Another note shows how an article that was produced is told apart from one that was checked.",
+      "text": "Those two answers tell you more than any feature list.",
       "kind": "editorial",
       "subject": {
         "kind": "general_domain",

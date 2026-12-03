@@ -1,9 +1,9 @@
 {
-  "text": "TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.",
+  "text": "In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies.",
   "statements": [
     {
       "id": "s1",
-      "text": "TextOS checks robots.txt before reading a cited page, reads it in a separate step within a budget, and only proposes passages, which a person then qualifies.",
+      "text": "In this cited-source preparation, TextOS checks robots.txt before reading a page, reads it in a separate step within a budget, and only proposes candidate passages, which a person then qualifies.",
       "kind": "factual",
       "subject": {
         "kind": "tracked_brand",

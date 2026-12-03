@@ -26,7 +26,7 @@
       "statementId": "stmt:9:section-1:2:s1",
       "severity": "blocking",
       "currentText": "The reading step has its own limits on requests and duration, sends one request at a time to a given origin, and does not repeat a request it has already made for the same brief. It can be resumed after an interruption or cancelled. A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.",
-      "replacementText": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. That is the bound, and it is worth reading twice — it is not a promise that a page is fetched only once per brief, because a later preparation identified by a different key is outside what the guarantee covers. A preparation can be resumed after an interruption, or cancelled.",
+      "replacementText": "The reading step has its own limits on requests and duration and sends one request at a time to a given origin. It is idempotent per brief and key: resuming one identified preparation does not re-send a request that preparation already sent. The guarantee does not extend further: it is not a promise that a page is fetched only once per brief, because a later preparation identified by a different key falls outside it. A preparation can be resumed after an interruption, or cancelled.",
       "evidence": [
         {
           "evidenceId": "ev-rs-01",
@@ -38,7 +38,8 @@
         "text": "That the service builds a per-trigger daily key, and that a stale snapshot may be re-read.",
         "why": "F1's instruction describes this from code at 2988d955. No approved excerpt in this dossier carries it, and this session still cannot read textos-v0, so writing it would put an unverifiable product claim into reader-facing prose — the exact fault finding F1 of the evidence package identifies. The condition is therefore carried as the SCOPE of the guarantee (what it does not cover), which follows from 'idempotente par (brief, clé)' alone and needs no unread code. If the daily-key mechanism is to be stated positively, it needs evidence of the right scope at a named SHA first.",
         "status": "open, not blocking this correction"
-      }
+      },
+      "authoredAs": "responses/section-1.json, statements s1-s4 factual on ev-rs-01, s5 factual on ev-rs-03, s6 editorial. Sentences were tightened from this file's first version so each statement types cleanly: the scope clause is now its own factual sentence rather than being mixed with an editorial aside, because a ledger entry must match one sentence of the slot text verbatim."
     },
     {
       "id": "C2",
@@ -47,7 +48,7 @@
       "blockId": "section-1:body",
       "severity": "to_correct",
       "currentText": "A tool that reads in a hurry tends to get blocked, and then reports gaps that are not real.",
-      "replacementText": "removed; replaced in C1 by the direct reason the bounds exist ('That is the bound, and it is worth reading twice …'), which attributes no behaviour to any other tool.",
+      "replacementText": "removed. C1's replacementText is the whole first paragraph with this sentence gone; the scope sentence ('The guarantee does not extend further …') takes its place and attributes no behaviour to any other tool.",
       "rationale": "A causal generalisation about third-party tools. No excerpt in this dossier observes the behaviour of any other tool. Classified 'editorial' in HUMAN-REVIEW.md, so no gate could challenge it; the classification does not make it true.",
       "note": "Removal, not replacement in place: C1's replacementText already contains the whole first paragraph of section-1:body with this sentence gone."
     },
@@ -67,7 +68,7 @@
         {
           "blockId": "section-4:body",
           "currentText": "None of these passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person.",
-          "replacementText": "In this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. This describes that preparation and its candidates — not a human step bolted onto every path through the product."
+          "replacementText": "In this cited-source preparation, none of the candidate passages is approved or offered to the writer until a person qualifies it. Reading a page and accepting what it says are two separate acts, done by two different actors. The first is mechanical work for a machine; the second is a judgement for a person. That describes this preparation and its candidates, not a human step bolted onto every path through the product."
         },
         {
           "blockId": "answer-1",
@@ -84,8 +85,9 @@
           "blockId": "figure:cited-page-path",
           "field": "alt (boundary label)",
           "currentText": "A dashed boundary after \"Up to three passages\" is labelled Human step: Nothing proposed reaches the writer before a person decides.",
-          "replacementText": "A dashed boundary after \"Up to three passages\" is labelled Human step: in this preparation, nothing proposed reaches the writer before a person decides.",
-          "note": "The figure is rendered by the chain from the brief's figures[0].boundary.lines; changing the alt text means changing those lines, not the alt string by hand."
+          "replacementText": "Written into the brief as figures[0].boundary.lines = [\"Nothing this preparation proposes\", \"reaches the writer unqualified.\"], replacing [\"Nothing proposed reaches the\", \"writer before a person decides.\"]. The chain renders the figure and derives the alt text from these lines, so the alt string is never edited by hand.",
+          "lineWidths": "old 28 and 31 characters, new 33 and 31. The first line grows by five characters; the figure render has not been seen from this session, so if the box overflows it will show in the chain output and comes back to this session rather than being guessed at.",
+          "note": "ev-rs-05 supports it: nothing approved or offered to the writer, qualification by the existing human gesture. The figure's fourth node is already labelled Person qualifies, so unqualified matches the figure's own vocabulary."
         }
       ],
       "ceilingOfThree": {
@@ -101,7 +103,8 @@
       "blockId": "lead:body",
       "severity": "blocking_before_presentation_as_current_product",
       "currentText": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one.",
-      "replacementText": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note, read from the product's own commits of 26 October 2026 at a pinned build: it describes what that path is built to do, and it is not a statement that the behaviour has been received end to end or that the capability is available to buy.",
+      "replacementText": "To write about your brand with sources, a tool has to read other people's pages. How it behaves on those pages says a lot about how it will behave with yours. TextOS treats reading a cited source as its own action, kept out of writing and run within a budget of requests and time. This note sets out the rules of that step, one by one. It is a design note, read from the product's own commits of 26 October 2026 at a pinned build: it describes what that path is built to do, not that the behaviour has been received end to end or that the capability is available to buy.",
+      "authoredAs": "responses/lead.json, s5 editorial. 570 chars against the slot bound of 300-700.",
       "evidenceForTheAddedSentence": [
         "All ten evidence entries carry retrievedAt 2026-10-26 (ev-rs-01..09) or 2026-10-29 (ev-rs-10), epistemicStatus operator_supplied, maxSupportStrength descriptive.",
         "intake.json, receipt.json, lineage.json and evidence-clearance.json all pin canonicalProductSha 2faf90e681c1b0ccf345a80ea6e637fd89be88ab.",
