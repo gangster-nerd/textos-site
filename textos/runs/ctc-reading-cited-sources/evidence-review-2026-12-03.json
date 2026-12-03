@@ -373,7 +373,19 @@
   "noPublication": {
     "publicPublication": false,
     "merge": false,
-    "tokensHeld": "GO COMMIT then GO PUSH, both granted by Marc on 2026-12-03. GO PUSH covers pushing this work branch to origin. No GO MERGE: PR #25 is not merged, no pull request is opened for this branch without F1, and the merge token stays with F1.",
+    "tokensHeld": "GO COMMIT, then GO PUSH, then GO MERGE, all delivered by Marc on 2026-12-03. GO PUSH covers pushing this work branch to origin.",
+    "mergeNotExercised": {
+      "tokenDelivered": "GO MERGE, 2026-12-03",
+      "merged": "nothing",
+      "decision": "Asked which object the token applied to, and Marc chose to hold: nothing merges yet. The token was delivered and deliberately not exercised.",
+      "factsThatPromptedTheQuestion": [
+        "No pull request exists for this work branch, and GO MERGE authorises merging a pull request.",
+        "PR #25 is draft: true, mergeable: false, mergeable_state: dirty at 2026-12-03 — GitHub cannot merge it as it stands; 403 changed files.",
+        "5e57b04a is not an ancestor of origin/main (6c3add64), so merging this branch into main would carry all 24 commits of PR #25 and eleven CTC note dossiers, not only this review's two files.",
+        "The F1 defect is still present verbatim in content-document.json section-1:body, the brief's publication.humanReview.status is still pending, and the writer's pass has not run. Merging toward main would move an article this package calls factually defective closer to a reader."
+      ],
+      "mergeTokenUnderTheMandate": "F1. This GO MERGE reached this session as well as F1 — the third token of the day to reach two actors at once."
+    },
     "pushStatus": "Pushed to origin on the work branch ctc/p06-paquet-preuves-reading-cited-sources-20261203 under GO PUSH. An earlier attempt, made before the token existed, was refused by this session's permission classifier and was neither retried nor worked around at that time; the token, not a workaround, is what changed.",
     "durability": "Sealed on origin. Before the push, the full text of both files was relayed to F1 for preservation: the markdown verified byte-exact end to end, and the json required three of its seven parts to be resent after F1's per-part digests located them. That relay is now redundant with the branch, and is recorded because it is how the package survived the window in which it existed only in an ephemeral container."
   }

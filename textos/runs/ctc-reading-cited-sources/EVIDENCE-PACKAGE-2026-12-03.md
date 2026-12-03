@@ -10,8 +10,9 @@ Produit par CTC P06 sur mandat de F1, instruction de Marc du 2026-12-03.
 | Branche de travail | `ctc/p06-paquet-preuves-reading-cited-sources-20261203` (isolée ; la branche de la PR #25 n'est pas touchée) |
 | PR #25 | **non fusionnée** ; jeton de fusion chez F1 |
 | Write-set utilisé | `textos/runs/ctc-reading-cited-sources/` — deux fichiers **nouveaux** uniquement |
-| Jetons | `GO COMMIT` puis `GO PUSH` (Marc, 2026-12-03). **Pas de `GO MERGE`** |
-| Publication | aucune publication publique. Branche poussée sur `origin` ; pas de merge, pas de PR ouverte sans F1, pas de relance programmée |
+| Jetons | `GO COMMIT`, `GO PUSH`, puis `GO MERGE` (Marc, 2026-12-03) |
+| Fusion | **`GO MERGE` délivré, non exercé.** Interrogé sur l'objet, Marc a tranché : on ne fusionne rien pour l'instant. Aucune PR n'existe pour cette branche ; la PR #25 est `draft` et `mergeable: false` (`dirty`) ; `5e57b04a` n'est pas dans `origin/main`, donc fusionner amènerait les 24 commits et onze notes, pas ces deux fichiers ; et le défaut `F1` est toujours dans `section-1:body`, `humanReview` toujours `pending` |
+| Publication | aucune publication publique. Branche poussée sur `origin` ; pas de merge, pas de PR, pas de relance programmée |
 | Pendant machine-lisible | `evidence-review-2026-12-03.json` (même dossier) |
 
 ## 1. SHA produit épinglé, et pourquoi
