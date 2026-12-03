@@ -16,8 +16,9 @@
 // migrated insight document is a draft with UNCERTIFIED provenance, so every INDEXABLE
 // decision is `false` with explainable reasons.
 
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import matter from "gray-matter";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 
@@ -30,6 +31,10 @@ import { evaluateLifecycle } from "@/lib/content-surface-engine/lifecycle";
 import { evaluatePublicationPass } from "@/lib/content-surface-engine/publication";
 import { decideIndexable } from "@/lib/content-surface-engine/publication";
 import { computeLinkGraph, computeBacklinkCandidates } from "@/lib/content-surface-engine/link-graph";
+import {
+  evaluateMarkdownFidelityPass,
+  notMeasuredFidelityPass,
+} from "@/lib/content-surface-engine/conformance/fidelity-pass";
 
 interface RowJson {
   slug: string;
@@ -78,20 +83,26 @@ function main(): void {
       surface: "reference",
       lifecycleState: lifecycle.state,
     });
-    // A3R : four-gate. A1R fidelity-corpus test asserts 12/12 pass — stamp a
-    // green FidelityPassResult so this legacy report continues to run. The
-    // A3R corpus report (`scripts/a3r-report.ts`) recomputes fidelity per doc
-    // and reports the full ledger.
+    // A3R : four-gate. This report used to stamp a green FidelityPassResult here
+    // UNCONDITIONALLY — not even guarded by the presence of a source — on the strength of the
+    // a1r-fidelity-corpus test asserting 12/12. That test certifies a corpus state, not this
+    // revision, and `passed` is not inert : decideIndexable reads it. The fidelity is now either
+    // measured against the on-disk source or declared NOT_MEASURED ; never assumed.
+    const mdPath = path.join("content/insights", `${document.identity.slug}.md`);
+    const fidelityPass = existsSync(mdPath)
+      ? evaluateMarkdownFidelityPass({
+          documentId: document.identity.documentId,
+          authoritativeMarkdown: matter(readFileSync(mdPath, "utf8")).content,
+          compiledDocument: document,
+        })
+      : notMeasuredFidelityPass({
+          documentId: document.identity.documentId,
+          producerKind: "markdown-textos-insights",
+          reason: `no authoritative Markdown source at ${mdPath}`,
+        });
     const decision = decideIndexable({
       contentPass,
-      fidelityPass: {
-        documentId: document.identity.documentId,
-        producerKind: "markdown-textos-insights",
-        sourceFingerprint: "0".repeat(64),
-        documentFingerprint: "0".repeat(64),
-        passed: true,
-        issues: [],
-      },
+      fidelityPass,
       surfacePass: { passed: surfacePassed, reasons: surfaceReasons },
       publicationPass,
     });
