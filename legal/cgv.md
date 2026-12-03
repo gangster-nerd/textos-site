@@ -5,7 +5,7 @@ Adresse permanente de cette version : https://textos-site.vercel.app/legal/cgv
 
 Les présentes conditions sont conclues entre :
 
-- **l'Éditeur** : Marc-Antoine PREMPAIN, entrepreneur individuel (EI), exerçant sous la marque TextOS, immatriculé sous le numéro SIREN 130 774 128, dont l'établissement est situé Station F, 5 Parvis Alan Turing, 75013 Paris, France, bénéficiant du régime de la franchise en base de TVA (TVA non applicable, article 293 B du Code général des impôts), joignable à marcprp@gmail.com ; ci-après « TextOS » ;
+- **l'Éditeur** : Marc-Antoine PREMPAIN, entrepreneur individuel (EI), exerçant sous la marque TextOS, immatriculé sous le numéro SIREN 130 774 128, dont l'établissement est situé Station F, 5 Parvis Alan Turing, 75013 Paris, France, bénéficiant du régime de la franchise en base de TVA (TVA non applicable, article 293 B du Code général des impôts), joignable à support@textos.io ; ci-après « TextOS » ;
 - **le Client** : la personne, physique ou morale, qui ouvre un compte ou souscrit une offre pour les besoins de son activité professionnelle.
 
 ## 1. Objet et acceptation
@@ -69,7 +69,7 @@ Les présentes conditions sont conclues entre :
 
 7.1. Le Client fournit des informations exactes et les tient à jour. Il désigne ses utilisateurs et reste responsable de leurs actions dans le Service.
 
-7.2. Le Client garde confidentiels ses identifiants, clés d'API et jetons d'accès, y compris ceux confiés à un assistant ou un agent d'IA. Il signale sans délai toute utilisation non autorisée à marcprp@gmail.com. Les actions effectuées avec ses accès sont présumées faites par lui, sauf preuve contraire.
+7.2. Le Client garde confidentiels ses identifiants, clés d'API et jetons d'accès, y compris ceux confiés à un assistant ou un agent d'IA. Il signale sans délai toute utilisation non autorisée à support@textos.io. Les actions effectuées avec ses accès sont présumées faites par lui, sauf preuve contraire.
 
 7.3. Le Client peut révoquer à tout moment une clé ou un accès qu'il a créé.
 
@@ -116,7 +116,7 @@ Les présentes conditions sont conclues entre :
 
 11.1. L'offre gratuite est conclue pour une durée indéterminée. Chaque partie peut y mettre fin à tout moment. TextOS peut fermer un compte gratuit inactif depuis plus de douze mois, après un préavis de trente jours envoyé par courriel.
 
-11.2. Un abonnement payant est conclu pour la période choisie (mois ou année) et se renouvelle automatiquement. Le Client peut le résilier à tout moment depuis son espace ou par courriel à marcprp@gmail.com. La résiliation prend effet à la fin de la période en cours. Le compte revient alors à l'offre gratuite.
+11.2. Un abonnement payant est conclu pour la période choisie (mois ou année) et se renouvelle automatiquement. Le Client peut le résilier à tout moment depuis son espace ou par courriel à support@textos.io. La résiliation prend effet à la fin de la période en cours. Le compte revient alors à l'offre gratuite.
 
 11.3. Chaque partie peut résilier le contrat en cas de manquement grave de l'autre, non corrigé trente jours après une mise en demeure par écrit. TextOS peut résilier sans délai en cas d'usage interdit grave ou répété.
 
@@ -150,7 +150,7 @@ Les présentes conditions sont conclues entre :
 
 ## 15. Récupération des données et changement de fournisseur
 
-15.1. Le Client peut demander à tout moment, par courriel à marcprp@gmail.com, l'export de ses données, son passage à un autre fournisseur ou l'effacement de ses données. Les présentes stipulations appliquent le chapitre VI du règlement (UE) 2023/2854 (« Data Act »).
+15.1. Le Client peut demander à tout moment, par courriel à support@textos.io, l'export de ses données, son passage à un autre fournisseur ou l'effacement de ses données. Les présentes stipulations appliquent le chapitre VI du règlement (UE) 2023/2854 (« Data Act »).
 
 15.2. Les données exportables sont : les paramètres des espaces, les questions suivies, les observations et leurs citations, les constats, les briefs et les brouillons. Elles sont fournies dans des formats structurés et courants (JSON, CSV ou Markdown). Ne sont pas exportables : le logiciel et les méthodes de TextOS, les secrets d'accès, et les données dont la communication porterait atteinte aux droits d'un tiers.
 
@@ -184,7 +184,7 @@ Aucune partie n'est responsable d'un manquement causé par un cas de force majeu
 
 19.2. **Références.** TextOS ne cite le nom ou le logo du Client comme référence qu'avec son accord écrit préalable.
 
-19.3. **Notifications.** Les notifications sont faites par courriel : à l'adresse du compte pour le Client, à marcprp@gmail.com pour TextOS.
+19.3. **Notifications.** Les notifications sont faites par courriel : à l'adresse du compte pour le Client, à support@textos.io pour TextOS.
 
 19.4. **Divers.** Le fait de ne pas se prévaloir d'une clause ne vaut pas renonciation. Si une clause est déclarée nulle, les autres restent applicables. Le contrat est rédigé en français et traduit en anglais. En cas de divergence, la version française prévaut.
 
