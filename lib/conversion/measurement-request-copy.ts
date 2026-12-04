@@ -11,7 +11,7 @@
 import { z } from "zod";
 
 /** Toute évolution de la copy publique change cette version (traçabilité de l'attribution). */
-export const MEASUREMENT_REQUEST_COPY_VERSION = "measurement-request-copy@3";
+export const MEASUREMENT_REQUEST_COPY_VERSION = "measurement-request-copy@4";
 
 const NonEmpty = z.string().trim().min(1);
 
@@ -78,12 +78,26 @@ const RAW = {
       "This form is not accepting submissions yet. No request can be recorded at this time.",
   },
   confirmation: {
-    title: "Request received.",
-    // Ne promet NI acceptation, NI délai, NI réponse systématique, NI mesure automatique, NI
-    // livraison. « will assess whether it can be scoped » et « if the request can be considered
-    // further » sont conditionnels à dessein.
+    // @4 — CORRIGÉ le 04/12/2026. La version @3 AFFIRMAIT un événement : « Request received. » et
+    // « Your request has been recorded for review […] we will contact you using the work email
+    // provided ». Mesuré sur le site public : la page répond 200 à n'importe qui, sans aucun
+    // envoi, et le disait à tout visiteur. Pire, le mode servi est `off` — la page du formulaire
+    // affiche au même moment « No request can be recorded at this time ». Les deux pages
+    // publiques se contredisaient, et la confirmation affirmait un fait IMPOSSIBLE.
+    //
+    // La liste des formulations interdites ne l'a pas attrapé parce qu'elle garde contre la
+    // SUR-PROMESSE — acceptation, délai, automatisme. Affirmer un événement qui n'a pas eu lieu
+    // est une autre classe de faux, et elle n'était gardée nulle part.
+    //
+    // Ce qui N'A PAS été fait, et pourquoi : rendre le texte conditionnel au mode. Un test
+    // l'interdit (« la confirmation principale est identique en démo et en production »), et il a
+    // raison — un corps qui varie laisserait une démo masquer sa mention de simulation. La
+    // correction est donc un texte UNIQUE et vrai dans les trois modes : il décrit ce qu'il
+    // advient d'une demande envoyée, sans affirmer qu'il y en a eu une, et dit explicitement
+    // qu'ouvrir la page n'enregistre rien.
+    title: "Measurement request — what happens next.",
     body:
-      "Your request has been recorded for review. TextOS will assess whether it can be scoped using the current methodology. This is not an acceptance, a commitment to respond, or delivery of a measurement. If the request can be considered further, we will contact you using the work email provided.",
+      "A submitted request is recorded for review. TextOS assesses whether it can be scoped using the current methodology. This is not an acceptance, a commitment to respond, or delivery of a measurement. If a request can be considered further, TextOS writes to the work email given with it. Opening this page records nothing and sends nothing.",
   },
 } satisfies Record<string, unknown>;
 
@@ -109,6 +123,24 @@ export const FORBIDDEN_CONVERSION_PHRASES = [
   "you will receive",
   "free trial",
   "instant",
+] as const;
+
+/**
+ * Formulations qui AFFIRMENT UN ÉVÉNEMENT au lecteur, interdites dans une copy servie
+ * statiquement à qui ouvre l'URL.
+ *
+ * Distincte de `FORBIDDEN_CONVERSION_PHRASES`, et la distinction est le fond : celle-là garde
+ * contre ce que le produit PROMET, celle-ci contre ce qu'il AFFIRME être arrivé. La version @3
+ * passait la première sans faute et violait la seconde, qui n'existait pas.
+ *
+ * Un export statique ne peut pas savoir si le lecteur a envoyé quoi que ce soit. Une page qui ne
+ * peut pas savoir n'affirme pas.
+ */
+export const FORBIDDEN_EVENT_ASSERTIONS = [
+  "your request has been",
+  "has been recorded",
+  "we will contact you",
+  "request received",
 ] as const;
 
 // L'endpoint du sous-traitant n'est lu QUE par `conversion-config.ts` (`formEndpoint`, `live`

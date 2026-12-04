@@ -20,6 +20,7 @@ import { DEMO_BANNER } from "@/components/conversion/DemoDisclosure";
 import { DEMO_SUBMISSION_NOTICE } from "@/components/conversion/DemoSubmissionNotice";
 import {
   FORBIDDEN_CONVERSION_PHRASES,
+  FORBIDDEN_EVENT_ASSERTIONS,
   MEASUREMENT_REQUEST_COPY,
   MeasurementRequestCopySchema,
 } from "@/lib/conversion/measurement-request-copy";
@@ -137,6 +138,32 @@ describe("copy de conversion — gouvernée, jamais promise au-delà du réel", 
     for (const phrase of FORBIDDEN_CONVERSION_PHRASES) {
       expect(texts, `formulation interdite : « ${phrase} »`).not.toContain(phrase);
     }
+  });
+
+  test("la confirmation n'AFFIRME aucun événement — elle ne peut pas savoir", () => {
+    // Un export statique répond 200 à qui ouvre l'URL, sans aucun envoi. La version @3 disait
+    // pourtant « Request received. » et « Your request has been recorded […] we will contact you ».
+    // Mesuré sur le site public, et au même moment la page du formulaire affichait « No request
+    // can be recorded at this time » : deux pages publiques qui se contredisaient.
+    //
+    // `FORBIDDEN_CONVERSION_PHRASES` ne l'a pas vu parce qu'elle garde la SUR-PROMESSE. Celle-ci
+    // garde l'AFFIRMATION D'UN FAIT. Les deux listes sont séparées pour que personne ne lise
+    // l'une comme couvrant l'autre.
+    const textes = [
+      MEASUREMENT_REQUEST_COPY.confirmation.title,
+      MEASUREMENT_REQUEST_COPY.confirmation.body,
+    ].join(" ").toLowerCase();
+    for (const phrase of FORBIDDEN_EVENT_ASSERTIONS) {
+      expect(textes, `affirmation d'événement : « ${phrase} »`).not.toContain(phrase);
+    }
+  });
+
+  test("et elle DIT qu'ouvrir la page n'enregistre rien", () => {
+    // Le retrait d'une affirmation fausse ne suffit pas : un visiteur direct doit lire ce qui est
+    // vrai, pas seulement ne plus lire ce qui est faux.
+    expect(MEASUREMENT_REQUEST_COPY.confirmation.body).toContain(
+      "Opening this page records nothing and sends nothing"
+    );
   });
 
   test("la confirmation nie explicitement acceptation, engagement de réponse et livraison", () => {
