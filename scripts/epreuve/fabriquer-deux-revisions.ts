@@ -70,6 +70,13 @@ function fabriquer(documentId: string, texte: string, remplacePar?: string): Con
 
 function main(): void {
   const ambigu = process.argv.includes("--ambigu");
+  // `--noms-inverses` échange les NOMS DE FICHIERS des deux révisions. Sur `main`, ce
+  // seul geste change l'article que le visiteur lit : mesuré, le site y sert `r2` quand
+  // la courante porte le nom qui trie en premier. Avec une sélection déclarative, le
+  // renommage ne doit plus rien changer — c'est le témoin POSITIF de la correction, et
+  // il manquait : les deux autres actes ne montrent qu'une invariance, et une invariance
+  // se confond avec un gel ou une erreur silencieuse.
+  const nomsInverses = process.argv.includes("--noms-inverses");
   mkdirSync(CORPUS, { recursive: true });
 
   // L'ancienne. Sans `--ambigu` elle se déclare remplacée ; avec, elle ne déclare rien,
@@ -77,8 +84,10 @@ function main(): void {
   const r1 = fabriquer(ID_R1, TEXTE_R1, ambigu ? undefined : ID_R2);
   const r2 = fabriquer(ID_R2, TEXTE_R2);
 
-  writeFileSync(path.join(CORPUS, FICHIER_R1), `${JSON.stringify(r1, null, 2)}\n`);
-  writeFileSync(path.join(CORPUS, FICHIER_R2), `${JSON.stringify(r2, null, 2)}\n`);
+  const fichierAncienne = nomsInverses ? FICHIER_R2 : FICHIER_R1;
+  const fichierCourante = nomsInverses ? FICHIER_R1 : FICHIER_R2;
+  writeFileSync(path.join(CORPUS, fichierAncienne), `${JSON.stringify(r1, null, 2)}\n`);
+  writeFileSync(path.join(CORPUS, fichierCourante), `${JSON.stringify(r2, null, 2)}\n`);
 
   const attendu = renderedSurfaceDigest(
     resolveContentSurface(r2, textosArticleReferencePolicy),
@@ -87,6 +96,8 @@ function main(): void {
   console.log(`FICHIER_R2=${FICHIER_R2}`);
   console.log(`CONDENSE_ATTENDU=${attendu}`);
   console.log(`AMBIGU=${ambigu ? "oui" : "non"}`);
+  console.log(`ANCIENNE_DANS=${fichierAncienne}`);
+  console.log(`COURANTE_DANS=${fichierCourante}`);
 }
 
 main();

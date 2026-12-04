@@ -46,6 +46,12 @@ NB_PAGES=$(find out/insights -maxdepth 1 -name 'essai-deux-revisions*.html' | wc
 echo "   pages pour ce slug : $NB_PAGES"
 NB_SITEMAP=$(grep -c "insights/essai-deux-revisions" out/sitemap.xml 2>/dev/null || true)
 echo "   entrées au sitemap : ${NB_SITEMAP:-0}"
+# Le doublon de liste est un chemin DIFFÉRENT de la page d'article : `listInsightSlugs()`
+# nourrit la liste et `generateStaticParams`, et l'un peut être corrigé sans l'autre.
+# Mesuré sur `main` : la construction est verte, UNE page sort — la périmée — et la liste
+# porte DEUX liens identiques vers elle. Ici on exige un seul.
+NB_LIENS=$(grep -o 'href="/insights/essai-deux-revisions"' out/insights.html 2>/dev/null | wc -l)
+echo "   liens dans la liste : $NB_LIENS  (sur main : 2)"
 echo
 
 echo "   ── verdict de l'acte 1 ──"
@@ -53,7 +59,33 @@ echo "   ── verdict de l'acte 1 ──"
 grep -q 'NOUVEAU TEXTE DE L EPREUVE' "$PAGE" || { echo "   ÉCHEC : le texte courant est absent"; exit 1; }
 ! grep -q 'ANCIEN TEXTE DE L EPREUVE' "$PAGE" || { echo "   ÉCHEC : le texte de l'ancienne révision est servi"; exit 1; }
 [ "$NB_PAGES" -eq 1 ] || { echo "   ÉCHEC : $NB_PAGES pages pour un seul slug"; exit 1; }
+[ "$NB_LIENS" -eq 1 ] || { echo "   ÉCHEC : $NB_LIENS liens dans la liste — le doublon subsiste"; exit 1; }
 echo "   ✓ la page montre la révision courante et refuse l'ancienne"
+echo "   ✓ la liste ne porte qu'un seul lien : le doublon est fermé aussi"
+
+echo
+echo "════ ACTE 1 bis — NOMS DE FICHIERS ÉCHANGÉS : le renommage ne décide plus ════"
+# Témoin POSITIF, et c'est lui qui prouve que la cause a changé. Sur `main`, ce seul
+# geste suffit à changer l'article que le visiteur lit : la courante placée dans le
+# fichier qui trie en premier devient celle qui s'affiche. Les actes qui ne montrent
+# qu'une invariance ne distinguent pas une correction d'un gel.
+#
+# AVERTISSEMENT : cet acte ne prouve rien TOUT SEUL, et il faut le savoir avant de le
+# citer. Avec les noms échangés, un site qui prend le premier fichier sert DÉJÀ la
+# courante — mesuré sur `main` : cas `noms-inverses`, texte servi NOUVEAU (r2). Son sens
+# vient uniquement de sa PAIRE avec l'acte 1, où les mêmes documents sous les noms
+# d'origine font servir l'ancienne à un tel site. C'est la paire qui montre que la cause
+# n'est plus le nom ; ni l'un ni l'autre acte ne le montre seul.
+npx tsx scripts/epreuve/fabriquer-deux-revisions.ts --noms-inverses >/dev/null 2>&1
+echo "   l'ancienne est maintenant dans le fichier qui trie en DERNIER."
+CONTENT_PREVIEW_MODE=true pnpm build >/dev/null 2>&1
+test -f "$PAGE" || { echo "   ÉCHEC : la page n'a pas été exportée"; exit 1; }
+CONDENSE_INVERSE=$(grep -o 'data-cse-rendered-digest="[^"]*"' "$PAGE" | head -1 | sed 's/.*="//;s/"$//')
+echo "   condensé rendu : ${CONDENSE_INVERSE:0:40}…"
+[ "$CONDENSE_INVERSE" = "$CONDENSE_ATTENDU" ] || { echo "   ÉCHEC : le renommage a changé l'article servi"; exit 1; }
+grep -q 'NOUVEAU TEXTE DE L EPREUVE' "$PAGE" || { echo "   ÉCHEC : le texte courant est absent"; exit 1; }
+! grep -q 'ANCIEN TEXTE DE L EPREUVE' "$PAGE" || { echo "   ÉCHEC : le texte ancien est servi"; exit 1; }
+echo "   ✓ même condensé, même texte : le nom de fichier ne décide plus de rien"
 
 echo
 echo "════ ACTE 2 — ambiguïté : aucune des deux ne se déclare remplacée ════"
