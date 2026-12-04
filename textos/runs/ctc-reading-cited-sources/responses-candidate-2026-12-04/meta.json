@@ -1,0 +1,34 @@
+{
+  "text": "When a tool reports that a source says nothing on a subject, two different things may have happened. TextOS records them differently, and the difference is readable.",
+  "statements": [
+    {
+      "id": "s1",
+      "text": "When a tool reports that a source says nothing on a subject, two different things may have happened.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s2",
+      "text": "TextOS records them differently, and the difference is readable.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "execution_safety"
+      ],
+      "evidenceIds": [
+        "ev-rs-02",
+        "ev-rs-04"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "text": "Ask what the tool records when it is refused access to a page, and whether that record keeps the reason. Ask to see the log, and whether anything in it is ever rewritten. If a tool reports that a source says nothing on a subject, ask which of the two records exists: a typed refusal, or a read with no accepted passage. Ask to see the passages a read proposed, and the ones a person accepted. Ask whether the tool can be pointed at internal addresses, and how it knows that it cannot.",
+  "statements": [
+    {
+      "id": "s1",
+      "text": "Ask what the tool records when it is refused access to a page, and whether that record keeps the reason.",
+      "kind": "recommendation",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s2",
+      "text": "Ask to see the log, and whether anything in it is ever rewritten.",
+      "kind": "recommendation",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s3",
+      "text": "If a tool reports that a source says nothing on a subject, ask which of the two records exists: a typed refusal, or a read with no accepted passage.",
+      "kind": "recommendation",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s4",
+      "text": "Ask to see the passages a read proposed, and the ones a person accepted.",
+      "kind": "recommendation",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s5",
+      "text": "Ask whether the tool can be pointed at internal addresses, and how it knows that it cannot.",
+      "kind": "recommendation",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    }
+  ]
+}

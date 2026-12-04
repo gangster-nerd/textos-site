@@ -1,0 +1,94 @@
+{
+  "text": "The two outcomes leave records of a different nature, and that is what makes them tellable apart.\n\nA refusal is closed and written to an append-only log with a typed reason: forbidden, disallowed by robots, undetermined, not found, redirected off site, or a network fault. The record says which one, and it is never rewritten afterwards.\n\nA page that was read leaves a different trace: at most three candidate passages, each with its occurrence demonstrated in the page. A page read without a passage that supports the claim produces no such candidate, and that missing candidate is not the same record as a typed refusal.\n\nSo the question has an answer a person can look up: which of the two records exists.",
+  "statements": [
+    {
+      "id": "s1",
+      "text": "The two outcomes leave records of a different nature, and that is what makes them tellable apart.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s2",
+      "text": "A refusal is closed and written to an append-only log with a typed reason: forbidden, disallowed by robots, undetermined, not found, redirected off site, or a network fault.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "execution_safety"
+      ],
+      "evidenceIds": [
+        "ev-rs-02"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s3",
+      "text": "The record says which one, and it is never rewritten afterwards.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "execution_safety"
+      ],
+      "evidenceIds": [
+        "ev-rs-02"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s4",
+      "text": "A page that was read leaves a different trace: at most three candidate passages, each with its occurrence demonstrated in the page.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "content_governance"
+      ],
+      "evidenceIds": [
+        "ev-rs-04"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s5",
+      "text": "A page read without a passage that supports the claim produces no such candidate, and that missing candidate is not the same record as a typed refusal.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "content_governance"
+      ],
+      "evidenceIds": [
+        "ev-rs-04",
+        "ev-rs-02"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s6",
+      "text": "So the question has an answer a person can look up: which of the two records exists.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    }
+  ]
+}

@@ -1,0 +1,687 @@
+{
+  "briefVersion": 1,
+  "articleId": "ctc-reading-cited-sources",
+  "flow": "commit_to_content",
+  "slug": "how-an-ai-content-tool-should-read-your-sources",
+  "locale": "en-US",
+  "publicationChannel": "controlled_preview",
+  "entityIds": [],
+  "provenance": {
+    "ctcSourceGroups": [
+      {
+        "groupId": "source-preparation-a1-2026-10-26",
+        "sourceCommits": [
+          "7fb96fe8c4efdeceeaa274d3faa8e373316612d2"
+        ]
+      },
+      {
+        "groupId": "source-candidates-a2-2026-10-26",
+        "sourceCommits": [
+          "cf5b34af83e5fd28a09a3bf1adf0fa19b8cc641c"
+        ]
+      },
+      {
+        "groupId": "public-network-transport-lot-c-2026-10-26",
+        "sourceCommits": [
+          "03fbdf9820aad628e6c1e64eebe9c36a95cb9ebf"
+        ]
+      },
+      {
+        "groupId": "www-alias-consultation-2026-10-26",
+        "sourceCommits": [
+          "55e3e8b7d3c3bf0736a37bdb2155de09f42b8e6b"
+        ]
+      }
+    ],
+    "buyerQuestion": "When an AI content tool reads the web pages it cites, what should it be allowed to do?",
+    "targetQuery": "what an ai content tool should do when it reads cited sources",
+    "targetQueryProvenance": "HUMAN_CMO",
+    "demandEvidenceStatus": "NOT_MEASURED",
+    "demandEvidenceRefs": [],
+    "keywordVolumeStatus": "UNKNOWN",
+    "searchIntent": "informational",
+    "topicCluster": "evidence-governance"
+  },
+  "approval": {
+    "approvedBy": "operator:claude-code, acting as TextOS CTO/CMO under the owner's instruction of 2026-10-26 to feed textos-site through Commit-to-Content",
+    "approvedAt": "2026-10-26"
+  },
+  "editorial": {
+    "authorIds": [
+      "marc-prempain"
+    ],
+    "primaryTopicId": "how-we-build",
+    "topicIds": [
+      "how-we-build"
+    ],
+    "audience": "reader-technical",
+    "funnelStage": "awareness",
+    "relatedDocumentIds": [
+      "textos-site:ctc:ctc-evidence-approved-per-article",
+      "textos-site:ctc:ctc-produced-is-not-validated"
+    ]
+  },
+  "publication": {
+    "humanReview": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewedOn": null
+    }
+  },
+  "evidence": [
+    {
+      "id": "ev-rs-01",
+      "source": {
+        "kind": "product_commit",
+        "sha": "7fb96fe8c4efdeceeaa274d3faa8e373316612d2",
+        "quote": "action dédiée (jamais dans la génération) : budget de requêtes et de durée, une requête à la fois par origine, idempotente par (brief, clé), reprenable, annulable."
+      },
+      "claimTypes": [
+        "execution_safety"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-02",
+      "source": {
+        "kind": "product_commit",
+        "sha": "7fb96fe8c4efdeceeaa274d3faa8e373316612d2",
+        "quote": "robots.txt lu d'abord (fail-safe de site intelligence) ; issue d'accès fermée et journalisée en append-only (http_forbidden, robots_disallowed, robots_undetermined, not_found, redirect_off_site, défauts réseau...)."
+      },
+      "claimTypes": [
+        "execution_safety",
+        "content_governance"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-03",
+      "source": {
+        "kind": "product_commit",
+        "sha": "7fb96fe8c4efdeceeaa274d3faa8e373316612d2",
+        "quote": "fraîcheur exposée sans fausse garantie."
+      },
+      "claimTypes": [
+        "content_governance"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-04",
+      "source": {
+        "kind": "product_commit",
+        "sha": "cf5b34af83e5fd28a09a3bf1adf0fa19b8cc641c",
+        "quote": "chaque page lue propose au plus 3 passages : occurrence démontrée, types, sujet et risques proposés"
+      },
+      "claimTypes": [
+        "content_governance"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-05",
+      "source": {
+        "kind": "product_commit",
+        "sha": "cf5b34af83e5fd28a09a3bf1adf0fa19b8cc641c",
+        "quote": "qualification par le geste humain existant ; rien d'approuvé ni d'offert au rédacteur."
+      },
+      "claimTypes": [
+        "content_governance",
+        "human_authorization"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-06",
+      "source": {
+        "kind": "product_commit",
+        "sha": "03fbdf9820aad628e6c1e64eebe9c36a95cb9ebf",
+        "quote": "lookup de connexion qui refuse toute adresse non publique et rend l'adresse vérifiée à la socket (pas de seconde résolution, pas de TOCTOU)"
+      },
+      "claimTypes": [
+        "execution_safety"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-07",
+      "source": {
+        "kind": "product_commit",
+        "sha": "03fbdf9820aad628e6c1e64eebe9c36a95cb9ebf",
+        "quote": "deux sources au passage identique gardent deux extraits et deux provenances"
+      },
+      "claimTypes": [
+        "content_governance"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-08",
+      "source": {
+        "kind": "product_commit",
+        "sha": "55e3e8b7d3c3bf0736a37bdb2155de09f42b8e6b",
+        "quote": "la consultation d'une source citée suit site.fr ↔ www.site.fr (même port, jamais https → http) ;"
+      },
+      "claimTypes": [
+        "execution_safety"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-09",
+      "source": {
+        "kind": "product_commit",
+        "sha": "55e3e8b7d3c3bf0736a37bdb2155de09f42b8e6b",
+        "quote": "le crawl de site intelligence reste same-origin."
+      },
+      "claimTypes": [
+        "execution_safety"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Commit message in French; quoted as written."
+      ]
+    },
+    {
+      "id": "ev-rs-10",
+      "source": {
+        "kind": "product_file",
+        "path": "docs/inbox/TEXTOS-SITE-DOGFOOD-RUNBOOK-2026-09-26.md",
+        "quote": "robots-respecting; - same-origin only; - read-only GET/HEAD; - bounded pages/depth/bytes/rate/concurrency; - no JS execution; - `not_available` never converted to absence."
+      },
+      "claimTypes": [
+        "execution_safety",
+        "content_governance"
+      ],
+      "maxSupportStrength": "descriptive",
+      "limitations": [
+        "Describes the generic site crawler used for owned-surface observation."
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "id": "title",
+      "role": "title",
+      "blockKind": "single_line",
+      "headingLevel": null,
+      "heading": null,
+      "writingObjective": "State as a fact about TextOS that reading cited sources is a separate, bounded step that reads robots.txt first.",
+      "buyerIntent": null,
+      "allowedEvidenceIds": [
+        "ev-rs-02",
+        "ev-rs-04"
+      ],
+      "requiredClaimTypes": [
+        "execution_safety"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 30,
+      "maxChars": 95,
+      "evidenceRequired": true
+    },
+    {
+      "id": "meta",
+      "role": "meta_description",
+      "blockKind": "single_line",
+      "headingLevel": null,
+      "heading": null,
+      "writingObjective": "One sentence for a search result: TextOS reads cited pages in a bounded, resumable step, checks robots.txt first, stays on the public web, and only proposes passages.",
+      "buyerIntent": null,
+      "allowedEvidenceIds": [
+        "ev-rs-02",
+        "ev-rs-04"
+      ],
+      "requiredClaimTypes": [
+        "execution_safety"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 90,
+      "maxChars": 170,
+      "evidenceRequired": true
+    },
+    {
+      "id": "lead",
+      "role": "lead",
+      "blockKind": "paragraph",
+      "headingLevel": null,
+      "heading": null,
+      "writingObjective": "Open on the reader's concern — a tool that pulls text from other people's pages to write about their brand — and say that TextOS treats reading a source as its own governed step.",
+      "buyerIntent": "A tool told me my source says nothing. What actually happened?",
+      "allowedEvidenceIds": [
+        "ev-rs-02",
+        "ev-rs-04"
+      ],
+      "requiredClaimTypes": [
+        "execution_safety"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 300,
+      "maxChars": 700,
+      "evidenceRequired": false
+    },
+    {
+      "id": "answer",
+      "role": "answer",
+      "blockKind": "paragraph",
+      "headingLevel": 2,
+      "heading": "What should a content tool do when it reads the pages it cites?",
+      "writingObjective": "Give the discriminator and stop. Two outcomes, two records: a refusal closed and journalled append-only with a typed reason; a read page leaving at most three candidate passages with demonstrated occurrence, so a read that supports nothing leaves no candidate. Do NOT restate the budget, the dedicated step or robots.txt here.",
+      "buyerIntent": "How do I tell the two apart?",
+      "allowedEvidenceIds": [
+        "ev-rs-02",
+        "ev-rs-04"
+      ],
+      "requiredClaimTypes": [
+        "execution_safety"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 450,
+      "maxChars": 900,
+      "evidenceRequired": true
+    },
+    {
+      "id": "section-1",
+      "role": "section",
+      "blockKind": "multi_paragraph",
+      "headingLevel": 2,
+      "heading": "What a refusal leaves behind",
+      "writingObjective": "The refusal side, in full: robots.txt read first; the closed access issue journalled append-only with its typed reason (forbidden, disallowed, undetermined, not found, redirect off site, network faults); the crawler's same discipline (read-only, same origin, bounded, no scripts); 'not_available' never converted into absence. Close by naming that this answers the first half of the question.",
+      "buyerIntent": "What is on record when a site says no?",
+      "allowedEvidenceIds": [
+        "ev-rs-02",
+        "ev-rs-10"
+      ],
+      "requiredClaimTypes": [
+        "execution_safety"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 510,
+      "maxChars": 1300,
+      "evidenceRequired": true
+    },
+    {
+      "id": "cited-page-path-caption",
+      "role": "caption",
+      "blockKind": "paragraph",
+      "headingLevel": null,
+      "heading": null,
+      "writingObjective": "Caption the figure of this note in one factual sentence, grounded in the evidence it cites.",
+      "buyerIntent": null,
+      "allowedEvidenceIds": [
+        "ev-rs-02",
+        "ev-rs-01",
+        "ev-rs-05"
+      ],
+      "requiredClaimTypes": [
+        "execution_safety"
+      ],
+      "unsupportedClaimTypes": [],
+      "minChars": 80,
+      "maxChars": 300,
+      "evidenceRequired": true
+    },
+    {
+      "id": "section-2",
+      "role": "section",
+      "blockKind": "multi_paragraph",
+      "headingLevel": 2,
+      "heading": "What a read page leaves, and what it does not",
+      "writingObjective": "The reading side: at most three proposed passages, each with demonstrated occurrence, proposed types, subject and risks; two sources with the same passage keep two extracts and two provenances; a proposal is not an acceptance and nothing reaches the writer unqualified. Conclude that a read page with no qualifying passage leaves its own complete record.",
+      "buyerIntent": "What is on record when a page was read but supports nothing?",
+      "allowedEvidenceIds": [
+        "ev-rs-04",
+        "ev-rs-05",
+        "ev-rs-07"
+      ],
+      "requiredClaimTypes": [
+        "content_governance"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 490,
+      "maxChars": 1300,
+      "evidenceRequired": true
+    },
+    {
+      "id": "section-case",
+      "role": "section",
+      "blockKind": "multi_paragraph",
+      "headingLevel": 2,
+      "heading": "One source read, one source refused",
+      "writingObjective": "Walk ONE real preparation twice. First the authorized branch: a publicly reachable page, read on a stated date, the passages it proposed with their demonstrated occurrence, the named person's dated decision on which passage was accepted, and the sentence the article was then allowed to carry. Then the symmetric branch: a page in the SAME preparation whose access was refused, its typed reason from the append-only log, and what consequently stayed undetermined. The contrast between the two records is the point; keep the two branches adjacent.",
+      "buyerIntent": "Show me this happening once, end to end.",
+      "allowedEvidenceIds": [
+        "ev-rs-11",
+        "ev-rs-12",
+        "ev-rs-13",
+        "ev-rs-02",
+        "ev-rs-04",
+        "ev-rs-05"
+      ],
+      "requiredClaimTypes": [
+        "content_governance",
+        "human_authorization"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 700,
+      "maxChars": 1600,
+      "evidenceRequired": true,
+      "_blocked": {
+        "reason": "Evidence values do not exist yet: the five REQUIRED_HUMAN_INPUT fields below, chief among them the reader's decision. Supplying them changes intake.json, therefore executionPlanHash, therefore requires a full prepare (not write), which requires the textos-v0 checkout at the writer pin. The SHAPE of the evidence is now settled.",
+        "requiredHumanInput": [
+          "authorized branch: page URL (publicly reachable, robots-allowed)",
+          "authorized branch: the claim at stake, one sentence; MUST NOT be an availability claim about the tracked entity (claim net matches the availability lexicon without reading polarity)",
+          "authorized branch: THE DECISION - which passage accepted, which refused, by whom, on what date (human act; not fabricable)",
+          "refused branch: page URL in the SAME preparation",
+          "refused branch: the typed reason as journalled (http_forbidden | robots_disallowed | robots_undetermined | not_found | redirect_off_site | network fault)"
+        ],
+        "derivableOnceSupplied": [
+          "read date and HTTP status (run record)",
+          "proposed passages with demonstrated occurrence (run record)",
+          "the sentence the article may then carry (bounded by the accepted passage)",
+          "what stayed undetermined on the refused branch"
+        ],
+        "contractQuestionOpen": "RESOLVED by F1's attestation (2026-12-04), not verified from this lane: the intake contract admits kind='third_party_observation', subject.kind='general_domain' with name=null, and a non-null sourceUrl; the human decision uses the first-class approvedBy/approvedAt fields. No ADR required. policy.mode grounded_tracked_brand_authorized authorizes the tracked_brand subject without disabling any evidence control - general_domain evidence passes the SAME gating. maxSupportStrength must stay 'descriptive' for a reading observation. If a prepare refuses any of the three forms, the attestation is at fault, not this design.",
+        "pageChoiceConstraint": "Pick a page that is NOT a tracked entity's page. The claim net matches the availability lexicon without reading polarity (F12), so a refusal stated about a tracked entity's page can be attributed as an availability claim."
+      },
+      "_evidenceToAdd": [
+        {
+          "id": "ev-rs-11",
+          "kind": "third_party_observation",
+          "sourceUrl": "REQUIRED_HUMAN_INPUT: page URL",
+          "sourceTitle": "REQUIRED_HUMAN_INPUT: page title as read",
+          "sourcePublisher": "REQUIRED_HUMAN_INPUT: the third party that publishes the page",
+          "retrievedAt": "DERIVABLE: read timestamp from the run record",
+          "contentHash": "DERIVABLE: from the run record",
+          "excerpt": "REQUIRED_HUMAN_INPUT: the accepted passage, verbatim as read, with its demonstrated occurrence",
+          "subject": {
+            "kind": "general_domain",
+            "name": null
+          },
+          "claimTypes": [
+            "content_governance"
+          ],
+          "maxSupportStrength": "descriptive",
+          "limitations": [
+            "Third-party page; descriptive only. Supports what the page says, never that it is correct."
+          ],
+          "epistemicStatus": "operator_supplied",
+          "publicUse": "REQUIRED_HUMAN_INPUT: allowed | not_allowed",
+          "approvedForGeneration": true,
+          "approvedBy": "REQUIRED_HUMAN_INPUT: the person who decided, named",
+          "approvedAt": "REQUIRED_HUMAN_INPUT: the date of that decision",
+          "approvalScope": {
+            "briefIds": [
+              "ctc-reading-cited-sources"
+            ],
+            "locale": "en-US",
+            "channel": "controlled_preview"
+          },
+          "_note": "Authorized branch: the passage a person ACCEPTED. Quotable in the article."
+        },
+        {
+          "id": "ev-rs-12",
+          "kind": "third_party_observation",
+          "sourceUrl": "REQUIRED_HUMAN_INPUT: page URL",
+          "sourceTitle": "REQUIRED_HUMAN_INPUT: page title as read",
+          "sourcePublisher": "REQUIRED_HUMAN_INPUT: the third party that publishes the page",
+          "retrievedAt": "DERIVABLE: read timestamp from the run record",
+          "contentHash": "DERIVABLE: from the run record",
+          "excerpt": "DERIVABLE: disposition record - one passage proposed on this page was not accepted; count and decision only, passage text NOT reproduced",
+          "subject": {
+            "kind": "general_domain",
+            "name": null
+          },
+          "claimTypes": [
+            "content_governance"
+          ],
+          "maxSupportStrength": "descriptive",
+          "limitations": [
+            "The refused passage's own text is NOT approved for generation. Only its existence and disposition may be stated.",
+            "Descriptive only."
+          ],
+          "epistemicStatus": "operator_supplied",
+          "publicUse": "REQUIRED_HUMAN_INPUT: allowed | not_allowed",
+          "approvedForGeneration": true,
+          "approvedBy": "REQUIRED_HUMAN_INPUT: the person who decided, named",
+          "approvedAt": "REQUIRED_HUMAN_INPUT: the date of that decision",
+          "approvalScope": {
+            "briefIds": [
+              "ctc-reading-cited-sources"
+            ],
+            "locale": "en-US",
+            "channel": "controlled_preview"
+          },
+          "_note": "Authorized branch: a passage PROPOSED and REFUSED on the same page. The excerpt records the DISPOSITION, not the passage prose - an unaccepted passage is not approved for quotation, so the article may state that a proposal was refused without reproducing it. This is what makes 'proposed vs accepted' visible in a real case."
+        },
+        {
+          "id": "ev-rs-13",
+          "kind": "third_party_observation",
+          "sourceUrl": "REQUIRED_HUMAN_INPUT: page URL",
+          "sourceTitle": "REQUIRED_HUMAN_INPUT: page title as read",
+          "sourcePublisher": "REQUIRED_HUMAN_INPUT: the third party that publishes the page",
+          "retrievedAt": "DERIVABLE: read timestamp from the run record",
+          "contentHash": "DERIVABLE: from the run record",
+          "excerpt": "REQUIRED_HUMAN_INPUT: the typed reason as journalled - one of http_forbidden | robots_disallowed | robots_undetermined | not_found | redirect_off_site | network fault",
+          "subject": {
+            "kind": "general_domain",
+            "name": null
+          },
+          "claimTypes": [
+            "content_governance"
+          ],
+          "maxSupportStrength": "descriptive",
+          "limitations": [
+            "Records a refusal, not the page's contents - nothing is known about what the page says.",
+            "Must not be written so that not_available reads as absence (ev-rs-10).",
+            "Descriptive only."
+          ],
+          "epistemicStatus": "operator_supplied",
+          "publicUse": "REQUIRED_HUMAN_INPUT: allowed | not_allowed",
+          "approvedForGeneration": true,
+          "approvedBy": "REQUIRED_HUMAN_INPUT: the person who decided, named",
+          "approvedAt": "REQUIRED_HUMAN_INPUT: the date of that decision",
+          "approvalScope": {
+            "briefIds": [
+              "ctc-reading-cited-sources"
+            ],
+            "locale": "en-US",
+            "channel": "controlled_preview"
+          },
+          "_note": "Refused branch: a page in the SAME preparation whose access was closed. The excerpt is the journalled typed reason."
+        }
+      ]
+    },
+    {
+      "id": "section-3",
+      "role": "section",
+      "blockKind": "multi_paragraph",
+      "headingLevel": 2,
+      "heading": "Following a source without reaching into private networks",
+      "writingObjective": "Explain that connections refuse any non-public address and reuse the verified address, that a cited source may follow its www alias on the same port and never downgrade from https to http, while the site crawl stays on the same origin.",
+      "buyerIntent": "Could it be tricked into reading private systems?",
+      "allowedEvidenceIds": [
+        "ev-rs-06",
+        "ev-rs-08",
+        "ev-rs-09"
+      ],
+      "requiredClaimTypes": [
+        "execution_safety"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 520,
+      "maxChars": 1300,
+      "evidenceRequired": true
+    },
+    {
+      "id": "section-4",
+      "role": "section",
+      "blockKind": "multi_paragraph",
+      "headingLevel": 2,
+      "heading": "What bounds the reading itself",
+      "writingObjective": "Said ONCE, and late: the budget of requests and duration, one request at a time per origin, idempotence per (brief, key) with its exact limit (resuming one identified preparation does not re-send what it already sent; NOT a promise of one fetch per brief), resumable and cancellable; and freshness exposed without a false guarantee. Tie the read date back to both records above.",
+      "buyerIntent": "Will it hammer a site, run forever, or claim a page is still current?",
+      "allowedEvidenceIds": [
+        "ev-rs-01",
+        "ev-rs-03"
+      ],
+      "requiredClaimTypes": [
+        "execution_safety"
+      ],
+      "unsupportedClaimTypes": [
+        "availability"
+      ],
+      "minChars": 490,
+      "maxChars": 1300,
+      "evidenceRequired": true
+    },
+    {
+      "id": "verify",
+      "role": "section",
+      "blockKind": "paragraph",
+      "headingLevel": 2,
+      "heading": "What to ask any AI writing vendor",
+      "writingObjective": "Only the questions this note actually settled. Include the discriminating one: ask which of the two records exists.",
+      "buyerIntent": null,
+      "allowedEvidenceIds": [],
+      "requiredClaimTypes": [],
+      "unsupportedClaimTypes": [],
+      "minChars": 300,
+      "maxChars": 900,
+      "evidenceRequired": false
+    },
+    {
+      "id": "editorial-next-step",
+      "role": "section",
+      "blockKind": "paragraph",
+      "headingLevel": 2,
+      "heading": "Where to go next",
+      "writingObjective": "ONE ending, and it carries the bound: the absence of publishable evidence bounds what may be claimed; it does not license claiming the same thing more softly. No feature-list summary, no second moral.",
+      "buyerIntent": null,
+      "allowedEvidenceIds": [],
+      "requiredClaimTypes": [],
+      "unsupportedClaimTypes": [],
+      "minChars": 120,
+      "maxChars": 500,
+      "evidenceRequired": false
+    }
+  ],
+  "publicUseClearance": {
+    "decision": "APPROVE_PUBLIC_USE",
+    "actor": "operator:claude-code, applying the CPO decision of 2026-10-27 on Commit-to-Content sources",
+    "actorCapacity": "CPO decision CPO-2026-10-27-ctc-sources-without-link (docs/decisions/): product commits cited by a note are shown as Sources, by reference and date, without a link",
+    "decidedAt": "2026-10-27",
+    "reason": "The note cites these product commits; their reference and date are already public in this site's commit ledger."
+  },
+  "figures": [
+    {
+      "id": "cited-page-path",
+      "template": "flow",
+      "title": "From a cited page to a proposed passage",
+      "subtitle": "Illustrative path for one source. Reading is bounded; accepting is human.",
+      "nodes": [
+        {
+          "tag": "ask",
+          "label": "robots.txt first",
+          "evidenceIds": [
+            "ev-rs-02"
+          ]
+        },
+        {
+          "tag": "read",
+          "label": "Bounded reading",
+          "evidenceIds": [
+            "ev-rs-01"
+          ]
+        },
+        {
+          "tag": "propose",
+          "label": "Up to three passages",
+          "evidenceIds": [
+            "ev-rs-04"
+          ]
+        },
+        {
+          "tag": "qualify",
+          "label": "Person qualifies",
+          "evidenceIds": [
+            "ev-rs-05"
+          ]
+        }
+      ],
+      "highlightNode": 3,
+      "boundary": {
+        "afterNode": 2,
+        "title": "Human step",
+        "lines": [
+          "Nothing this preparation proposes",
+          "reaches the writer unqualified."
+        ],
+        "evidenceIds": [
+          "ev-rs-05"
+        ]
+      },
+      "anchorSectionKey": "section-case",
+      "captionSlotId": "cited-page-path-caption"
+    }
+  ],
+  "_candidate": {
+    "producedBy": "CTC P06 (operator:claude-code)",
+    "producedAt": "2026-12-04",
+    "supersedes": null,
+    "status": "CANDIDATE - not applied. The sealed brief is unmodified so the certified receipt stays reproducible.",
+    "blocking": [
+      "section-case evidence VALUES - the five REQUIRED_HUMAN_INPUT fields, chief among them the reader's decision",
+      "prepare+write require the textos-v0 checkout"
+    ],
+    "hardConstraintFound": "Reordering FORCES a requiredClaimTypes swap: section-2 execution_safety -> content_governance (its evidence set ev-rs-04/05/07 carries NO execution_safety) and section-4 content_governance -> execution_safety. Without this swap the gate refuses the reorder.",
+    "notMine": [
+      "render order and the out-of-frame figure (Webmaster)",
+      "marketing admissibility (Marketing)",
+      "the editorial-mandate product defect (Principal Engineer) - NOT compensated for in this text"
+    ],
+    "resolved": [
+      "intake contract admissibility - the three forms pass, no ADR (F1 attestation 2026-12-04, not verified from this lane)"
+    ]
+  }
+}

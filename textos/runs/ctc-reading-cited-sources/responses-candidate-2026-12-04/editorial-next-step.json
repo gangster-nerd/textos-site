@@ -1,0 +1,41 @@
+{
+  "text": "Where no publishable passage exists, that bounds what the article may claim. It does not license a softer version of the same claim. A tool that keeps the two silences apart lets you see where that bound falls; a tool that reports both of them as nothing hides it.",
+  "statements": [
+    {
+      "id": "s1",
+      "text": "Where no publishable passage exists, that bounds what the article may claim.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s2",
+      "text": "It does not license a softer version of the same claim.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s3",
+      "text": "A tool that keeps the two silences apart lets you see where that bound falls; a tool that reports both of them as nothing hides it.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    }
+  ]
+}

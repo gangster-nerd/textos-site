@@ -1,0 +1,35 @@
+{
+  "text": "One source through the preparation: asked, read within bounds, at most three passages proposed, and a person deciding. The two records this note tells apart are made at the second and the third step.",
+  "statements": [
+    {
+      "id": "s1",
+      "text": "One source through the preparation: asked, read within bounds, at most three passages proposed, and a person deciding.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "execution_safety"
+      ],
+      "evidenceIds": [
+        "ev-rs-02",
+        "ev-rs-01",
+        "ev-rs-05"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s2",
+      "text": "The two records this note tells apart are made at the second and the third step.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    }
+  ]
+}

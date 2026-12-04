@@ -1,0 +1,117 @@
+{
+  "text": "Each page that is read proposes at most three passages. Every proposed passage carries its occurrence demonstrated in the page, along with proposed types, subject and risks. The proposal is bounded by design: one page cannot flood a preparation with material.\n\nWhen two sources contain the same passage, two extracts and two provenances are kept rather than merged into one. Identical words found in two places remain two facts about two places.\n\nAnd a proposal is not an acceptance. Nothing in this preparation is approved or offered to the writer until a person qualifies it. So a page read without a qualifying passage leaves a record that is complete and legible on its own: it was reached, it was read, and nothing in it was accepted as support.",
+  "statements": [
+    {
+      "id": "s1",
+      "text": "Each page that is read proposes at most three passages.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "content_governance"
+      ],
+      "evidenceIds": [
+        "ev-rs-04"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s2",
+      "text": "Every proposed passage carries its occurrence demonstrated in the page, along with proposed types, subject and risks.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "content_governance"
+      ],
+      "evidenceIds": [
+        "ev-rs-04"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s3",
+      "text": "The proposal is bounded by design: one page cannot flood a preparation with material.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s4",
+      "text": "When two sources contain the same passage, two extracts and two provenances are kept rather than merged into one.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "content_governance"
+      ],
+      "evidenceIds": [
+        "ev-rs-07"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s5",
+      "text": "Identical words found in two places remain two facts about two places.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s6",
+      "text": "And a proposal is not an acceptance.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s7",
+      "text": "Nothing in this preparation is approved or offered to the writer until a person qualifies it.",
+      "kind": "factual",
+      "subject": {
+        "kind": "tracked_brand",
+        "name": "TextOS"
+      },
+      "claimTypes": [
+        "human_authorization"
+      ],
+      "evidenceIds": [
+        "ev-rs-05"
+      ],
+      "evidenceStrengthRequired": "descriptive"
+    },
+    {
+      "id": "s8",
+      "text": "So a page read without a qualifying passage leaves a record that is complete and legible on its own: it was reached, it was read, and nothing in it was accepted as support.",
+      "kind": "editorial",
+      "subject": {
+        "kind": "general_domain",
+        "name": null
+      },
+      "claimTypes": [],
+      "evidenceIds": [],
+      "evidenceStrengthRequired": "descriptive"
+    }
+  ]
+}
