@@ -26,6 +26,10 @@ import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surfa
 import { RenderReferenceBody } from "@/lib/content-surface-engine/renderer";
 import { evaluateLifecycle } from "@/lib/content-surface-engine/lifecycle";
 import { evaluatePublicationPass, decideIndexable } from "@/lib/content-surface-engine/publication";
+import {
+  evaluateInsightGates,
+  type SurfaceProbe,
+} from "@/lib/content-surface-engine/site-integration/insight-indexable";
 import { computeLinkGraph } from "@/lib/content-surface-engine/link-graph";
 import { issueReferencePublicationReceipt } from "@/lib/content-surface-engine/receipt";
 import matter from "gray-matter";
@@ -66,6 +70,25 @@ interface Row {
   receiptReasons: string[];
 }
 
+/**
+ * La sonde de surface COMPLÈTE : elle résout ET rend.
+ *
+ * Elle vit ici et pas dans le module partagé parce que `react-dom/server` ne peut pas entrer dans
+ * le graphe d'une route Next — `app/sitemap.ts` refusait de se construire avec, le build l'a dit
+ * mot pour mot. Ce rapport n'est pas une route : il peut rendre, donc il rend. La composition aux
+ * quatre portes reste UNE, dans `insight-indexable.ts` ; seule la sonde diffère, et l'écart est
+ * déclaré des deux côtés plutôt que caché dans deux implémentations.
+ */
+const sondeDeSurfaceComplete: SurfaceProbe = (document) => {
+  try {
+    const resolved = resolveContentSurface(document, textosArticleReferencePolicy);
+    renderToStaticMarkup(React.createElement(RenderReferenceBody, { resolved }));
+    return { passed: true, reasons: [] };
+  } catch (err) {
+    return { passed: false, reasons: [(err as Error).message] };
+  }
+};
+
 function main(): void {
   const corpus = loadManagedCorpus();
   const rows: Row[] = [];
@@ -75,54 +98,15 @@ function main(): void {
   const perDoc = new Map<string, unknown>();
 
   for (const doc of corpus) {
-    const profile = pickTextosContentPassProfile(doc);
-    const cp = evaluateContentPass({ document: doc, profile });
-
-    // Fidelity — rerun the Markdown oracle on the on-disk .md when the authoritative source is
-    // there. When it is NOT, this report used to stamp a green on the strength of a comment
-    // invoking the a1r-fidelity-corpus test, without reading any receipt bound to this revision:
-    // a success declared where nothing was compared. An absent source now yields the explicit
-    // NOT_MEASURED state instead, which is neither a pass nor a measured failure.
-    const mdPath = path.join("content/insights", `${doc.identity.slug}.md`);
-    let fp;
-    if (existsSync(mdPath)) {
-      const parsed = matter(readFileSync(mdPath, "utf8"));
-      fp = evaluateMarkdownFidelityPass({
-        documentId: doc.identity.documentId,
-        authoritativeMarkdown: parsed.content,
-        compiledDocument: doc,
-      });
-    } else {
-      fp = notMeasuredFidelityPass({
-        documentId: doc.identity.documentId,
-        producerKind: "markdown-textos-insights",
-        reason: `no authoritative Markdown source at ${mdPath}`,
-      });
-    }
-
-    // Surface — attempt to render.
-    let surfacePassed = true;
-    const surfaceReasons: string[] = [];
-    try {
-      const resolved = resolveContentSurface(doc, textosArticleReferencePolicy);
-      renderToStaticMarkup(React.createElement(RenderReferenceBody, { resolved }));
-    } catch (err) {
-      surfacePassed = false;
-      surfaceReasons.push((err as Error).message);
-    }
-
-    const life = evaluateLifecycle({ document: doc, reviewWindowDays: null });
-    const pub = evaluatePublicationPass({
-      document: doc,
-      surface: "reference",
-      lifecycleState: life.state,
-    });
-    const decision = decideIndexable({
-      contentPass: cp,
-      fidelityPass: fp,
-      surfacePass: { passed: surfacePassed, reasons: surfaceReasons },
-      publicationPass: pub,
-    });
+    // Les quatre portes sont evaluees par `evaluateInsightGates`, PARTAGE avec `app/sitemap.ts`.
+    // Avant le 04/12/2026 cette composition vivait ici seule, et le sitemap en avait une autre —
+    // deux champs du document, aucun verdict. Une regle ecrite a deux endroits derive ; celle-ci
+    // n'a plus qu'une definition, donc le rapport ne peut plus dire autre chose que ce que le
+    // sitemap emet.
+    const g = evaluateInsightGates(doc, sondeDeSurfaceComplete);
+    const { contentPass: cp, fidelityPass: fp, lifecycle: life, publicationPass: pub, decision } = g;
+    const surfacePassed = g.surfacePass.passed;
+    const surfaceReasons = [...g.surfacePass.reasons];
     if (decision.indexable) indexableSet.add(doc.identity.documentId);
     perDoc.set(doc.identity.documentId, { cp, fp, surfacePassed, surfaceReasons, life, pub, decision });
   }
