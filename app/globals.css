@@ -1227,3 +1227,39 @@ article { overflow-wrap: break-word; }
   font-size: 0.875rem;
   color: var(--muted, #555);
 }
+
+/*
+ * Les images d'une surface de contenu ne dépassent jamais leur conteneur.
+ *
+ * Mesuré le 04/12/2026 sur la page de revue CTC : la figure se rendait à sa taille naturelle de
+ * 1200 px dans un conteneur de 608 px sur ordinateur et de 262 px sur mobile — jamais réduite, et
+ * la PAGE ENTIÈRE défilait horizontalement, y compris sur ordinateur. Le moteur de rendu émet un
+ * `<img src alt>` sans dimension, et ce fichier ne portait aucune règle `img` : rien, côté site,
+ * ne contraignait une image.
+ *
+ * Le défaut était latent sur tout le site et ne se voyait que là, parce que c'est la seule page
+ * exportée qui porte une image. La règle est donc posée pour toutes, pas pour celle-ci.
+ *
+ * `height: auto` accompagne `max-width` : sans lui, une hauteur fixée écraserait l'image au lieu
+ * de la réduire.
+ */
+.cse-body img,
+.cse-block--figure img,
+.cse-surface img {
+  max-width: 100%;
+  height: auto;
+}
+
+/*
+ * Les jetons longs du panneau de revue ne poussent pas la page.
+ *
+ * Mesuré sur mobile à 390 px : `<code>section_without_grounded_statement</code>` se rendait sur
+ * 328 px et sortait de 2 px, ce qui faisait défiler la PAGE entière horizontalement. Deux pixels
+ * suffisent : un défilement horizontal sur mobile est un défaut, pas une approximation.
+ *
+ * `overflow-wrap: anywhere` plutôt que `break-word` : un identifiant de code n'a pas de césure
+ * naturelle, et `break-word` ne coupe pas un mot unique plus large que son conteneur.
+ */
+.ctc-review code {
+  overflow-wrap: anywhere;
+}
