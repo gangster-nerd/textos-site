@@ -28,7 +28,7 @@
  * 1.2.0  qualification des documents, hors des cinq
  * 1.3.0  décomptes par section, trois états, « vide » exige des sections décomptées
  */
-export const CLIENT_VERSION = "lot-a-reception/1.6.0";
+export const CLIENT_VERSION = "lot-a-reception/1.7.0";
 
 /** Mode de complétude attendu d'une lecture, selon son contrat réel. */
 export type PaginationMode =
