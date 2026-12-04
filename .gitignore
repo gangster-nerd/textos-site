@@ -13,3 +13,11 @@ artifacts/
 
 # CI locale (scripts/local-ci.sh) : reçus et journaux, jamais commités.
 .artifacts/
+
+# Paquets CTC reçus : RIEN n'est suivi sous textos/runs/, SAUF la projection publiable.
+# Une liste des six fichiers bruts du paquet d'aujourd'hui ne protégerait que de ces six-là ;
+# un paquet ultérieur qui en apporterait un septième passerait dessous. L'autorisation est donc
+# nominative et le refus général — l'inverse d'une liste de suspects.
+textos/runs/**
+!textos/runs/**/
+!textos/runs/**/projection.json

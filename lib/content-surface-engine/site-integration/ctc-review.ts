@@ -55,8 +55,19 @@ export interface GardeDeQualite {
 
 export interface ReceptionCtc {
   readonly document: ContentDocument;
-  /** Empreintes recalculées ICI depuis les octets reçus — pas recopiées d'un reçu. */
-  readonly empreintes: readonly { readonly artefact: string; readonly sha256: string }[];
+  /**
+   * RETIRÉ le 04/12/2026 : la page n'affiche plus d'empreintes.
+   *
+   * Elles étaient recalculées depuis les octets des six fichiers bruts du paquet — fichiers que
+   * j'avais commités dans ce dépôt, qui est PUBLIC. La page lit désormais une projection d'où les
+   * empreintes sont absentes ; recalculer une empreinte de la projection ne prouverait pas la
+   * réception des octets du paquet, seulement la cohérence de la projection avec elle-même. Une
+   * preuve qui ne prouve plus se retire, elle ne se maquille pas.
+   *
+   * La preuve de réception existe toujours : elle est dans le paquet complet, côté privé, et se
+   * vérifie en rejouant `scripts/project-ctc-package.ts` puis en comparant à la projection publiée.
+   */
+  readonly preuveDesOctets: "retenue-cote-prive";
   /** La garde dont le reçu rapporte le verdict. */
   readonly gardeDuRecu: GardeDeQualite;
   /** Une seconde garde présente dans le paquet, au contrat différent. Montrée, jamais arbitrée. */
@@ -180,28 +191,22 @@ function langueDuPaquet(document: ContentDocument): ContentDocument {
 }
 
 export function receptionCtc(): ReceptionCtc {
+  const p = JSON.parse(octets("projection.json").toString("utf8")) as Record<string, unknown>;
   const document = langueDuPaquet(
-    documentSansReferencesInternes(
-      ContentDocumentSchema.parse(JSON.parse(octets("content-document.json").toString("utf8"))),
-    ),
+    documentSansReferencesInternes(ContentDocumentSchema.parse(p.document)),
   );
-  const revue = JSON.parse(octets("article-review.json").toString("utf8")) as Record<string, unknown>;
-  const recu = JSON.parse(octets("receipt.json").toString("utf8")) as Record<string, unknown>;
-  const seconde = JSON.parse(octets("editorial-quality.json").toString("utf8")) as Record<string, unknown>;
-
-  const qualiteDuRecu = revue.editorialQuality as Record<string, unknown>;
+  const qualiteDuRecu = p.gardeDuRecu as Record<string, unknown>;
+  const seconde = p.gardeSeconde as Record<string, unknown>;
   const figureRelative = "diagrams/ctc/cited-page-path-2b9db75cf60a.svg";
   const octetsFigure = readFileSync(path.join(process.cwd(), "public", figureRelative));
   const shaFigure = createHash("sha256").update(octetsFigure).digest("hex");
   const nomFigure = path.basename(figureRelative, ".svg").split("-").pop() ?? "";
 
-  const sourcesBrutes = Array.isArray(revue.sources) ? revue.sources : [];
+  const sourcesBrutes = Array.isArray(p.sources) ? p.sources : [];
 
   return {
     document,
-    empreintes: ["content-document.json", "lineage.json", "resolved-surface.json", "article-review.json"].map(
-      (artefact) => ({ artefact, sha256: empreinte(artefact) }),
-    ),
+    preuveDesOctets: "retenue-cote-prive",
     gardeDuRecu: {
       version: String(qualiteDuRecu?.gateVersion ?? "—"),
       contrat: qualiteDuRecu?.contract === undefined ? null : String(qualiteDuRecu.contract),
@@ -220,10 +225,10 @@ export function receptionCtc(): ReceptionCtc {
       role: seconde.role === undefined ? null : String(seconde.role),
       remarques: remarquesDe(seconde.findings),
     },
-    truthCheck: String(recu.truthCheckVerdict ?? "—"),
-    cmoV2: Boolean((recu.cmoV2 as Record<string, unknown> | undefined)?.passed),
-    canalDePublication: String(recu.publicationChannel ?? "—"),
-    versionProduitEpinglee: typeof recu.canonicalProductSha === "string" && recu.canonicalProductSha.length > 0,
+    truthCheck: String(p.truthCheckVerdict ?? "—"),
+    cmoV2: Boolean(p.cmoV2Passed),
+    canalDePublication: String(p.publicationChannel ?? "—"),
+    versionProduitEpinglee: Boolean(p.canonicalProductShaPresent),
     revueHumaine: "pending",
     figure: { chemin: `/${figureRelative}`, sha256: shaFigure, nomPorteLEmpreinte: shaFigure.startsWith(nomFigure) },
     sources: sourcesBrutes.map((s) => ({ reference: String((s as Record<string, unknown>).ref ?? "—") })),

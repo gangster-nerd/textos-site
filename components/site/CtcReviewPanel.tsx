@@ -78,18 +78,25 @@ export function CtcReviewPanel({ reception }: { reception: ReceptionCtc }) {
         <strong>Which contract applies is an editorial judgement, not a rendering decision.</strong>
       </p>
 
-      <h3 className="ctc-review__subtitle">Received artifacts — fingerprints recomputed from the bytes</h3>
-      <ul className="ctc-review__hashes">
-        {reception.empreintes.map((e) => (
-          <li key={e.artefact}>
-            <code>{e.artefact}</code> — <code>{e.sha256.slice(0, 16)}…</code>
-          </li>
-        ))}
-        <li>
-          figure — <code>{reception.figure.sha256.slice(0, 16)}…</code>
-          {reception.figure.nomPorteLEmpreinte ? " · its filename is its own digest" : ""}
-        </li>
-      </ul>
+      <h3 className="ctc-review__subtitle">What this page no longer evidences</h3>
+      <p className="ctc-review__note">
+        This page used to list sha256 fingerprints recomputed from the six raw package files. Those
+        files were committed to this <strong>public</strong> repository in error, and they carried
+        commit fingerprints, the private repository&rsquo;s name and the source titles this page
+        withholds. They have been removed from this branch and replaced by a projection that holds
+        only what you see here. Hashing that projection would prove only that it matches itself, so
+        the claim is <strong>withdrawn rather than restated more weakly</strong>. The byte-level
+        proof is in the full package, held privately, and is checked by re-running the projection
+        against it. The raw files remain in this branch&rsquo;s <em>history</em>, which is public;
+        what to do about that is not a rendering decision.
+      </p>
+      <p className="ctc-review__note">
+        The figure below is served from <code>/diagrams/</code> and its filename is its own digest,
+        recomputed here from the bytes on disk and found to match
+        {reception.figure.nomPorteLEmpreinte ? "" : " — and it does NOT match, which is a defect"}.
+        The digest itself is not printed: this page states no bare fingerprint, so the rule that
+        keeps internal references out of it needs no exception to enforce.
+      </p>
 
       <h3 className="ctc-review__subtitle">Evidence references — {reception.sources.length}</h3>
       <p className="ctc-review__note">
