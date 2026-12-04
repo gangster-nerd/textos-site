@@ -104,6 +104,59 @@ Hôte **unique**, en un seul morceau. Un autre alias sert le même déploiement 
 **n'est pas le même nom d'hôte**, et le secret réseau est enregistré par hôte. Le client
 utilise `redirect: "manual"` et **ne suit aucune redirection**.
 
+## Le contrôle de sortie, et ce qu'il ne couvre pas
+
+Un contrôle borne tous les fichiers suivis par git et cherche des **formes**, jamais des
+valeurs : un test qui vérifierait l'absence d'un identifiant réel en le citant pour le
+chercher le réintroduirait, et le contrôle serait lui-même la fuite.
+
+**Formes couvertes** : identifiant d'environnement · identifiant de déploiement · hôte de
+déploiement de certification · UUID d'espace (hors UUID manifestement synthétiques, dont
+tous les chiffres hexadécimaux sont identiques) · jeton d'API préfixé de longueur réelle ·
+valeur opaque derrière le mot `Bearer` · clé machine au format natif, dans sa forme
+complète à trois parties.
+
+**Deux limites, énoncées pour qu'on ne les découvre pas en les franchissant.**
+
+La première : ce contrôle ne couvre **que** ces formes. Il ne certifie pas l'absence de
+tout secret. Une version antérieure de cette documentation affirmait « aucune valeur de
+jeton exposée, confirmé » alors que le contrôle ne cherchait **aucun** jeton — l'affirmation
+dépassait la mesure, et elle penchait du côté rassurant. Les trois formes de jeton ont été
+ajoutées depuis, et la mesure passe.
+
+La seconde : **une donnée personnelle n'a pas de forme.** Un courriel, une adresse postale,
+un nom ne seront jamais rattrapés par ce mécanisme, et c'est structurel, pas un oubli. Ces
+surfaces se vérifient autrement.
+
+**Pourquoi les motifs décrivent des valeurs et non des mots.** La documentation de ce dépôt
+nomme `Bearer`, `Authorization` et le préfixe des clés machine, et doit continuer à le
+faire. Un motif sur le seul préfixe se déclencherait sur chaque phrase qui l'explique ;
+les longueurs minimales et la structure complète ne se satisfont pas par accident. Un
+contrôle qui crie sur du bruit finit désarmé par celui qui le lit, donc **une garde trop
+large est une garde morte** — et un exemple complet écrit en clair dans un test ferait
+échouer le contrôle sur son propre test, raison pour laquelle il est assemblé à l'exécution.
+
+## La destination d'un export de détail est contrainte, et la contrainte est mesurée
+
+`--export-documents-detail` écrit un fichier qui, avec `--include-document-titles`, porte
+`originalName` — des titres de documents. **Un titre n'a aucune forme reconnaissable :
+aucun contrôle de sortie ne le rattrapera s'il est committé.** La destination est donc
+jugée, et jugée **avant la première lecture** : un refus qui arrive après les appels
+empêche l'écriture mais pas la lecture, et ce n'est pas une garde, c'est un regret.
+
+| destination | verdict |
+|---|---|
+| hors de tout arbre git | acceptée — rien à publier par accident |
+| dans un arbre git, ignorée **et** non suivie (`.artifacts/`) | acceptée |
+| dans un arbre git, non ignorée | **refusée**, sortie 2, aucun fichier écrit |
+| **déjà suivie** par git, même si `.gitignore` la liste | **refusée** — ignoré et non suivi sont deux choses, et c'est le suivi qui décide de ce qui part dans un commit |
+
+La racine du dépôt est résolue **depuis le répertoire de la destination**, pas depuis
+celui de lancement : sinon une destination située dans un **autre** dépôt tombe hors de
+la racine courante et passe pour « hors de tout dépôt ». La garde protégerait alors son
+propre dépôt en laissant exposer celui du voisin. Et c'est git qu'on interroge, jamais le
+chemin qu'on devine : un répertoire nommé `.artifacts` n'est pas forcément ignoré.
+
 ## Usage
 
 ```bash

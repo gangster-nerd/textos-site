@@ -121,10 +121,24 @@ export interface Receipt {
   readonly standingCaveats: readonly string[];
 }
 
+/**
+ * Réserve sur la référence runtime, CONDITIONNELLE à ce que l'exécution a reçu.
+ *
+ * Corrigée le 2026-12-03 après relecture des reçus : la réserve affirmait « fournie par
+ * F1 » dans TOUS les reçus, y compris ceux produits sans aucune référence — ce que le
+ * reçu déclarait pourtant deux lignes plus haut. Une réserve qui décrit une provenance
+ * que l'exécution n'a pas eue est fausse, même quand elle penche du côté prudent.
+ */
+function runtimeReferenceCaveat(ref: RuntimeReference): string {
+  const fournie = ref.deploymentId !== "non fournie" || ref.sha !== "non fournie";
+  return fournie
+    ? "La référence runtime (déploiement, SHA) a été FOURNIE à cette exécution, pas mesurée par ce script : valeur ATTENDUE. Sa provenance est déclarée dans le reçu, et l'alias suit la branche — il peut avoir changé depuis le relevé."
+    : "AUCUNE référence runtime n'a été fournie à cette exécution, et ce client n'en mesure aucune : ce reçu ne désigne donc aucun déploiement ni aucun SHA. Ce n'est pas une référence périmée, c'est une absence de référence.";
+}
+
 /** Mises en garde portées par CHAQUE reçu, indépendamment du résultat. */
 export const STANDING_CAVEATS: readonly string[] = Object.freeze([
   "L'identité de l'environnement et celle de l'exécutant sont DÉCLARÉES, pas vérifiées automatiquement par ce client.",
-  "La référence runtime (déploiement, SHA) est fournie par F1 : valeur ATTENDUE, pas une mesure de ce script. L'alias suit la branche et peut avoir changé depuis le relevé.",
   "Ce reçu n'atteste PAS le SHA servi au moment de l'appel : toute fusion dans le tronc déplace l'alias, l'hôte restant le même. Cas réel observé le 2026-12-03 — un redéploiement à 05:32Z a changé le SHA servi sans changer l'hôte.",
   "Règle générale appliquée partout dans ce reçu : une absence de mesure n'est ni un résultat favorable, ni un résultat défavorable — c'est une absence, et elle se déclare comme telle.",
   "Aucune valeur de jeton n'entre dans ce reçu, et ce client n'écrit, ne lit ni ne journalise jamais d'en-tête d'identification — il n'envoie que `content-type` et `accept`, ce qu'un contrôle vérifie. CE QU'IL NE PEUT PAS ATTESTER, et qu'il n'affirme donc pas : qu'une identification soit ajoutée en transit. Un en-tête ajouté par un proxy réseau ne lui est pas visible. Un 401 `invalid_bearer_token` est compatible avec une requête n'ayant porté AUCUNE identification.",
@@ -219,7 +233,10 @@ export function buildReceipt(input: BuildReceiptInput): Receipt {
       partial,
       allFiveReceived: entries.length === 5 && received === 5 && partial === 0,
     },
-    standingCaveats: STANDING_CAVEATS,
+    standingCaveats: Object.freeze([
+      ...STANDING_CAVEATS,
+      runtimeReferenceCaveat(input.runtimeReference),
+    ]),
   };
 }
 
