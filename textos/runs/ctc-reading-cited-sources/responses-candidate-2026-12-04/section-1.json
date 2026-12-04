@@ -1,5 +1,5 @@
 {
-  "text": "Before a page is read, robots.txt is read first. When access is closed, the issue is closed and journalled append-only, together with its reason: forbidden, disallowed by robots, undetermined, not found, redirected off site, or a network fault. The reason belongs to the record; it is not a detail dropped on the way out.\n\nThe crawler used to observe a site keeps the same discipline: it respects robots rules, stays on one origin, only reads, works within bounds, and runs no scripts. A page it could not observe is reported as not available, and `not_available` is never converted into absence. That distinction is held in the data, not in the prose that reports it.\n\nThis is what makes the first half of the question answerable. A refusal is a result with a name, and the name survives.",
+  "text": "Before a page is read, robots.txt is read first. When access is closed, the issue is closed and journalled append-only, together with its reason: forbidden, disallowed by robots, undetermined, not found, redirected off site, or a network fault. The reason belongs to the record; it is not a detail dropped on the way out.\n\nThe crawler used to observe a site keeps the same discipline: it respects robots rules, stays on one origin, only reads, works within bounds, and runs no scripts. A page it could not observe is reported as not available, and that report is never converted into absence. That distinction is held in the data, not in the prose that reports it.\n\nThis is what makes the first half of the question answerable. A refusal is a result with a name, and the name survives.",
   "statements": [
     {
       "id": "s1",
@@ -63,7 +63,7 @@
     },
     {
       "id": "s5",
-      "text": "A page it could not observe is reported as not available, and `not_available` is never converted into absence.",
+      "text": "A page it could not observe is reported as not available, and that report is never converted into absence.",
       "kind": "factual",
       "subject": {
         "kind": "tracked_brand",
