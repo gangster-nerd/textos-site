@@ -405,7 +405,7 @@
       "maxChars": 1600,
       "evidenceRequired": true,
       "_blocked": {
-        "reason": "Evidence values do not exist yet: the five REQUIRED_HUMAN_INPUT fields below, chief among them the reader's decision. Supplying them changes intake.json, therefore executionPlanHash, therefore requires a full prepare (not write), which requires the textos-v0 checkout at the writer pin. The SHAPE of the evidence is now settled.",
+        "reason": "Evidence values do not exist yet: 20 REQUIRED_HUMAN_INPUT field values across 8 distinct kinds (page URL, page title, publishing third party, public-use authorization, the person who decided, the date of that decision, the accepted passage verbatim, the journalled typed reason), spread over the three evidence entries below; chief among them the reader's decision. Supplying them changes intake.json, therefore executionPlanHash, therefore requires a full prepare (not write), which requires the textos-v0 checkout at the writer pin. The SHAPE of the evidence is now settled.",
         "requiredHumanInput": [
           "authorized branch: page URL (publicly reachable, robots-allowed)",
           "authorized branch: the claim at stake, one sentence; MUST NOT be an availability claim about the tracked entity (claim net matches the availability lexicon without reading polarity)",
@@ -420,7 +420,12 @@
           "what stayed undetermined on the refused branch"
         ],
         "contractQuestionOpen": "RESOLVED by F1's attestation (2026-12-04), not verified from this lane: the intake contract admits kind='third_party_observation', subject.kind='general_domain' with name=null, and a non-null sourceUrl; the human decision uses the first-class approvedBy/approvedAt fields. No ADR required. policy.mode grounded_tracked_brand_authorized authorizes the tracked_brand subject without disabling any evidence control - general_domain evidence passes the SAME gating. maxSupportStrength must stay 'descriptive' for a reading observation. If a prepare refuses any of the three forms, the attestation is at fault, not this design.",
-        "pageChoiceConstraint": "Pick a page that is NOT a tracked entity's page. The claim net matches the availability lexicon without reading polarity (F12), so a refusal stated about a tracked entity's page can be attributed as an availability claim."
+        "pageChoiceConstraint": "Pick a page that is NOT a tracked entity's page. The claim net matches the availability lexicon without reading polarity (F12), so a refusal stated about a tracked entity's page can be attributed as an availability claim.",
+        "humanInputCount": {
+          "fieldValues": 20,
+          "distinctKinds": 8,
+          "note": "An earlier revision of this file said 'five', counting the question groups rather than the field values. 20/8 is the measured count; the five groups remain listed in requiredHumanInput."
+        }
       },
       "_evidenceToAdd": [
         {
@@ -671,7 +676,8 @@
     "supersedes": null,
     "status": "CANDIDATE - not applied. The sealed brief is unmodified so the certified receipt stays reproducible.",
     "blocking": [
-      "section-case evidence VALUES - the five REQUIRED_HUMAN_INPUT fields, chief among them the reader's decision",
+      "section-case evidence VALUES - 20 REQUIRED_HUMAN_INPUT field values across 8 distinct kinds, over three evidence entries; chief among them the reader's decision (who accepted which passage, and on what date)",
+      "write is blocked on the right obstacle: these candidate texts are operator prose. Copying them into responses/ and running write would reproduce the artifact refused on 2026-12-04 - slotProviderMethodVersion would again carry the operator: prefix. The defect refused was the author, not the prose. The writing must come from the product.",
       "prepare+write require the textos-v0 checkout"
     ],
     "hardConstraintFound": "Reordering FORCES a requiredClaimTypes swap: section-2 execution_safety -> content_governance (its evidence set ev-rs-04/05/07 carries NO execution_safety) and section-4 content_governance -> execution_safety. Without this swap the gate refuses the reorder.",
