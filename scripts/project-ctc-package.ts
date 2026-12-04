@@ -28,10 +28,16 @@
  * Elle n'efface rien. Les six fichiers bruts restent dans l'historique de la branche, qui est
  * public. Les retirer de l'historique est un geste sortant qui appartient à Marc.
  *
- * Usage : `pnpm tsx scripts/project-ctc-package.ts <dossier-du-paquet>`
+ * Usage : `pnpm tsx scripts/project-ctc-package.ts <dossier-du-paquet> <nom-du-run>`
+ *
+ * Le nom du run est DONNÉ, jamais déduit du nom du dossier : rejouer la projection depuis une
+ * copie du paquet rangée ailleurs doit redonner le même octet. Mesuré : avec le nom dérivé du
+ * chemin, une reproduction depuis un autre dossier différait sur ce seul champ — la
+ * correspondance dépendait de l'endroit, pas du contenu.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const RETENU = "Title withheld from this page";
 
@@ -53,14 +59,26 @@ function remarques(brut: unknown): unknown[] {
   });
 }
 
-function main(): void {
-  const dossier = process.argv[2];
-  if (dossier === undefined) throw new Error("Donnez le dossier du paquet reçu.");
+/** Les quatre objets du paquet dont la projection est tirée. */
+export interface PaquetRecu {
+  readonly document: Record<string, unknown>;
+  readonly revue: Record<string, unknown>;
+  readonly recu: Record<string, unknown>;
+  readonly seconde: Record<string, unknown>;
+}
 
-  const document = lire(dossier, "content-document.json");
-  const revue = lire(dossier, "article-review.json");
-  const recu = lire(dossier, "receipt.json");
-  const seconde = lire(dossier, "editorial-quality.json");
+/**
+ * LA PROJECTION, comme fonction pure — pour qu'un test l'exerce sans le paquet privé.
+ *
+ * Propriété que `tests/ctc-projection.test.ts` verrouille : par rapport au document reçu, le
+ * document projeté ne diffère QUE sur les titres des blocs `source` et sur
+ * `provenance.sourceEvidenceDigest`. Rien d'autre ne bouge — ni la prose, ni la ponctuation, ni
+ * une espace. Une projection qui changerait autre chose ferait plus que ce qu'elle annonce, et la
+ * dérive entrerait sans se voir.
+ */
+export function projeter(paquet: PaquetRecu, run: string): Record<string, unknown> {
+  const { document, revue, recu, seconde } = paquet;
+
   const qualite = (revue.editorialQuality ?? {}) as Record<string, unknown>;
 
   // Les titres de sources sortent du DOCUMENT, pas seulement du rendu.
@@ -83,7 +101,7 @@ function main(): void {
       "Projection publiable d'un paquet CTC. Les empreintes, le nom du dépôt privé et les titres " +
       "de sources internes sont retenus du côté privé. Ce fichier ne prouve pas la réception des " +
       "octets : cette preuve est dans le paquet complet, qui n'est pas publié.",
-    run: path.basename(dossier),
+    run,
     document: { ...document, provenance, body },
     gardeDuRecu: {
       gateVersion: String(qualite.gateVersion ?? "—"),
@@ -112,9 +130,31 @@ function main(): void {
     })),
   };
 
+  return projection;
+}
+
+function main(): void {
+  const dossier = process.argv[2];
+  const run = process.argv[3];
+  if (dossier === undefined || run === undefined) {
+    throw new Error("Usage : project-ctc-package.ts <dossier-du-paquet> <nom-du-run>");
+  }
+  const projection = projeter(
+    {
+      document: lire(dossier, "content-document.json"),
+      revue: lire(dossier, "article-review.json"),
+      recu: lire(dossier, "receipt.json"),
+      seconde: lire(dossier, "editorial-quality.json"),
+    },
+    run,
+  );
   const sortie = path.join(dossier, "projection.json");
   writeFileSync(sortie, `${JSON.stringify(projection, null, 2)}\n`, "utf8");
   console.log(`projection écrite : ${sortie}`);
 }
 
-main();
+// Ce module est AUSSI importé par son test, qui exerce `projeter` sans paquet privé. Sans ce
+// garde, l'import exécutait `main()` et le test échouait avant d'avoir rien mesuré.
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}
