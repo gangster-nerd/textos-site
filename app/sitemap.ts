@@ -5,37 +5,36 @@ import {
   listInsightEntries,
   listGovernedTopics,
 } from "@/lib/content-surface-engine/site-integration";
+import { insightIsIndexable } from "@/lib/content-surface-engine/site-integration/insight-indexable";
 
 export const dynamic = "force-static";
 
 /**
- * A3R §8 — insights sitemap eligibility.
+ * A3R §8 — éligibilité des insights au sitemap public.
  *
- * The insights corpus is emitted into the public sitemap ONLY when the
- * ContentDocument is publication-eligible per the four-gate INDEXABLE
- * conjunction : CONTENT_PASS && FIDELITY_PASS && SURFACE_PASS && PUBLICATION_PASS.
+ * CORRIGÉ le 04/12/2026. Cet en-tête promettait déjà la conjonction aux quatre portes —
+ * CONTENT_PASS && FIDELITY_PASS && SURFACE_PASS && PUBLICATION_PASS — et la fonction qui filtrait
+ * réellement lisait DEUX CHAMPS du document, sans consulter le moindre verdict. `decideIndexable`
+ * existait, était exporté, et n'était appelé par aucun fichier de `app/` ni de `lib/`.
  *
- * `siteConfig.allowIndexing == false` remains the OUTER fail-closed guard : an
- * un-indexable build produces an EMPTY sitemap regardless of corpus state.
+ * Le commentaire se rassurait lui-même : « avec le corpus de 12 brouillons la conjonction est
+ * FAUSSE pour chaque article, donc 0 URL ». C'était vrai pour une AUTRE raison — les douze sont
+ * des brouillons, le premier champ suffisait — et il annonçait la suite : « it will begin to
+ * appear here without any code change here ». Le premier article publié serait entré au sitemap
+ * public sans qu'aucune porte soit consultée.
  *
- * With today's 12-draft corpus the four-gate conjunction is FALSE for every
- * article, so 0 insight URLs are emitted. When an article becomes publish-
- * certifiable it will begin to appear here without any code change here.
+ * La décision est maintenant prise par `decideInsightIndexable`, qui appelle les quatre
+ * évaluateurs. Elle est partagée avec `scripts/a3r-report.ts` : une seule définition, donc le
+ * rapport et le sitemap ne peuvent pas diverger.
+ *
+ * `siteConfig.allowIndexing == false` reste le verrou EXTÉRIEUR, fermé par défaut : une
+ * construction non indexable rend un sitemap VIDE quel que soit l'état du corpus.
  */
-function insightIsPubliclyEligible(
-  entry: ReturnType<typeof listInsightEntries>[number],
-): boolean {
-  return (
-    entry.document.truth.publicationStatus === "published" &&
-    entry.document.seo.indexingIntent === "index"
-  );
-}
-
 export default function sitemap(): MetadataRoute.Sitemap {
   if (!siteConfig.allowIndexing) return [];
 
   const faqDocs = loadCollection("faq").filter(isIndexable);
-  const insightEntries = listInsightEntries().filter(insightIsPubliclyEligible);
+  const insightEntries = listInsightEntries().filter((e) => insightIsIndexable(e.document));
 
   const faqLatest = faqDocs.length
     ? faqDocs.reduce(
