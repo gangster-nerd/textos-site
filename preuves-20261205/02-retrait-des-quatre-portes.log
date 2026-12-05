@@ -1,0 +1,68 @@
+### commande : bash scripts/epreuve/epreuve-retrait-des-portes.sh
+### date : 2026-12-05T09:30:47Z  HEAD : 64d6980d7c8797e77bfb03d4e84c9ee87ddfbf86
+
+########## A. SUR LE CORPUS DU DÉPÔT (12 brouillons) — la suite de tests rougit-elle ? ##########
+  référence (aucun retrait)  Tests  56 failed | 1038 passed | 41 skipped (1135)
+      retrait appliqué :  1 file changed, 1 insertion(+), 1 deletion(-)
+  retrait de content           Tests  56 failed | 1038 passed | 41 skipped (1135)
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > agent-protocol-immutable-frontiers : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > authority-intelligence-not-ai-seo : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > no-affirmation-without-evidence : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > three-dimensions-authority-presence : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > three-measures-never-one-score : exact semantic equality per source-backed block
+         FAIL  tests/a2r-insights-jsonld.test.ts > A2R — 12/12 insight JSON-LD honest & consistent > build produced 12 insight HTML files
+      retrait appliqué :  1 file changed, 1 insertion(+), 1 deletion(-)
+  retrait de fidelity          Tests  57 failed | 1037 passed | 41 skipped (1135)
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > agent-protocol-immutable-frontiers : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > authority-intelligence-not-ai-seo : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > no-affirmation-without-evidence : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > three-dimensions-authority-presence : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > three-measures-never-one-score : exact semantic equality per source-backed block
+         FAIL  tests/a2r-insights-jsonld.test.ts > A2R — 12/12 insight JSON-LD honest & consistent > build produced 12 insight HTML files
+      retrait appliqué :  1 file changed, 1 insertion(+), 1 deletion(-)
+  retrait de surface           Tests  56 failed | 1038 passed | 41 skipped (1135)
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > agent-protocol-immutable-frontiers : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > authority-intelligence-not-ai-seo : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > no-affirmation-without-evidence : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > three-dimensions-authority-presence : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > three-measures-never-one-score : exact semantic equality per source-backed block
+         FAIL  tests/a2r-insights-jsonld.test.ts > A2R — 12/12 insight JSON-LD honest & consistent > build produced 12 insight HTML files
+      retrait appliqué :  1 file changed, 1 insertion(+), 1 deletion(-)
+  retrait de publication       Tests  59 failed | 1035 passed | 41 skipped (1135)
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > agent-protocol-immutable-frontiers : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > authority-intelligence-not-ai-seo : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > no-affirmation-without-evidence : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > three-dimensions-authority-presence : exact semantic equality per source-backed block
+         FAIL  tests/a2r-exact-render-parity.test.ts > A2R — EXACT ContentDocument → HTML semantic parity > three-measures-never-one-score : exact semantic equality per source-backed block
+         FAIL  tests/a2r-insights-jsonld.test.ts > A2R — 12/12 insight JSON-LD honest & consistent > build produced 12 insight HTML files
+
+########## B. SUR LE CORPUS D'ÉPREUVE — un inéligible devient-il éligible ? ##########
+  référence (aucun retrait) : 2 page(s) éligible(s) sur 12
+      retrait appliqué :  1 file changed, 1 insertion(+), 1 deletion(-)
+  retrait de content      → 3 éligible(s) : +1 page(s). LA PORTE DÉCIDE.
+        ELIGIBLE   brief-to-decision-economics            CONTENT=FAIL FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+        ELIGIBLE   graduated-publication                  CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+        ELIGIBLE   observatory-not-cms                    CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+      retrait appliqué :  1 file changed, 1 insertion(+), 1 deletion(-)
+  retrait de fidelity     → 4 éligible(s) : +2 page(s). LA PORTE DÉCIDE.
+        ELIGIBLE   graduated-publication                  CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+        ELIGIBLE   north-star-brief-acceptance            CONTENT=PASS FIDELITY=FAIL SURFACE=PASS PUBLICATION=PASS
+        ELIGIBLE   observation-not-optimization           CONTENT=PASS FIDELITY=FAIL SURFACE=PASS PUBLICATION=PASS
+        ELIGIBLE   observatory-not-cms                    CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+      retrait appliqué :  1 file changed, 1 insertion(+), 1 deletion(-)
+  retrait de surface      → 2 éligible(s) : AUCUN CHANGEMENT sur ce corpus.
+        ELIGIBLE   graduated-publication                  CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+        ELIGIBLE   observatory-not-cms                    CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+      retrait appliqué :  1 file changed, 1 insertion(+), 1 deletion(-)
+  retrait de publication  → 9 éligible(s) : +7 page(s). LA PORTE DÉCIDE.
+        ELIGIBLE   agent-protocol-immutable-frontiers     CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+        ELIGIBLE   authority-intelligence-not-ai-seo      CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+        ELIGIBLE   graduated-publication                  CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+        ELIGIBLE   no-affirmation-without-evidence        CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+        ELIGIBLE   observatory-not-cms                    CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+        ELIGIBLE   opportunity-brief-deterministic        CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+        ELIGIBLE   three-dimensions-authority-presence    CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+        ELIGIBLE   three-measures-never-one-score         CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+        ELIGIBLE   truthcheck-unmovable-gate              CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+  — code et corpus restaurés —
+### code de sortie : 0

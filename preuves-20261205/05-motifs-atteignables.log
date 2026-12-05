@@ -1,0 +1,4 @@
+index + draft, depuis le disque : REFUSÉ par le contrat — indexingIntent=index requires publicationStatus=published.
+états de cycle de vie observables depuis ce chemin : CURRENT
+   (evaluateLifecycle est appelé sans `previous` et avec reviewWindowDays:null —
+    SOURCE_CHANGED, MATURITY_CHANGED et NEEDS_REVIEW exigent l'un ou l'autre)

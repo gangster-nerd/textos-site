@@ -1,0 +1,48 @@
+### État réel du dépôt, mesuré et non cru
+
+$ git ls-remote origin refs/heads/fix/sitemap-consulte-les-quatre-portes refs/heads/main
+64d6980d7c8797e77bfb03d4e84c9ee87ddfbf86	refs/heads/fix/sitemap-consulte-les-quatre-portes
+945e74a1c6556df0a1ec4776447bec1f04eab242	refs/heads/main
+
+$ git rev-parse HEAD
+64d6980d7c8797e77bfb03d4e84c9ee87ddfbf86
+
+$ git log --oneline -3
+64d6980 merge: rapatrie la pointe de main (945e74a) dans la branche
+cd3f66a L'épreuve gagne son témoin positif, et la mesure de main lui donne son échelle
+28915eb L'essai des deux révisions : la page montre la courante et refuse l'ancienne
+
+$ git merge-base --is-ancestor origin/main HEAD ; echo $?   # 0 = la branche contient la pointe de main
+0
+
+$ git diff --stat origin/main...HEAD
+ app/sitemap.ts                                     |  37 ++--
+ .../renderer/managed-textos-surface.tsx            |   5 +
+ .../renderer/rendered-surface-digest.ts            | 125 ++++++++++++
+ .../site-integration/insight-indexable.ts          | 165 ++++++++++++++++
+ .../site-integration/insights-catalog.ts           | 106 +++++++++-
+ scripts/a3r-report.ts                              |  80 +++-----
+ scripts/epreuve-deux-revisions.sh                  | 123 ++++++++++++
+ scripts/epreuve-sitemap-portes.sh                  |  75 +++++++
+ scripts/epreuve/fabriquer-deux-revisions.ts        | 103 ++++++++++
+ tests/a3r-sitemap-and-topic-hub.test.ts            |  13 ++
+ tests/block-id-suit-le-contenu.test.ts             | 150 ++++++++++++++
+ tests/condense-surface-rendue.test.ts              | 195 +++++++++++++++++++
+ tests/essai-deux-revisions.test.ts                 | 215 +++++++++++++++++++++
+ tests/fidelity-not-measured.test.ts                |  40 +++-
+ tests/sitemap-quatre-portes.test.ts                | 104 ++++++++++
+ 15 files changed, 1462 insertions(+), 74 deletions(-)
+
+### Suite de tests du dépôt, à l'état de référence (build éditorial + postbuild)
+$ CONTENT_PREVIEW_MODE=true pnpm build && pnpm test
+ Test Files  65 passed (65)
+      Tests  1159 passed | 41 skipped (1200)
+   Duration  29.90s (transform 1.75s, setup 0ms, import 9.06s, tests 11.00s, environment 7ms)
+
+### Documents que le mandat demande de lire
+AGENTS.md                                            ABSENT
+docs/missions/V1-PLAN-DE-FERMETURE-20261204.md       ABSENT
+docs/engineering/epreuve-de-retrait.md               ABSENT
+
+$ git ls-tree -r --name-only origin/main | grep -ciE 'AGENTS|missions/|engineering/'  # sur main aussi
+0

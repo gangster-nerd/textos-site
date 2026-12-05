@@ -1,0 +1,15 @@
+### commande : bash scripts/epreuve-sitemap-portes.sh  (l'épreuve DE LA BRANCHE, telle quelle)
+=== 1. sitemap de référence, corpus intact ===
+    URLs: 2 · observatory-not-cms : 0
+=== 2. TÉMOIN POSITIF — l'instrument voit-il une URL qui EST là ? ===
+    <loc>https://epreuve.invalid/</loc>
+=== 3. RETRAIT — l'article est marqué publié + index demandé ===
+    truth.publicationStatus = published · seo.indexingIntent = index
+=== 4. ce que les quatre portes en disent, LU et non supposé ===
+      indexable : false
+      refus : publication-pass-failed
+=== 5. reconstruction, puis lecture de l'EXPORT ===
+    observatory-not-cms dans le sitemap : 0
+    SUCCÈS — publié + index demandé, il reste hors du sitemap : les portes décident.
+  — corpus restauré —
+### code de sortie : 0

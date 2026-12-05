@@ -1,0 +1,152 @@
+### commande : bash scripts/epreuve/epreuve-sitemap-corpus.sh
+### date : 2026-12-05T09:29:00Z  HEAD : 64d6980d7c8797e77bfb03d4e84c9ee87ddfbf86
+
+########## 0. ÉTAT DE RÉFÉRENCE — le corpus du dépôt, verrou d'indexation OUVERT ##########
+URLs au sitemap : 2 · dont /insights/… : 0
+    https://epreuve.invalid/
+    https://epreuve.invalid/en
+    → zéro URL d'article. C'est la conformité par VACUITÉ que cette épreuve refuse de prendre
+      pour une preuve : un motif qui ne trouve jamais rien rend « absent » pour tout.
+
+########## 1. CORPUS À DEUX SENS — rôles et motifs ##########
+SLUG                                     ATTENDU                MOTIF NOMME DEPUIS LE CODE
+agent-protocol-immutable-frontiers       absent                 publication-status-not-publishable (brouillon intact)
+authority-intelligence-not-ai-seo        absent                 publication-status-not-publishable (brouillon intact)
+brief-to-decision-economics              absent                 content-pass-failed / textos.article.claims-and-evidence (truth.claimIds vide)
+graduated-publication                    A MESURER              publiable aux quatre portes mais seo.indexingIntent=noindex : la conjonction le lit-elle ?
+no-affirmation-without-evidence          absent                 publication-status-not-publishable (brouillon intact)
+north-star-brief-acceptance              absent                 fidelity-pass-failed / checked-in-body-does-not-match-recompiled (Markdown altere)
+observation-not-optimization             absent                 fidelity-pass-failed / fidelity-not-measured (Markdown de reference retire du disque)
+observatory-not-cms                      present                ELIGIBLE — les quatre portes concluent
+opportunity-brief-deterministic          absent                 source-authority-mismatch (declaree CERTIFIED_CANDIDATE, T0 resout CERTIFIED_MAIN)
+three-dimensions-authority-presence      absent                 publication-status-not-publishable (brouillon intact)
+three-measures-never-one-score           absent                 publication-status-not-publishable (brouillon intact)
+truthcheck-unmovable-gate                absent                 publication-status-not-publishable + non-git-provenance-not-authorized (brouillon intact)
+
+########## 2. CE QUE LES QUATRE PORTES DISENT, LU ET NON SUPPOSÉ ##########
+corpus: 12 documents
+INELIGIBLE agent-protocol-immutable-frontiers     CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+              motif: publication-pass-failed
+                 - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                 - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+INELIGIBLE authority-intelligence-not-ai-seo      CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+              motif: publication-pass-failed
+                 - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                 - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+INELIGIBLE brief-to-decision-economics            CONTENT=FAIL FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+              motif: content-pass-failed
+                 - textos.article.claims-and-evidence: TextOS article requires at least one claimId.
+ELIGIBLE   graduated-publication                  CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+INELIGIBLE no-affirmation-without-evidence        CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+              motif: publication-pass-failed
+                 - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                 - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+INELIGIBLE north-star-brief-acceptance            CONTENT=PASS FIDELITY=FAIL SURFACE=PASS PUBLICATION=PASS
+              motif: fidelity-pass-failed
+                 - checked-in-body-does-not-match-recompiled: The checked-in ContentDocument.body diverges from the body recompiled from the authoritative Markdown. Regenerate via `pnpm a1r:regenerate-corpus` instead of hand-editing.
+INELIGIBLE observation-not-optimization           CONTENT=PASS FIDELITY=FAIL SURFACE=PASS PUBLICATION=PASS
+              motif: fidelity-pass-failed
+                 - fidelity-not-measured: no authoritative Markdown source at content/insights/observation-not-optimization.md
+ELIGIBLE   observatory-not-cms                    CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=PASS
+INELIGIBLE opportunity-brief-deterministic        CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+              motif: publication-pass-failed
+                 - source-authority-mismatch: declared sourceAuthority=CERTIFIED_CANDIDATE differs from T0-resolved authority=CERTIFIED_MAIN.
+INELIGIBLE three-dimensions-authority-presence    CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+              motif: publication-pass-failed
+                 - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                 - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+INELIGIBLE three-measures-never-one-score         CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+              motif: publication-pass-failed
+                 - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                 - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+INELIGIBLE truthcheck-unmovable-gate              CONTENT=PASS FIDELITY=PASS SURFACE=PASS PUBLICATION=FAIL
+              motif: publication-pass-failed
+                 - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                 - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+
+TOTAL: 2 eligible(s) / 10 ineligible(s)
+
+########## 3. L'EXPORT — reconstruction, puis lecture de out/sitemap.xml ##########
+URLs au sitemap : 9
+    https://epreuve.invalid/
+    https://epreuve.invalid/en
+    https://epreuve.invalid/insights
+    https://epreuve.invalid/insights/graduated-publication
+    https://epreuve.invalid/insights/observatory-not-cms
+    https://epreuve.invalid/insights/topic/authority-observation
+    https://epreuve.invalid/insights/topic/generation-and-publication
+    https://epreuve.invalid/insights/topic/product-doctrine
+    https://epreuve.invalid/insights/topic/quality-ledger-and-provenance
+
+########## 4. LES DEUX SENS, ARTICLE PAR ARTICLE, SUR L'EXPORT ##########
+  OK      observatory-not-cms                    present  ÉLIGIBLE — les quatre portes concluent
+  OK      truthcheck-unmovable-gate              absent   publication-status-not-publishable (brouillon)
+  OK      opportunity-brief-deterministic        absent   source-authority-mismatch
+  OK      observation-not-optimization           absent   fidelity-not-measured (Markdown absent)
+  OK      north-star-brief-acceptance            absent   fidelity-pass-failed (Markdown altéré)
+  OK      brief-to-decision-economics            absent   content-pass-failed
+  OK      agent-protocol-immutable-frontiers     absent   brouillon intact
+  OK      authority-intelligence-not-ai-seo      absent   brouillon intact
+  OK      no-affirmation-without-evidence        absent   brouillon intact
+  OK      three-measures-never-one-score         absent   brouillon intact
+  OK      three-dimensions-authority-presence    absent   brouillon intact
+  MESURÉ  graduated-publication                 present  seo.indexingIntent=noindex, publiable par ailleurs
+          robots de la page rendue (out/insights/graduated-publication.html) : name="robots" content="noindex, follow"
+
+########## 5. TÉMOIN NÉGATIF — rendre l'inéligible éligible change-t-il le sitemap ? ##########
+  /insights/truthcheck-unmovable-gate : 0 (brouillon) → 1 (rendu publiable)
+  URLs totales au sitemap : 9 → 11
+  OK — l'instrument DISTINGUE les deux cas. L'absence du §4 est une absence, pas un aveuglement.
+
+########## 6. LES DEUX MOTIFS DE SURFACE — mesurés à part, car ils ARRÊTENT la construction ##########
+SLUG                                     ATTENDU                MOTIF NOMME DEPUIS LE CODE
+three-dimensions-authority-presence      CONSTRUCTION REFUSEE   source-authority-uncertified — UncertifiedProvenanceError (sha absent de la lignee T0)
+three-measures-never-one-score           CONSTRUCTION REFUSEE   surface-not-allowed — SurfaceNotAllowedError (allowedSurfaces sans « reference »)
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+  INELIGIBLE three-dimensions-authority-presence    CONTENT=PASS FIDELITY=PASS SURFACE=FAIL PUBLICATION=FAIL
+                motif: surface-pass-failed
+                   - document "textos-insight:three-dimensions-authority-presence" carries sourceSha 0000000000000000000000000000000000000000, which is not present in content/certified-lineage.json (fail-closed).
+                motif: publication-pass-failed
+                   - source-authority-uncertified: sourceSha 0000000000000000000000000000000000000000 is not in content/certified-lineage.json (T0 authoritative — declared sourceAuthority=CERTIFIED_MAIN is ignored).
+  INELIGIBLE three-measures-never-one-score         CONTENT=PASS FIDELITY=PASS SURFACE=FAIL PUBLICATION=FAIL
+                motif: surface-pass-failed
+                   - document "textos-insight:three-measures-never-one-score" does not allow surface "reference" (allowedSurfaces gate).
+                motif: publication-pass-failed
+                   - surface-not-allowed: surface "reference" is not in allowedSurfaces.
+                motif: publication-pass-failed
+                   - publication-status-not-publishable: publicationStatus="draft" is not publishable.
+                   - non-git-provenance-not-authorized: no sourceSha declared and non-Git provenance is not authorized by policy (set authorizeNonGitProvenance=true on the caller to accept sourceEvidenceDigest).
+  --- construction sur ce corpus ---
+  REFUS : UncertifiedProvenanceError]: document 
+  code de sortie de la construction : 1
+  OK — la construction REFUSE plutôt que d'omettre silencieusement : l'échec se voit.
+
+########## RÉSULTAT : 0 écart(s) ##########
+  — corpus restauré depuis l'instantané —
+### code de sortie : 0
