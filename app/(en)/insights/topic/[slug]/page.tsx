@@ -15,6 +15,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { siteConfig } from "@/lib/config/site";
+import {
+  decideIndexability,
+  type IndexabilityVerdict,
+} from "@/lib/content-surface-engine/site-integration/indexability-authority";
+import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surface-policy";
+import type { ContentDocument } from "@/lib/content-surface-engine/contract/content-document";
 import { previewVisibility } from "@/lib/config/preview-visibility";
 import {
   listGovernedTopics,
@@ -40,6 +46,28 @@ function humanLabel(slug: string): string {
     .join(" ");
 }
 
+/**
+ * AUTORITÉ UNIQUE (08/12/2026). Cette page portait DEUX FOIS le prédicat à deux champs que
+ * `c44065d` avait retiré du sitemap — `publicationStatus === "published" && indexingIntent
+ * === "index"` — et il y pilotait `robots: index` et le `canonical`. Ce n'était donc pas un
+ * filtre d'affichage : c'était une seconde autorité d'indexabilité.
+ *
+ * Et l'en-tête de ce fichier promettait déjà « eligibility is derived from the 4-gate
+ * INDEXABLE set », comme celui du sitemap le promettait avant correction. Un commentaire qui
+ * se rassure lui-même ne garde rien.
+ *
+ * Le document est REMIS à l'autorité, jamais son slug : une autorité qui retrouve son
+ * document est une seconde sélection même quand elle retrouve le bon.
+ */
+function verdictPour(document: ContentDocument): IndexabilityVerdict {
+  return decideIndexability({
+    document,
+    locale: "en",
+    policy: textosArticleReferencePolicy,
+    originApproved: siteConfig.allowIndexing,
+  });
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -52,9 +80,7 @@ export async function generateMetadata({
   const label = humanLabel(slug);
   const canonical = `/insights/topic/${slug}`;
   const docs = documentsForTopic(slug);
-  const hasPublic = docs.some(
-    (d) => d.truth.publicationStatus === "published" && d.seo.indexingIntent === "index",
-  );
+  const hasPublic = docs.some((d) => verdictPour(d).indexable);
   return {
     title: `${label} — Insights`,
     description: `TextOS insights on ${label.toLowerCase()}.`,
@@ -83,13 +109,14 @@ export default async function Page({
   // drafts, regardless of indexing state.
   const publicOnly = !previewVisibility.showDraftContent;
   if (allDocs.length === 0 && publicOnly) notFound();
-  const visible = publicOnly
-    ? allDocs.filter(
-        (d) =>
-          d.truth.publicationStatus === "published" &&
-          d.seo.indexingIntent === "index",
-      )
-    : allDocs;
+  // Ce que la page LISTE est une question de publication, pas d'indexabilité — Marc
+  // distingue explicitement les trois (visibilité en Preview, publication, indexabilité), et
+  // l'en-tête de ce fichier l'énonçait déjà pendant que le code filtrait sur `indexingIntent`,
+  // un champ d'indexabilité. On lit donc `follow` du verdict, qui vaut « le document passe
+  // les quatre portes » : indépendant du verrou global et d'une rétrogradation de politique.
+  // Conséquence mesurée : sur le corpus d'aujourd'hui (douze brouillons) la liste est
+  // inchangée — les deux critères rendent le même ensemble vide.
+  const visible = publicOnly ? allDocs.filter((d) => verdictPour(d).follow) : allDocs;
 
   // Empty public hub → 404 in public builds ; render honest empty state in Preview.
   if (publicOnly && visible.length === 0) notFound();

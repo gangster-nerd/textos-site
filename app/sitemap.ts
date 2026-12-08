@@ -5,7 +5,8 @@ import {
   listInsightEntries,
   listGovernedTopics,
 } from "@/lib/content-surface-engine/site-integration";
-import { insightIsIndexable } from "@/lib/content-surface-engine/site-integration/insight-indexable";
+import { decideIndexability } from "@/lib/content-surface-engine/site-integration/indexability-authority";
+import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surface-policy";
 
 export const dynamic = "force-static";
 
@@ -34,7 +35,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
   if (!siteConfig.allowIndexing) return [];
 
   const faqDocs = loadCollection("faq").filter(isIndexable);
-  const insightEntries = listInsightEntries().filter((e) => insightIsIndexable(e.document));
+  // AUTORITÉ UNIQUE (08/12/2026). Le sitemap consultait les quatre portes directement ;
+  // il passe par l'autorité partagée, qui y ajoute l'intention éditoriale, la politique de
+  // surface et l'autorisation globale — et que la page d'article et la page thématique
+  // consultent désormais aussi. Le document est REMIS à l'autorité, jamais son slug.
+  const insightEntries = listInsightEntries().filter(
+    (e) =>
+      decideIndexability({
+        document: e.document,
+        locale: "en",
+        policy: textosArticleReferencePolicy,
+        originApproved: siteConfig.allowIndexing,
+      }).indexable,
+  );
 
   const faqLatest = faqDocs.length
     ? faqDocs.reduce(

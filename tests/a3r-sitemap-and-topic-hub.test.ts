@@ -39,10 +39,34 @@ describe("A3R — sitemap 4-gate eligibility", () => {
     // champs, et des documents factices réduits à ces champs suffisaient. Depuis que la décision
     // passe par les quatre portes, ces mêmes factices font lever `evaluateContentPass` sur un
     // titre absent. Compléter les factices ferait de ce test un second banc de portes, qui
-    // dériverait du vrai. La sémantique est éprouvée sur de VRAIS documents du corpus dans
-    // `tests/sitemap-quatre-portes.test.ts`, épreuve de retrait comprise.
-    vi.doMock("@/lib/content-surface-engine/site-integration/insight-indexable", () => ({
-      insightIsIndexable: (d: { identity: { slug: string } }) => d.identity.slug === "pub-1",
+    // dériverait du vrai.
+    //
+    // RE-POINTÉ le 08/12/2026 : le sitemap ne consulte plus `insightIsIndexable` mais
+    // l'AUTORITÉ UNIQUE. Ce doublage suit l'autorité — s'il était resté sur l'ancienne
+    // fonction, il n'aurait plus rien intercepté et ce test serait devenu un banc de portes
+    // par accident, sur des factices incomplets. Il a rougi au moment du branchement, et
+    // c'est ce qu'on lui demande.
+    //
+    // La sémantique de l'autorité est éprouvée ailleurs, sur de VRAIS documents :
+    //   tests/sitemap-quatre-portes.test.ts     les quatre portes, épreuve de retrait comprise
+    //   tests/autorite-indexabilite.test.ts     un témoin par mode de défaillance
+    vi.doMock("@/lib/content-surface-engine/site-integration/indexability-authority", () => ({
+      decideIndexability: (req: { document: { identity: { slug: string } } }) => {
+        const indexable = req.document.identity.slug === "pub-1";
+        return {
+          authorityVersion: "indexability-authority@1",
+          indexable,
+          follow: indexable,
+          canonicalAllowed: indexable,
+          locale: "en",
+          refusals: indexable ? [] : ["doublé-par-le-test"],
+          resolved: null,
+        };
+      },
+      robotsFromVerdict: (v: { indexable: boolean; follow: boolean }) => ({
+        index: v.indexable,
+        follow: v.follow,
+      }),
     }));
     vi.doMock("@/lib/content-surface-engine/site-integration", () => ({
       listInsightEntries: () => [
