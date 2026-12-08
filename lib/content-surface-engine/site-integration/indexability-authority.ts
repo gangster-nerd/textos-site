@@ -108,9 +108,28 @@ export interface IndexabilityVerdict {
  *   follow            la PUBLICATION seule
  *   canonicalAllowed  la PUBLICATION, plus l'origine approuvée
  *
- * `follow` et `canonicalAllowed` suivent la publication parce que publier est un acte
- * éditorial : un article publié est public, ses liens sont légitimes et son identité
- * canonique existe, même quand une porte interdit de l'indexer.
+ * POURQUOI `follow` suit la publication et non le verdict — formulation d'A6-D en relecture
+ * indépendante, conservée parce qu'elle est plus forte que la mienne :
+ *
+ *   `index` et `follow` répondent à des questions sur des OBJETS DIFFÉRENTS. `index` porte
+ *   sur l'éligibilité de CETTE page. `follow` porte sur le droit des AUTRES pages à recevoir
+ *   du signal à travers elle.
+ *
+ * Un échec de porte est une preuve sur CE document. `fidelity NOT_MEASURED` dit « nous
+ * n'avons pas pu certifier ce document contre sa source faisant foi » — un énoncé sur notre
+ * capacité de mesure, pas sur le caractère privé du contenu. Lier `follow` au verdict entier
+ * propagerait vers l'extérieur une lacune de certification locale, c'est-à-dire l'inverse
+ * d'un confinement.
+ *
+ * Le cas le plus défavorable n'est pas la fidélité mais `content-pass` en échec — un
+ * document publié au contenu malformé. Sous `follow = published`, cette page transmet du
+ * signal vers d'AUTRES pages, qui sont saines, et n'est pas indexée elle-même. Un `nofollow`
+ * ne protégerait rien et réduirait l'exploration des pages correctes. La règle tient dans son
+ * cas le plus défavorable, et c'est ce qui la justifie — mon argument d'origine (« un
+ * brouillon n'est pas public ») n'expliquait que le cas du brouillon.
+ *
+ * `canonicalAllowed` suit la publication pour une raison distincte : un canonical sur une
+ * page non publiée désignerait comme autoritative une URL qui n'a pas à l'être.
  *
  * CORRIGÉ le 08/12/2026, et c'était ma régression. En branchant l'autorité j'avais lié ces
  * deux-là aux quatre portes. Avant, la page lisait `isPublished` pour les deux
@@ -176,6 +195,15 @@ export function decideIndexability(request: IndexabilityRequest): IndexabilityVe
     authorityVersion: INDEXABILITY_AUTHORITY_VERSION,
     indexable,
     follow: published,
+    // `originApproved` est REDONDANT ici, et il faut le dire pour qu'il ne soit pas pris
+    // demain pour la garde qui tient : les cinq routes passent déjà
+    // `siteOrigin: allowIndexing ? origin : null` à `compileAuthority`, donc aucun canonical
+    // n'existe verrou fermé, par ce chemin-là. Relevé par A6-D, qui allait écrire que ce lot
+    // fermait un trou sur le canonical et a vérifié avant de l'affirmer.
+    //
+    // Conservé parce qu'il est cohérent avec les cinq autres pages du dépôt et inoffensif,
+    // mais LE SEUL TROU QUE CE LOT FERME EST SUR `robots`. Le terme opérant est `published`.
+    // Une garde redondante finit par être prise pour celle qui tient.
     canonicalAllowed: originApproved && published,
     locale,
     refusals,
