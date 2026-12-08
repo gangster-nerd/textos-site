@@ -10,7 +10,7 @@
 //
 // Sans le second, une autorité qui répondrait `false` à tout serait verte.
 
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -250,5 +250,61 @@ describe("E — contrat de forme, DÉRIVÉ du graphe d'imports", () => {
     const source = readFileSync(MODULE, "utf8");
     expect(source).toMatch(/readonly document: ContentDocument/);
     expect(source).not.toMatch(/slug: string/);
+  });
+});
+
+describe("F — /reference-preview : l'émission fausse qui était EN PRODUCTION", () => {
+  // Témoin NON VIDE, et c'est la condition de ce branchement. Les trois pages de la route
+  // ne se valent pas :
+  //
+  //   no-affirmation-without-evidence  product_article · intent=index · published
+  //                                    → l'ancien chemin émettait « index, follow »
+  //                                    MESURÉ EN LIGNE : HTTP 200, meta robots index, follow
+  //   quality-ledger-observation       intent=noindex → juste par accident
+  //   2026-09-13-rates-v1              intent=noindex → juste par accident
+  //
+  // Seule la première distingue les deux chemins. Une garde qui n'exigerait que « aucune
+  // page n'émet index » sans nommer ce cas passerait aussi sur les deux autres, c'est-à-dire
+  // en ne mesurant rien. Retirer le branchement doit faire rougir CE cas, seul.
+  //
+  // Et ce sont des fixtures de conformité (`preview-catalog.ts` : « the three SURFACE_PASS
+  // fixtures »). Qu'elles soient servies publiquement est une question distincte, qui
+  // appartient à Marc : ce test ne la tranche pas, il tient la directive.
+
+  const OUT = path.join(process.cwd(), "out", "reference-preview");
+  const CAS_DISCRIMINANT = "no-affirmation-without-evidence.html";
+
+  function exigeExport(): void {
+    expect(
+      existsSync(OUT),
+      "out/reference-preview est absent : cette garantie porte sur l'EXPORT et elle n'a RIEN mesuré. " +
+        "Construire d'abord (`pnpm build`).",
+    ).toBe(true);
+  }
+
+  const robotsDe = (fichier: string): string => {
+    const html = readFileSync(path.join(OUT, fichier), "utf8");
+    return /<meta name="robots" content="([^"]*)"/.exec(html)?.[1] ?? "(aucune directive)";
+  };
+
+  it("le cas discriminant est exporté — sinon ce test ne mesure rien", () => {
+    exigeExport();
+    expect(
+      existsSync(path.join(OUT, CAS_DISCRIMINANT)),
+      `${CAS_DISCRIMINANT} absent de l'export : le seul cas qui distingue les deux chemins`,
+    ).toBe(true);
+  });
+
+  it("le cas discriminant refuse l'indexation", () => {
+    exigeExport();
+    expect(robotsDe(CAS_DISCRIMINANT)).toMatch(/^noindex/);
+  });
+
+  it("et aucune page de la route n'émet index", () => {
+    exigeExport();
+    const fautives = readdirSync(OUT)
+      .filter((f) => f.endsWith(".html"))
+      .filter((f) => !robotsDe(f).startsWith("noindex"));
+    expect(fautives, `pages s'annonçant indexables : ${fautives.join(", ")}`).toEqual([]);
   });
 });
