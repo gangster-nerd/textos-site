@@ -21,14 +21,59 @@ Le nom de domaine public, la topologie apex / www / app et la bascule d'indexati
 
 ## Accès public
 
-> **The technical preview is publicly accessible. `noindex` and `robots.txt` govern crawler
-> behaviour; they are not access controls. Only content safe for public disclosure may be
-> deployed.**
+> **Only content safe for public disclosure may be deployed to this project — Production *and*
+> Preview. On Production, `noindex` and `robots.txt` govern crawler behaviour; they are not access
+> controls.**
 
-La protection SSO de Vercel a été levée pour rendre l'origine vérifiable au navigateur. En
-conséquence : aucun contenu confidentiel, aucune clé, aucune information client, aucune donnée
-produit non publiable ne doit entrer sur cette origine. `noindex` décourage l'indexation ; il
-n'interdit l'accès à personne.
+La règle de contenu ci-dessus est inchangée et s'applique partout : aucun contenu confidentiel,
+aucune clé, aucune information client, aucune donnée produit non publiable ne doit entrer sur ce
+projet. Elle ne dépend d'aucun réglage de plateforme, qui peut changer sans que ce document bouge —
+c'est précisément ce qui s'est produit (voir l'encadré « REMPLACÉ » plus bas).
+
+**Production et Preview ne sont pas dans le même état.** Mesuré le 08/12/2026 :
+
+| Origine | Réponse | Ce qui gouverne les moteurs |
+|---|---|---|
+| Production — `textos-site.vercel.app` | **HTTP 200** | `robots.txt`, qui sert `User-Agent: * / Disallow: /`, et `noindex`. **Aucun contrôle d'accès.** |
+| Preview d'une branche — URL générée **et** alias de branche | **HTTP 302**, `Protected by Vercel Authentication` | sans objet : rien n'est servi sans authentification |
+
+Conséquences pratiques :
+
+- **sur Production**, `noindex` décourage l'indexation et n'interdit l'accès à personne. La règle de
+  contenu est la seule protection ;
+- **sur une Preview de branche**, aucun moteur ne lit quoi que ce soit aujourd'hui. Pousser une
+  directive `robots` sur une branche ne déclare rien à personne. **Ce n'est pas une autorisation d'y
+  déposer du confidentiel** : la protection est un réglage de plateforme, révocable sans préavis et
+  sans trace dans ce document.
+
+**Portée de la mesure**, à ne pas élargir : un déploiement Preview et son alias, pas tous les
+déploiements du projet ; la date de réactivation de la protection n'a pas été cherchée. Un
+raisonnement qui dépend de la visibilité d'une Preview se remesure au moment où il est tenu
+(`curl -o /dev/null -w '%{http_code}' <url>`), il ne se lit pas ici.
+
+> **REMPLACÉ — énoncé du document avant le 08/12/2026, conservé et non réécrit (AGENTS.md, H3).**
+>
+> > « **The technical preview is publicly accessible. `noindex` and `robots.txt` govern crawler
+> > behaviour; they are not access controls. Only content safe for public disclosure may be
+> > deployed.** »
+> >
+> > « La protection SSO de Vercel a été levée pour rendre l'origine vérifiable au navigateur. »
+>
+> **La protection est active sur les Previews**, mesurée le 08/12/2026. L'énoncé restait vrai de la
+> Production et a été lu comme valant pour les Previews, ce qu'il ne distinguait pas.
+>
+> **L'erreur n'était pas symétrique, et c'est ce qui la rendait difficile à voir.** Elle est
+> *prudente* pour ce qu'on déploie — elle fait croire l'origine plus exposée qu'elle n'est, donc elle
+> décourage d'y mettre du confidentiel — et *fausse dans le mauvais sens* pour tout raisonnement qui
+> dépend de la visibilité : deux agents s'en sont servis le 08/12 pour décider si pousser une
+> directive `robots` sur une branche était un geste vers l'extérieur. Deux lectures du même
+> paragraphe, deux risques différents.
+>
+> **Et la contradiction était déjà dans le dépôt, sans qu'il faille interroger la plateforme.**
+> `scripts/textos-api/README.md:94`, fichier suivi, décrit depuis sa rédaction la réponse
+> `302` vers `vercel.com/sso-api?url=…` comme « la **protection de plateforme** [qui] répond ;
+> l'application n'est pas atteinte ». Deux fichiers suivis disaient l'inverse l'un de l'autre, et
+> aucun des deux ne citait sa source. Le coût de la vérification était d'un `grep`.
 
 ## Variables de build
 
