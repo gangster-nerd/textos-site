@@ -9,12 +9,23 @@
 //                   `content/certified-lineage.json`. Les quatre portes l'acceptent.
 //                   C'est le document qui attrape le défaut INVERSE : une autorité qui
 //                   refuserait tout serait verte sans lui.
+//   --sans-markdown  avec `--certifie` : tout est en règle SAUF la source Markdown.
+//                   La porte de fidélité la cherche à `content/insights/<slug>.md`
+//                   (insight-indexable.ts:121) et rend `fidelity-not-measured` sans elle.
+//                   C'est le cas de L'ARTICLE NÉ DE L'API : publié, certifié, et jamais
+//                   indexable. Il doit être LISTÉ et NON INDEXABLE, simultanément.
+//
+// LA SOURCE MARKDOWN EST LA CONTRAINTE, et il faut l'énoncer ici parce que ce banc l'a
+// d'abord subie sans la voir : à sa première exécution, l'acte « refuser trop » a échoué
+// faute de Markdown, j'ai fourni la source, et j'ai continué sans comprendre que la source
+// ÉTAIT la contrainte mesurée. Un banc dont le cas positif dépend d'une condition qu'il ne
+// nomme pas ne mesure pas cette condition.
 //
 // Témoin de répertoire propre : le banc refuse de démarrer si un fichier d'épreuve
 // étranger traîne dans le corpus. Un banc qui SUPPOSE son répertoire propre ne le sait pas
 // — leçon payée par mon fabricateur de révisions, qui se clonait lui-même.
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { ContentDocument } from "@/lib/content-surface-engine/contract/content-document";
@@ -66,8 +77,12 @@ function fabriquer(certifie: boolean): ContentDocument {
 
 function main(): void {
   const certifie = process.argv.includes("--certifie");
+  const sansMarkdown = process.argv.includes("--sans-markdown");
   if (!certifie && !process.argv.includes("--non-certifie")) {
     throw new Error("mode requis : --certifie ou --non-certifie");
+  }
+  if (sansMarkdown && !certifie) {
+    throw new Error("--sans-markdown n'a de sens qu'avec --certifie : sinon deux portes ferment à la fois");
   }
   temoinRepertoirePropre();
   mkdirSync(CORPUS, { recursive: true });
@@ -79,11 +94,16 @@ function main(): void {
   // et l'acte « REFUSER TROP » rendrait un faux échec — mesuré : c'est exactement ce qui
   // s'est produit à la première exécution de cette épreuve, et j'ai failli l'écrire comme un
   // défaut de l'autorité. On fournit donc la source au lieu de contourner la porte.
-  const sourceBase = path.resolve(process.cwd(), "content/insights", BASE.replace(/\.json$/, ".md"));
-  writeFileSync(MARKDOWN, readFileSync(sourceBase, "utf8"));
+  if (sansMarkdown) {
+    // On n'écrit PAS la source : c'est tout l'objet de ce mode.
+    rmSync(MARKDOWN, { force: true });
+  } else {
+    const sourceBase = path.resolve(process.cwd(), "content/insights", BASE.replace(/\.json$/, ".md"));
+    writeFileSync(MARKDOWN, readFileSync(sourceBase, "utf8"));
+  }
   console.log(`FICHIER=${FICHIER}`);
   console.log(`SLUG=${SLUG}`);
-  console.log(`MODE=${certifie ? "certifie" : "non-certifie"}`);
+  console.log(`MODE=${certifie ? "certifie" : "non-certifie"}${sansMarkdown ? " sans-markdown" : ""}`);
   console.log(`MARKDOWN=${path.relative(process.cwd(), MARKDOWN)}`);
   console.log(`DOCUMENTS_HISTORIQUES=${HISTORIQUES.size}`);
 }

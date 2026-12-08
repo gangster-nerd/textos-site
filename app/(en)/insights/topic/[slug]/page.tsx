@@ -109,14 +109,39 @@ export default async function Page({
   // drafts, regardless of indexing state.
   const publicOnly = !previewVisibility.showDraftContent;
   if (allDocs.length === 0 && publicOnly) notFound();
-  // Ce que la page LISTE est une question de publication, pas d'indexabilité — Marc
-  // distingue explicitement les trois (visibilité en Preview, publication, indexabilité), et
-  // l'en-tête de ce fichier l'énonçait déjà pendant que le code filtrait sur `indexingIntent`,
-  // un champ d'indexabilité. On lit donc `follow` du verdict, qui vaut « le document passe
-  // les quatre portes » : indépendant du verrou global et d'une rétrogradation de politique.
-  // Conséquence mesurée : sur le corpus d'aujourd'hui (douze brouillons) la liste est
-  // inchangée — les deux critères rendent le même ensemble vide.
-  const visible = publicOnly ? allDocs.filter((d) => verdictPour(d).follow) : allDocs;
+  // Ce que la page LISTE est une question de PUBLICATION, pas d'indexabilité, et c'est le
+  // même critère que `/insights` et que `generateStaticParams` de la page d'article. Marc
+  // distingue explicitement les trois — visibilité en Preview, publication, indexabilité —
+  // et le commentaire PR21 ci-dessus l'énonce déjà : la visibilité est gouvernée par la
+  // visibilité, JAMAIS par l'indexation.
+  //
+  // Ce qui a été corrigé ici, deux fois
+  // -----------------------------------
+  // Avant le 08/12, ce filtre lisait `publicationStatus === "published" && indexingIntent
+  // === "index"` : un champ d'indexabilité décidait d'une liste. En branchant l'autorité
+  // j'ai retiré ce champ — et je l'ai remplacé par les quatre portes, ce qui déplaçait le
+  // défaut d'un cran au lieu de le fermer : le pôle listait alors sur un critère que les
+  // deux autres surfaces n'appliquent pas.
+  //
+  // Et je l'avais justifié par « sur les douze brouillons les deux critères rendent le même
+  // ensemble » — une égalité mesurée sur un ENSEMBLE VIDE, c'est-à-dire la conformité par
+  // vacuité, dans le commentaire d'un correctif dont l'objet était de la fermer.
+  //
+  // Pourquoi la publication et pas les portes, en deux faits mesurés
+  // ---------------------------------------------------------------
+  // 1. La porte de fidélité exige une source Markdown à `content/insights/<slug>.md`
+  //    (insight-indexable.ts:121). Un article né de l'API n'en a pas, donc il échoue la
+  //    fidélité. Si cette liste suivait les portes, TOUT article né de l'API serait absent
+  //    des pôles : une règle qui exclut d'avance le mode de production normal n'est pas
+  //    stricte, elle est fausse.
+  // 2. La ligne suivante rend `notFound()` sur une liste vide. Un critère d'indexabilité
+  //    ici ne produit donc pas « une liste incomplète » mais UNE PAGE QUI DISPARAÎT — un
+  //    pôle dont le seul article échoue la fidélité rendrait 404.
+  //
+  // L'indexabilité du pôle reste décidée par l'autorité, dans `hasPublic` (generateMetadata).
+  const visible = publicOnly
+    ? allDocs.filter((d) => d.truth.publicationStatus === "published")
+    : allDocs;
 
   // Empty public hub → 404 in public builds ; render honest empty state in Preview.
   if (publicOnly && visible.length === 0) notFound();

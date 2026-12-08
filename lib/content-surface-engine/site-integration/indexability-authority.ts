@@ -42,9 +42,21 @@
 // --------------------------------------------------
 // 1. L'autorité REÇOIT le document que la sélection a retenu ; elle ne va pas le chercher.
 //    Une signature qui prend un slug et retrouve le document est une SECONDE SÉLECTION même
-//    quand elle retrouve le bon : c'est la forme qui est interdite, pas le résultat. Ce
-//    module n'importe donc rien qui atteigne le corpus, et un test le vérifie en lisant sa
-//    source — pas en faisant confiance à cette phrase.
+//    quand elle retrouve le bon : c'est la forme qui est interdite, pas le résultat.
+//
+//    La frontière exacte, parce qu'une formulation trop large promet ce que la chaîne ne
+//    tient pas : **l'autorité ne choisit pas quel document ; elle lit des preuves sur le
+//    document qu'on lui donne.** Elle touche bien le disque — `evaluateInsightGates` lit la
+//    source Markdown pour MESURER la fidélité — et lire une preuve n'est pas sélectionner.
+//    Ce qui est interdit est d'atteindre un CATALOGUE, c'est-à-dire un module qui rend des
+//    documents.
+//
+//    Gardé, et dérivé : le test marche le graphe d'imports TRANSITIF de ce module et refuse
+//    tout catalogue à n'importe quelle profondeur. Sa première version était une liste de
+//    sept noms tenue à la main, qui ne voyait ni `evaluateInsightGates` ni ce qu'il importe
+//    — l'ensemble de recherche était énuméré au lieu d'être dérivé, le défaut même que ce
+//    dépôt traque ailleurs. Mis à l'épreuve, le graphe attrape deux catalogues là où la
+//    liste n'en voyait aucun.
 // 2. Elle REÇOIT la locale ; elle ne la déduit pas. C'est ce qui la rend réutilisable pour
 //    les variantes françaises et internationales à venir sans ouvrir de chantier
 //    multilingue : la locale est portée dans le verdict et, AUJOURD'HUI, ne change aucune
@@ -90,16 +102,26 @@ export interface IndexabilityVerdict {
 /**
  * Décide l'indexabilité. Une seule résolution de surface, une seule composition.
  *
- * `follow` : faux seulement quand le DOCUMENT lui-même n'est pas publiable — un brouillon
- * ne doit pas propager de signal de lien. Quand le refus ne vient que du verrou global ou
- * d'une rétrogradation de politique, les liens restent suivables. C'est la convention déjà
- * en vigueur dans le dépôt (brouillon `follow:false`, page de liste verrou fermé
- * `follow:true`), reprise ici au lieu d'être réinventée.
+ * Trois axes, trois critères — la distinction que Marc pose explicitement :
  *
- * `canonicalAllowed` : lié aux QUATRE PORTES et à l'origine, pas à `indexable`. Un document
- * publiable dont la surface rétrograde l'intention garde son `canonical` — c'est le
- * comportement actuel, et un `canonical` sur une page `noindex` consolide des signaux.
- * Le lier à `indexable` aurait retiré un canonical que personne n'a demandé de retirer.
+ *   indexable         l'AUTORITÉ entière : quatre portes + intention + politique + origine
+ *   follow            la PUBLICATION seule
+ *   canonicalAllowed  la PUBLICATION, plus l'origine approuvée
+ *
+ * `follow` et `canonicalAllowed` suivent la publication parce que publier est un acte
+ * éditorial : un article publié est public, ses liens sont légitimes et son identité
+ * canonique existe, même quand une porte interdit de l'indexer.
+ *
+ * CORRIGÉ le 08/12/2026, et c'était ma régression. En branchant l'autorité j'avais lié ces
+ * deux-là aux quatre portes. Avant, la page lisait `isPublished` pour les deux
+ * (`[slug]/page.tsx` à 64d6980). Conséquence mesurée par le témoin de l'article né de
+ * l'API : un article PUBLIÉ qui échoue la fidélité recevait `nofollow` et perdait son
+ * canonical, alors que le pôle thématique de la même construction émettait `follow`. Deux
+ * réponses dans le même export, et une page publiée privée de signaux qu'elle avait avant.
+ *
+ * Un brouillon, lui, garde `follow:false` : il n'est pas public, et une URL accessible à un
+ * relecteur ne doit pas propager de signal de lien. C'est la convention du dépôt, reprise
+ * et non réinventée.
  */
 export function decideIndexability(request: IndexabilityRequest): IndexabilityVerdict {
   const { document, locale, policy, originApproved } = request;
@@ -140,18 +162,21 @@ export function decideIndexability(request: IndexabilityRequest): IndexabilityVe
 
   if (!originApproved) refusals.push("origin-not-approved");
 
-  const documentIsPublishable = gates.decision.indexable;
+  const gatesPass = gates.decision.indexable;
+  // L'axe PUBLICATION, lu sur le document. Ce n'est pas un champ SEO : c'est l'acte
+  // éditorial, et il gouverne ce qui est servi, listé et suivable.
+  const published = document.truth.publicationStatus === "published";
   const indexable =
     originApproved &&
-    documentIsPublishable &&
+    gatesPass &&
     resolved !== null &&
     resolved.metadata.effectiveIndexing === "index";
 
   return {
     authorityVersion: INDEXABILITY_AUTHORITY_VERSION,
     indexable,
-    follow: documentIsPublishable,
-    canonicalAllowed: originApproved && documentIsPublishable,
+    follow: published,
+    canonicalAllowed: originApproved && published,
     locale,
     refusals,
     resolved,
