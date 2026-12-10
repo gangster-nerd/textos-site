@@ -39,6 +39,15 @@ construire() {
   return $code
 }
 
+# La même construction, VERROU FERMÉ : aucune variable d'indexation, donc la configuration
+# de production d'aujourd'hui. Marc exige « les véritables sorties du build » pour les
+# quatre cas ; une mesure unitaire de l'autorisation globale n'y répond pas.
+construire_verrou_ferme() {
+  pnpm build > /tmp/epreuve-autorite-build.log 2>&1
+  local code=$?
+  return $code
+}
+
 echo "════ ACTE 0 — aucune page n'hérite du canonical de l'accueil ════"
 # Le layout racine posait `alternates: { canonical: "/" }` : toute page qui ne posait pas le
 # sien héritait de celui de l'accueil et se déclarait ÊTRE l'accueil. Verrou fermé, aucun
@@ -177,6 +186,65 @@ case "$R_POLE" in noindex*) echo "   ✓ et le pôle refuse l'indexation" ;;
   *) echo "   ÉCHEC : le pôle annonce « $R_POLE »"; exit 1 ;; esac
 [ "${N_SITEMAP:-0}" -eq 0 ] || { echo "   ÉCHEC : le document entre au sitemap"; exit 1; }
 echo "   ✓ et il n'entre pas au sitemap"
+
+echo
+echo "════ ACTE 2 ter — NOINDEX VOLONTAIRE sur un document par ailleurs éligible ════"
+# Quatrième cas exigé par Marc. Il isole l'entrée « INTENTION ÉDITORIALE » de l'autorité :
+# ce document est exactement celui de l'acte 2 — portes vertes, provenance certifiée, source
+# Markdown présente — à UNE chose près, `indexingIntent: "noindex"`.
+#
+# C'est ce qui en fait un témoin : si l'autorité ignorait l'intention, cet acte rendrait le
+# même écran que l'acte 2, et aucun des trois autres actes ne le verrait.
+#
+# Et la page reste PUBLIÉE : elle garde donc `follow` et son canonical. Un `noindex` voulu
+# n'est pas un retrait du site, c'est un refus d'indexation.
+npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie --intention-noindex > /dev/null 2>&1
+construire; CODE=$?
+[ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; tail -5 /tmp/epreuve-autorite-build.log; exit 1; }
+test -f "$PAGE" || { echo "   ÉCHEC : la page n'est pas exportée"; exit 1; }
+
+R_PAGE=$(robots_de "$PAGE")
+C_PAGE=$(canon_de "$PAGE")
+N_SITEMAP=$(grep -c "insights/$SLUG" out/sitemap.xml 2>/dev/null || true)
+LISTE=$(grep -c "insights/$SLUG" out/insights.html 2>/dev/null || true)
+echo "   page d'article   robots : ${R_PAGE:-(aucune directive)}"
+echo "   canonical               : ${C_PAGE:-(aucun)}"
+echo "   /insights        liens  : ${LISTE:-0}"
+echo "   entrées au sitemap      : ${N_SITEMAP:-0}"
+echo
+echo "   ── verdict de l'acte 2 ter ──"
+case "$R_PAGE" in noindex*) echo "   ✓ l'intention éditoriale ferme l'indexation" ;;
+  *) echo "   ÉCHEC : la page annonce « $R_PAGE » alors que l'auteur a voulu noindex"; exit 1 ;; esac
+[ "${N_SITEMAP:-0}" -eq 0 ] || { echo "   ÉCHEC : le document entre au sitemap"; exit 1; }
+case "$R_PAGE" in *nofollow*) echo "   ÉCHEC : un document PUBLIÉ ne doit pas perdre follow"; exit 1 ;; esac
+echo "   ✓ et il reste publié : follow conservé, canonical conservé"
+[ -n "$C_PAGE" ] || { echo "   ÉCHEC : un document publié perd son canonical"; exit 1; }
+[ "${LISTE:-0}" -ge 1 ] || { echo "   ÉCHEC : /insights ne liste pas un article publié"; exit 1; }
+echo "   ✓ et il reste listé : lister n'est pas indexer"
+
+echo
+echo "════ ACTE 2 quater — VERROU GLOBAL FERMÉ sur un document pleinement éligible ════"
+# Quatrième entrée de l'autorité : l'autorisation globale d'indexation. Le document est
+# celui de l'acte 2, inchangé et pleinement éligible ; seule la configuration change.
+# C'est la configuration de PRODUCTION d'aujourd'hui.
+npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie > /dev/null 2>&1
+construire_verrou_ferme; CODE=$?
+[ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; tail -5 /tmp/epreuve-autorite-build.log; exit 1; }
+test -f "$PAGE" || { echo "   ÉCHEC : la page d'un article publié n'est pas exportée"; exit 1; }
+
+R_PAGE=$(robots_de "$PAGE")
+C_PAGE=$(canon_de "$PAGE")
+N_URLS=$(grep -c "<url>" out/sitemap.xml 2>/dev/null || true)
+echo "   page d'article   robots : ${R_PAGE:-(aucune directive)}"
+echo "   canonical               : ${C_PAGE:-(aucun)}"
+echo "   URL dans le sitemap     : ${N_URLS:-0}  (tout le sitemap, pas seulement ce slug)"
+echo
+echo "   ── verdict de l'acte 2 quater ──"
+case "$R_PAGE" in noindex*) echo "   ✓ le verrou global ferme l'indexation d'un document pourtant éligible" ;;
+  *) echo "   ÉCHEC : la page annonce « $R_PAGE » verrou FERMÉ"; exit 1 ;; esac
+[ "${N_URLS:-0}" -eq 0 ] || { echo "   ÉCHEC : le sitemap porte ${N_URLS} URL verrou fermé"; exit 1; }
+[ -z "$C_PAGE" ] || { echo "   ÉCHEC : un canonical est émis verrou fermé : « $C_PAGE »"; exit 1; }
+echo "   ✓ sitemap vide, aucun canonical : rien ne sort verrou fermé"
 
 echo
 echo "════ ACTE 3 — le corpus réel, inchangé ════"

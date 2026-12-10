@@ -9,6 +9,12 @@
 //                   `content/certified-lineage.json`. Les quatre portes l'acceptent.
 //                   C'est le document qui attrape le défaut INVERSE : une autorité qui
 //                   refuserait tout serait verte sans lui.
+//   --intention-noindex  avec `--certifie` : tout est en règle — portes, provenance, source
+//                   Markdown — SAUF que l'auteur a voulu `indexingIntent: "noindex"`.
+//                   C'est le quatrième cas exigé par Marc : un `noindex` VOLONTAIRE sur un
+//                   document par ailleurs éligible. Il isole l'entrée « intention
+//                   éditoriale » de l'autorité : aucun des trois autres actes ne la mesure,
+//                   puisqu'ils la laissent à `index`.
 //   --sans-markdown  avec `--certifie` : tout est en règle SAUF la source Markdown.
 //                   La porte de fidélité la cherche à `content/insights/<slug>.md`
 //                   (insight-indexable.ts:121) et rend `fidelity-not-measured` sans elle.
@@ -78,15 +84,26 @@ function fabriquer(certifie: boolean): ContentDocument {
 function main(): void {
   const certifie = process.argv.includes("--certifie");
   const sansMarkdown = process.argv.includes("--sans-markdown");
+  const intentionNoindex = process.argv.includes("--intention-noindex");
   if (!certifie && !process.argv.includes("--non-certifie")) {
     throw new Error("mode requis : --certifie ou --non-certifie");
   }
   if (sansMarkdown && !certifie) {
     throw new Error("--sans-markdown n'a de sens qu'avec --certifie : sinon deux portes ferment à la fois");
   }
+  if (intentionNoindex && !certifie) {
+    throw new Error("--intention-noindex n'a de sens qu'avec --certifie : sinon le refus serait ambigu");
+  }
+  if (intentionNoindex && sansMarkdown) {
+    throw new Error("--intention-noindex et --sans-markdown ensemble : deux causes de refus, aucune isolée");
+  }
   temoinRepertoirePropre();
   mkdirSync(CORPUS, { recursive: true });
   const d = fabriquer(certifie);
+  if (intentionNoindex) {
+    // UNE seule chose change par rapport au document pleinement éligible de l'acte 2.
+    (d.seo as { indexingIntent: string }).indexingIntent = "noindex";
+  }
   writeFileSync(path.join(CORPUS, FICHIER), `${JSON.stringify(d, null, 2)}\n`);
 
   // La porte de FIDÉLITÉ cherche la source Markdown autoritaire à
@@ -103,7 +120,10 @@ function main(): void {
   }
   console.log(`FICHIER=${FICHIER}`);
   console.log(`SLUG=${SLUG}`);
-  console.log(`MODE=${certifie ? "certifie" : "non-certifie"}${sansMarkdown ? " sans-markdown" : ""}`);
+  console.log(
+    `MODE=${certifie ? "certifie" : "non-certifie"}${sansMarkdown ? " sans-markdown" : ""}` +
+      `${intentionNoindex ? " intention-noindex" : ""}`,
+  );
   console.log(`MARKDOWN=${path.relative(process.cwd(), MARKDOWN)}`);
   console.log(`DOCUMENTS_HISTORIQUES=${HISTORIQUES.size}`);
 }
