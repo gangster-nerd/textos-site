@@ -1,0 +1,8 @@
+### commande : pnpm exec tsx scripts/epreuve/porte-de-surface-decide-t-elle.ts
+cas mesurés : 120  (refusés par le contrat Zod avant mesure : 0)
+  SURFACE=FAIL PUBLICATION=FAIL : 24 cas
+  SURFACE=PASS PUBLICATION=FAIL : 24 cas
+  SURFACE=PASS PUBLICATION=PASS : 72 cas
+
+AUCUN cas où SURFACE=FAIL et PUBLICATION=PASS.
+→ Sur cet espace de mesure, retirer SURFACE_PASS de la conjonction ne change aucune décision.
