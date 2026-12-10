@@ -39,6 +39,56 @@ construire() {
   return $code
 }
 
+echo "════ ACTE 0 — aucune page n'hérite du canonical de l'accueil ════"
+# Le layout racine posait `alternates: { canonical: "/" }` : toute page qui ne posait pas le
+# sien héritait de celui de l'accueil et se déclarait ÊTRE l'accueil. Verrou fermé, aucun
+# canonical n'existe et le défaut est invisible — donc cet acte se mesure VERROU OUVERT, sur
+# le corpus réel, sans rien fabriquer.
+#
+# Deux cas nommés, parce qu'une assertion générale seule ne distinguerait pas une correction
+# d'une suppression :
+#   legal.html                                     ne pose jamais de canonical
+#   reference-preview/quality-ledger-observation   un BROUILLON dont l'autorité REFUSE le
+#                                                  canonical — le cas que notre propre lot a
+#                                                  créé : omettre rendait l'accueil, pas rien
+# Et un TÉMOIN POSITIF : l'accueil, lui, doit toujours poser le sien. Sans lui, supprimer tous
+# les canonical du site rendrait cet acte vert.
+construire; CODE=$?
+[ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; exit 1; }
+
+RACINE="https://epreuve.invalid"
+# `|| true` n'est pas une politesse : `grep` rend 1 quand il ne trouve rien, et « ne rien
+# trouver » est ici le RÉSULTAT ATTENDU. Sans lui, sous `set -e`, le banc meurt sur la
+# condition même qu'il mesure — ce qu'il a fait à sa première exécution.
+canon_de() { grep -oE 'rel="canonical" href="[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/.*href="//;s/"$//' || true; }
+
+C_ACCUEIL=$(canon_de out/index.html)
+C_LEGAL=$(canon_de out/legal.html)
+C_BROUILLON=$(canon_de out/reference-preview/quality-ledger-observation.html)
+USURPATRICES=0
+for f in $(find out -name '*.html'); do
+  [ "$f" = "out/index.html" ] && continue
+  if [ "$(canon_de "$f")" = "$RACINE" ]; then
+    echo "   usurpe l'accueil : ${f#out/}"
+    USURPATRICES=$((USURPATRICES + 1))
+  fi
+done
+
+echo "   accueil                    : ${C_ACCUEIL:-(aucun)}"
+echo "   legal                      : ${C_LEGAL:-(aucun)}"
+echo "   brouillon reference-preview: ${C_BROUILLON:-(aucun)}"
+echo "   pages usurpant l'accueil   : $USURPATRICES"
+echo
+echo "   ── verdict de l'acte 0 ──"
+[ "$C_ACCUEIL" = "$RACINE" ] || { echo "   ÉCHEC : l'accueil ne pose plus son propre canonical — la correction a trop retiré"; exit 1; }
+echo "   ✓ l'accueil pose toujours le sien"
+[ -z "$C_LEGAL" ] || { echo "   ÉCHEC : legal déclare « $C_LEGAL »"; exit 1; }
+[ -z "$C_BROUILLON" ] || { echo "   ÉCHEC : un brouillon dont le canonical est refusé déclare « $C_BROUILLON »"; exit 1; }
+echo "   ✓ une page qui ne pose pas de canonical n'en déclare AUCUN, pas celui de l'accueil"
+[ "$USURPATRICES" -eq 0 ] || { echo "   ÉCHEC : $USURPATRICES pages usurpent l'accueil"; exit 1; }
+echo "   ✓ aucune page n'usurpe l'accueil"
+
+echo
 echo "════ ACTE 1 — LAISSER PASSER TROP : publié + index, provenance non certifiée ════"
 npx tsx scripts/epreuve/fabriquer-document-indexable.ts --non-certifie > /dev/null 2>&1
 construire; CODE=$?
