@@ -108,6 +108,35 @@ export function isContentLocale(value: unknown): value is ContentLocale {
 }
 
 /**
+ * La locale de CONTENU que porte une étiquette BCP 47, ou `null`.
+ *
+ * `en-US` → `en`. `fr-CA` → `fr`. `es-ES` → `null`, parce que `es` n'est pas dans la table.
+ *
+ * ## Pourquoi ce n'est PAS le repli géographique que la doctrine interdit
+ *
+ * La table du produit refuse toute locale de MARCHÉ absente, « sans substitution par la région
+ * voisine ni par la langue seule ». Cette fonction ne substitue rien : elle LIT l'axe langue d'une
+ * étiquette qui porte une langue ET une région. `en-US` ne devient pas `en` par défaut de mieux ;
+ * il déclare déjà la langue `en`. L'opération interdite serait l'inverse — tenir `es-MX` pour
+ * mesurable parce que `es-ES` l'est, ou ouvrir `es` parce qu'un document le réclame.
+ *
+ * La porte reste donc fermée : une étiquette dont la langue n'est pas dans la table rend `null`,
+ * et aucun appelant n'en tire une locale. Ajouter une langue reste une décision, pas une
+ * conséquence d'un code reçu.
+ *
+ * Utile exactement là où une étiquette vient du DEHORS : un en-tête `Accept-Language`, ou le
+ * document d'un paquet reçu. Les treize documents du site déclarent déjà une locale de la table ;
+ * un seul paquet reçu déclarait `en-US`, et c'est ce qui a fait perdre son `og:locale` à sa page.
+ */
+export function contentLocaleDuTag(tag: unknown): ContentLocale | null {
+  if (typeof tag !== "string") return null;
+  const normalise = tag.trim().toLowerCase();
+  if (normalise === "") return null;
+  const langue = normalise.split("-")[0];
+  return isContentLocale(langue) ? langue : null;
+}
+
+/**
  * Nom du groupe de routes App Router qui porte la racine documentaire d'une locale.
  *
  * Un groupe de routes `(x)` n'apparaît PAS dans l'URL : `app/(fr)/legal/page.tsx` sert toujours
