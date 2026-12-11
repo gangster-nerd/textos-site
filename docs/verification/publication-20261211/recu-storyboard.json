@@ -21,7 +21,7 @@
       "tree": "fa12e3f67d022c2a86eed2123ff45efec833c30d",
       "mode": "editorial",
       "conversion": "off",
-      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-sitesb/.artifacts/local-ci/13c462f3c9097ebfb71ee8701455db7209ef9985/run-ExTINo/editorial-off/source",
+      "workspace": "<chemin de conteneur caviardé>",
       "fresh": true,
       "environment": {
         "vercelEnv": "preview",
@@ -47,7 +47,7 @@
       "tree": "fa12e3f67d022c2a86eed2123ff45efec833c30d",
       "mode": "production",
       "conversion": "off",
-      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-sitesb/.artifacts/local-ci/13c462f3c9097ebfb71ee8701455db7209ef9985/run-ExTINo/production-off/source",
+      "workspace": "<chemin de conteneur caviardé>",
       "fresh": true,
       "environment": {
         "vercelEnv": "production",
@@ -73,7 +73,7 @@
       "tree": "fa12e3f67d022c2a86eed2123ff45efec833c30d",
       "mode": "editorial",
       "conversion": "demo",
-      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-sitesb/.artifacts/local-ci/13c462f3c9097ebfb71ee8701455db7209ef9985/run-ExTINo/editorial-demo/source",
+      "workspace": "<chemin de conteneur caviardé>",
       "fresh": true,
       "environment": {
         "vercelEnv": "preview",
@@ -99,7 +99,7 @@
       "tree": "fa12e3f67d022c2a86eed2123ff45efec833c30d",
       "mode": "production",
       "conversion": "demo",
-      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-sitesb/.artifacts/local-ci/13c462f3c9097ebfb71ee8701455db7209ef9985/run-ExTINo/production-demo/source",
+      "workspace": "<chemin de conteneur caviardé>",
       "fresh": true,
       "environment": {
         "vercelEnv": "production",
@@ -121,5 +121,5 @@
       ]
     }
   ],
-  "runRoot": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-sitesb/.artifacts/local-ci/13c462f3c9097ebfb71ee8701455db7209ef9985/run-ExTINo"
+  "runRoot": "<chemin de conteneur caviardé>"
 }
