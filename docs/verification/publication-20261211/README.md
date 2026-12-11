@@ -76,3 +76,59 @@ C'est la même famille que les six autres fautes du jour : *« la page d'accueil
 qui porte le composant »*. Une proximité — les deux sont des accueils — prise pour une identité. Le
 coût a été nul parce que la mesure a précédé la phrase, et c'est la seule défense qui ait marché
 aujourd'hui.
+
+## La preuve de #30, complétée — par la lane, dans Chromium
+
+Mon 403 était bien la protection anti-bot. Relu dans Chromium, qui exécute le JS du checkpoint :
+
+```
+GET /robots.txt     200   User-Agent: *  /  Disallow: /
+GET /sitemap.xml    200   <urlset …></urlset>              → ZÉRO URL
+GET /llms.txt       200   « This site is not yet open to indexing. No page is listed. »
+```
+
+**Les trois surfaces concordent** : indexation fermée, rien listé, et chacune le dit. La preuve de #30
+était incomplète dans la section précédente ; elle ne l'est plus.
+
+Et la forme de mon erreur de mesure est nommée : un 403 de plateforme lu comme une réponse du site.
+C'est l'exacte symétrie du `file://` de la lane une heure plus tôt — **une mesure d'environnement
+déguisée en mesure de produit**, dans l'autre sens. La différence tenait à l'instrument, pas au site.
+
+## UN PIÈGE ARMÉ, qui se déclenche à l'ouverture de l'indexation
+
+Trouvé par la lane sur le `main` publié, vérifié par F1. Ce n'est pas un défaut de #30 ni du
+storyboard : il préexiste, et il **vise la prochaine décision de Marc**.
+
+```ts
+app/(en)/insights/page.tsx:23
+  robots: siteConfig.allowIndexing ? undefined : { index: false, follow: true },
+
+ligne 47   <h2 id="empty-state">Nothing to show yet</h2>
+ligne 49   No articles are currently published in this section.
+```
+
+Verrou **fermé** → `noindex`, juste. Verrou **ouvert** → `undefined` → **aucune directive robots**, donc
+indexable par défaut. Mesuré par la lane sur un build verrou ouvert : 28 pages exportées, 2 listées au
+sitemap, 4 indexables, 24 `noindex` — et `/insights` n'émet aucune directive là où `/faq` émet bien
+`index, follow`.
+
+**Donc le jour de l'ouverture, une page vide devient indexable, sans directive, et absente du
+sitemap.**
+
+Étendue, mesurée par F1 : le motif `allowIndexing ? undefined` existe sur **exactement une page**,
+`app/(en)/insights/page.tsx`. La lane avait écrit que `/faq` était « dans le même cas, en moins grave » :
+il n'y est pas — son ternaire porte sur `alternates.canonical`, pas sur `robots`. Son résumé était plus
+large que sa propre mesure. Le piège est unique, et c'est la page vide.
+
+Limite de ce constat : « une seule page » vient d'un `grep`, donc d'un motif, donc d'une forme. Une page
+qui n'émettrait aucune directive **autrement** y échapperait. La lane a l'instrument pour interroger les
+28 ; c'est dans son lot.
+
+Le commentaire de la ligne 5 du même fichier — « the whole page carries robots noindex » — est vrai
+**tant que le verrou est fermé**, et énoncé sans sa condition (H4).
+
+## Et treize suffixes de titre en double
+
+`Documents légaux — TextOS | TextOS`, `Insights — TextOS | TextOS`, neuf `Page not found | TextOS |
+TextOS`. Cosmétique, et placé **après** le piège : un défaut qui se déclenche sur la décision de Marc
+passe devant un défaut visible qui ne casse rien.
