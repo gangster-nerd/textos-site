@@ -61,31 +61,72 @@ export function ValueStory() {
       <p className="lede">{VALUE_STORY_LEDE}</p>
 
       {showStatic ? (
-        <div className="value-story__static">
-          {VALUE_STORY_FRAMES.map((frame) => (
-            <div className="value-story__static-frame" key={frame.id}>
-              <ValueStoryStage stepId={frame.id} />
-              <p className="value-story__label">{frame.label}</p>
-            </div>
-          ))}
-        </div>
+        <ValueStoryStaticFrames />
       ) : (
-        <div className="value-story__stage-wrap">
-          <div className="value-story__stage" aria-live="polite">
-            <ValueStoryStage stepId={VALUE_STORY_FRAMES[step].id} />
+        <>
+          {/* SANS JAVASCRIPT, la même règle que pour `prefers-reduced-motion`, appliquée au cas
+              qu'elle visait. Le CSS l'écrit depuis le début, au-dessus de `.value-story__static` :
+              « les quatre états visibles à la fois, jamais un seul frame figé en plein milieu
+              d'une transition qui ne jouera pas ». Elle était branchée sur la PRÉFÉRENCE du
+              visiteur, alors qu'elle parle de la TRANSITION : sans JS, le minuteur ne démarre
+              jamais, et les trois étiquettes `Opportunity detected`, `Draft & approve`,
+              `Presence observed` nomment des états que ce visiteur-là n'atteindra jamais — elles
+              ne sont pas cliquables, rien ne les active. MESURÉ dans Chromium le 11/12/2026 :
+              figé à l'étape 1 après 5,4 s, soit plus de deux périodes du minuteur.
+
+              Ce n'est PAS le choix que le commentaire ci-dessus écarte. Celui-là portait sur le
+              DÉFAUT servi à tout le monde, et sur le saut de mise en page que la grille
+              imposerait à chaque visite dès l'hydratation. Ici rien ne change pour qui exécute
+              le JS : `<noscript>` n'est rendu que lorsqu'il n'y en a pas, donc aucun saut n'est
+              ajouté à personne. */}
+          <noscript>
+            <style>{NOSCRIPT_STYLE}</style>
+            <ValueStoryStaticFrames />
+          </noscript>
+          <div className="value-story__stage-wrap">
+            <div className="value-story__stage" aria-live="polite">
+              <ValueStoryStage stepId={VALUE_STORY_FRAMES[step].id} />
+            </div>
+            <ol className="value-story__steps">
+              {VALUE_STORY_FRAMES.map((frame, i) => (
+                <li key={frame.id} data-active={i === step}>
+                  {frame.label}
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="value-story__steps">
-            {VALUE_STORY_FRAMES.map((frame, i) => (
-              <li key={frame.id} data-active={i === step}>
-                {frame.label}
-              </li>
-            ))}
-          </ol>
-        </div>
+        </>
       )}
 
       <p className="value-story__disclaimer">{VALUE_STORY_CAUSALITY_DISCLAIMER}</p>
     </section>
+  );
+}
+
+/**
+ * Masque la scène animée quand le document est rendu SANS JavaScript. Elle n'est servie que depuis
+ * `<noscript>`, donc elle ne s'applique jamais à un visiteur dont le minuteur tournera.
+ *
+ * Le `<ol class="value-story__steps">` est masqué avec sa scène, et non laissé seul : trois
+ * étiquettes grises sous une scène disparue diraient encore moins que rien.
+ */
+const NOSCRIPT_STYLE = ".value-story__stage-wrap{display:none}";
+
+/**
+ * Les quatre états côte à côte. Rendu identique pour `prefers-reduced-motion` et pour l'absence de
+ * JavaScript : dans les deux cas la transition ne jouera pas, et c'est la transition — non la
+ * préférence — qui décide de ce qu'il faut montrer.
+ */
+function ValueStoryStaticFrames() {
+  return (
+    <div className="value-story__static">
+      {VALUE_STORY_FRAMES.map((frame) => (
+        <div className="value-story__static-frame" key={frame.id}>
+          <ValueStoryStage stepId={frame.id} />
+          <p className="value-story__label">{frame.label}</p>
+        </div>
+      ))}
+    </div>
   );
 }
 
