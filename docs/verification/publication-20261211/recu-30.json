@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "textos-site-local-ci@1",
+  "sha": "24cdc371184ba292635411f50f50e72629339f68",
+  "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
+  "startedAt": "2026-12-11T09:09:50.681Z",
+  "finishedAt": "2026-12-11T09:14:20.864Z",
+  "node": "v24.22.3",
+  "nodeExpected": "24",
+  "nodeMatch": true,
+  "result": "pass",
+  "failures": [],
+  "required": [
+    "editorial:off",
+    "production:off",
+    "editorial:demo",
+    "production:demo"
+  ],
+  "modes": [
+    {
+      "sha": "24cdc371184ba292635411f50f50e72629339f68",
+      "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
+      "mode": "editorial",
+      "conversion": "off",
+      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ/editorial-off/source",
+      "fresh": true,
+      "environment": {
+        "vercelEnv": "preview",
+        "preview": true
+      },
+      "steps": [
+        {
+          "name": "install",
+          "exit": 0
+        },
+        {
+          "name": "verify:a3r",
+          "exit": 0
+        },
+        {
+          "name": "source-integrity",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "sha": "24cdc371184ba292635411f50f50e72629339f68",
+      "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
+      "mode": "production",
+      "conversion": "off",
+      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ/production-off/source",
+      "fresh": true,
+      "environment": {
+        "vercelEnv": "production",
+        "preview": false
+      },
+      "steps": [
+        {
+          "name": "install",
+          "exit": 0
+        },
+        {
+          "name": "verify:production",
+          "exit": 0
+        },
+        {
+          "name": "source-integrity",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "sha": "24cdc371184ba292635411f50f50e72629339f68",
+      "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
+      "mode": "editorial",
+      "conversion": "demo",
+      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ/editorial-demo/source",
+      "fresh": true,
+      "environment": {
+        "vercelEnv": "preview",
+        "preview": true
+      },
+      "steps": [
+        {
+          "name": "install",
+          "exit": 0
+        },
+        {
+          "name": "verify:a3r",
+          "exit": 0
+        },
+        {
+          "name": "source-integrity",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "sha": "24cdc371184ba292635411f50f50e72629339f68",
+      "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
+      "mode": "production",
+      "conversion": "demo",
+      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ/production-demo/source",
+      "fresh": true,
+      "environment": {
+        "vercelEnv": "production",
+        "preview": false
+      },
+      "steps": [
+        {
+          "name": "install",
+          "exit": 0
+        },
+        {
+          "name": "verify:production",
+          "exit": 0
+        },
+        {
+          "name": "source-integrity",
+          "exit": 0
+        }
+      ]
+    }
+  ],
+  "runRoot": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ"
+}
