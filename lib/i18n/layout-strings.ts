@@ -10,7 +10,7 @@ import type { ContentLocale } from "./locales";
  * `FAQ`, `Privacy`) sont les NOMS de destinations dont le contenu est anglais — mesuré sur
  * l'export au SHA 6c3add64. Les traduire ferait pointer un libellé français vers une page
  * anglaise : un lien qui ment sur sa destination. Ils sont donc laissés tels quels et marqués
- * `lang="en"` quand le document n'est pas anglais (cf. `foreignLabelLang`), ce qui est le
+ * `lang="en"` quand le document n'est pas anglais (cf. `labelLang`), ce qui est le
  * traitement correct d'un nom en langue étrangère dans un document : les lecteurs d'écran le
  * prononcent dans la bonne langue au lieu de l'écorcher.
  *
@@ -58,9 +58,27 @@ export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
 };
 
 /**
- * Langue à déclarer sur un libellé anglais inséré dans un document d'une autre locale.
- * `undefined` quand le document est déjà anglais : un `lang="en"` redondant n'apporte rien.
+ * Langue à déclarer sur un libellé inséré dans un document, quand le libellé n'est pas écrit dans
+ * la langue de ce document. `undefined` quand les deux coïncident : un `lang` redondant n'apporte
+ * rien, et une garde redondante finit par être prise pour celle qui tient.
+ *
+ * POURQUOI DEUX PARAMÈTRES, alors que `foreignLabelLang(documentLocale)` n'en avait qu'un : la
+ * version à un paramètre tenait parce qu'UNE SEULE langue étrangère existait dans le cadre,
+ * l'anglais. Tous les libellés de navigation nommaient des pages anglaises, donc la langue du
+ * libellé était connue d'avance et n'avait pas à être dite — elle était écrite dans le nom de la
+ * fonction et dans son type de retour (`"en" | undefined`).
+ *
+ * `Documents légaux` casse cette hypothèse : c'est le nom d'une page FRANÇAISE (`app/(fr)/legal`),
+ * affiché aussi dans le document anglais. La langue du libellé devient une donnée reçue, pas une
+ * constante du module.
+ *
+ * LA RÈGLE AU-DESSUS NE CHANGE PAS, elle s'applique dans l'autre sens : le libellé suit la page.
+ * Un nom anglais inventé pour une page française mentirait sur sa destination exactement comme un
+ * nom français pour une page anglaise.
  */
-export function foreignLabelLang(documentLocale: ContentLocale): "en" | undefined {
-  return documentLocale === "en" ? undefined : "en";
+export function labelLang(
+  labelLocale: ContentLocale,
+  documentLocale: ContentLocale,
+): ContentLocale | undefined {
+  return labelLocale === documentLocale ? undefined : labelLocale;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { PRODUCT_SIGN_IN_LABEL } from "@/lib/conversion/product-entry";
-import { LAYOUT_STRINGS, foreignLabelLang } from "@/lib/i18n/layout-strings";
+import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
 import type { ContentLocale } from "@/lib/i18n/locales";
 import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
 
@@ -27,7 +27,8 @@ import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
  */
 export function SiteHeader({ locale }: { locale: ContentLocale }) {
   const signIn = productSignInForHeader();
-  const foreign = foreignLabelLang(locale);
+  // Toutes les destinations de l'en-tête sont des pages anglaises : le libellé est anglais.
+  const foreign = labelLang("en", locale);
   return (
     <header className="site-header">
       <div className="site-header__inner">
