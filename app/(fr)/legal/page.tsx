@@ -24,6 +24,11 @@ export default function LegalIndexPage() {
             novembre 2026
           </li>
           <li>
+            <Link href="/legal/offres-et-tarifs">Annexe « Offres et tarifs »</Link> — version 1.0, en vigueur le 21 novembre
+            2026. Document visé à l&apos;article 2.1 (iv) des conditions générales : il décrit le contenu exact de chaque
+            offre, et seul ce qui y figure est dû.
+          </li>
+          <li>
             <Link href="/privacy">Politique de confidentialité</Link>
           </li>
         </ul>
