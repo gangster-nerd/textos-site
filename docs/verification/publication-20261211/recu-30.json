@@ -21,7 +21,7 @@
       "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
       "mode": "editorial",
       "conversion": "off",
-      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ/editorial-off/source",
+      "workspace": "<chemin de conteneur caviardé>",
       "fresh": true,
       "environment": {
         "vercelEnv": "preview",
@@ -47,7 +47,7 @@
       "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
       "mode": "production",
       "conversion": "off",
-      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ/production-off/source",
+      "workspace": "<chemin de conteneur caviardé>",
       "fresh": true,
       "environment": {
         "vercelEnv": "production",
@@ -73,7 +73,7 @@
       "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
       "mode": "editorial",
       "conversion": "demo",
-      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ/editorial-demo/source",
+      "workspace": "<chemin de conteneur caviardé>",
       "fresh": true,
       "environment": {
         "vercelEnv": "preview",
@@ -99,7 +99,7 @@
       "tree": "7ec513670ae53929eb0773f3049aed19cb8e39fe",
       "mode": "production",
       "conversion": "demo",
-      "workspace": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ/production-demo/source",
+      "workspace": "<chemin de conteneur caviardé>",
       "fresh": true,
       "environment": {
         "vercelEnv": "production",
@@ -121,5 +121,5 @@
       ]
     }
   ],
-  "runRoot": "/tmp/claude-0/-home-user/63271383-b4d6-5a02-9555-7267d74eddbf/scratchpad/wt-site30/.artifacts/local-ci/24cdc371184ba292635411f50f50e72629339f68/run-jSJlKZ"
+  "runRoot": "<chemin de conteneur caviardé>"
 }

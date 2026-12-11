@@ -132,3 +132,36 @@ Le commentaire de la ligne 5 du même fichier — « the whole page carries robo
 `Documents légaux — TextOS | TextOS`, `Insights — TextOS | TextOS`, neuf `Page not found | TextOS |
 TextOS`. Cosmétique, et placé **après** le piège : un défaut qui se déclenche sur la décision de Marc
 passe devant un défaut visible qui ne casse rien.
+
+## Les chemins de conteneur sont caviardés, et pourquoi la garde a dû le dire
+
+Les deux reçus JSON portaient, dans leurs champs `workspace` et `runRoot`, les chemins du conteneur où
+le gate a tourné — donc un UUID. `tests/textos-api-reception.test.ts` l'a refusé :
+
+```
+FAIL  contrôle de sortie : aucun identifiant interne dans les fichiers suivis
+      « UUID d'espace » — forme interdite (désigne un espace de travail réel) dans :
+      docs/verification/publication-20261211/recu-30.json
+      docs/verification/publication-20261211/recu-storyboard.json
+```
+
+L'UUID en question **n'est pas** un espace de travail client : c'est l'identifiant du répertoire de
+travail de la session qui a lancé le gate. **La garde a raison quand même** : elle contrôle une
+**forme**, pas une provenance, et un identifiant interne dans un dépôt public est interdit quelle que
+soit la chose qu'il désigne. Une garde qui aurait essayé de distinguer « UUID de conteneur » et « UUID
+d'espace » aurait eu à connaître la provenance de chaque chaîne — exactement le genre de condition
+qu'elle ne peut pas tenir.
+
+Les champs sont remplacés par `<chemin de conteneur caviardé>`. **Rien de ce qui fait la valeur du reçu
+n'est touché** : le verdict, le SHA, l'arbre, les quatre modes requis, leurs étapes et leurs codes de
+sortie sont intacts. Un chemin de conteneur n'est pas une preuve — il est reproductible nulle part.
+
+### Et la faute est à F1
+
+J'ai versé dans un dépôt **public** deux fichiers générés par un outil, **sans lire ce qu'ils
+contenaient**. Je les ai traités comme une preuve inerte parce que je ne les avais pas écrits
+moi-même — alors que c'est précisément la condition où l'on ne regarde pas.
+
+La garde du dépôt public a fait le travail que je n'avais pas fait, et elle l'a fait **avant** la
+publication. C'est ce qui s'appelle une garde utile : elle a attrapé la chose exactement là où elle
+devait être attrapée.
