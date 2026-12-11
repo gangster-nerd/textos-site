@@ -55,7 +55,7 @@ function entreesVisibles() {
 export function generateMetadata(): Metadata {
   const listeQuelqueChose = entreesVisibles().length > 0;
   return {
-    title: "Insights — TextOS",
+    title: "Insights",
     description:
       "Product principles, architecture decisions, engineering notes and directions we are exploring.",
     ...(siteConfig.allowIndexing

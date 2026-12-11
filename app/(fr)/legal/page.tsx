@@ -7,7 +7,7 @@ import Link from "next/link";
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
-  title: "Documents légaux — TextOS",
+  title: "Documents légaux",
   description: "Documents légaux applicables au service TextOS.",
   robots: { index: false, follow: false },
 };

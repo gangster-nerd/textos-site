@@ -56,9 +56,26 @@ const NOT_FOUND_LOCALE = DEFAULT_CONTENT_LOCALE;
 //
 // `title` porte le suffixe EN TOUTES LETTRES : `title.template` ne s'applique qu'aux segments
 // ENFANTS d'un layout, et cette page n'a pas de parent. Le gabarit ne peut donc pas la servir.
+//
+// MAIS CE FICHIER SERT DEUX SITUATIONS, et le raisonnement ci-dessus n'en décrit qu'une. Il fournit
+// aussi les métadonnées de `notFound()` appelé depuis une route qui, ELLE, a un layout parent —
+// `app/(en)/insights/[slug]` et `app/(en)/insights/topic/[slug]`. Là, le gabarit s'applique, et le
+// suffixe écrit en dur se retrouve ajouté une seconde fois.
+//
+// MESURÉ le 11/12/2026, build de `main` @ `13c462f` :
+//
+//   out/404.html                              « Page not found | TextOS »          correct
+//   out/insights/topic/product-doctrine.html  « Page not found | TextOS | TextOS » et huit autres
+//
+// Le suffixe en dur était donc juste pour le cas sans parent et faux pour les neuf cas avec parent.
+// La condition testée n'était pas celle qui comptait.
+//
+// `{ absolute }` ne TESTE pas cette condition, il en SUPPRIME la dépendance : la valeur vaut telle
+// quelle, avec parent comme sans. Le mécanisme est déjà employé dans le dépôt pour la page
+// d'accueil française, dont le titre nomme la marque lui-même (`app/(fr)/page.tsx`).
 export const metadata: Metadata = {
   ...rootMetadata(NOT_FOUND_LOCALE),
-  title: "Page not found | TextOS",
+  title: { absolute: "Page not found | TextOS" },
   robots: { index: false, follow: false },
 };
 

@@ -19,7 +19,7 @@ import remarkGfm from "remark-gfm";
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
-  title: "Conditions générales de vente et d'utilisation — TextOS",
+  title: "Conditions générales de vente et d'utilisation",
   description: "Conditions générales de vente et d'utilisation du service TextOS.",
   robots: { index: false, follow: false },
 };
