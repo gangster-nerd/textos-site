@@ -165,3 +165,46 @@ moi-même — alors que c'est précisément la condition où l'on ne regarde pas
 La garde du dépôt public a fait le travail que je n'avais pas fait, et elle l'a fait **avant** la
 publication. C'est ce qui s'appelle une garde utile : elle a attrapé la chose exactement là où elle
 devait être attrapée.
+
+---
+
+## Le reçu de l'arbre publié manquait, et c'est le seul qui porte sur `main`
+
+Relevé par le filet d'archivage de 19:37, pas par un symptôme. Ce dossier portait les deux reçus des
+lots **séparés** et pas celui de l'arbre **assemblé** — alors que c'est l'arbre assemblé qui est
+publié.
+
+| reçu | SHA | arbre publié ? |
+|---|---|---|
+| `recu-30.json` | `24cdc3711` | non — `main` a avancé deux fois depuis |
+| `recu-storyboard.json` | `13c462f3c` | non — `main` a avancé une fois depuis |
+| **`recu-chaine-publiee.json`** | **`bd4b7ab55`** | **oui, c'est `main`** |
+
+```
+sha      bd4b7ab5551434db3b047c9d9a3fd63e57cdb188
+arbre    680b8015749c97c91f5f2d3a22120c9439dfc51c
+result   pass
+modes    editorial/off · production/off · editorial/demo · production/demo
+terminé  2026-12-11T12:05:56.845Z
+```
+
+Il vivait dans `.artifacts/` de l'arbre de travail du gate, c'est-à-dire **nulle part de durable** :
+un nettoyage du répertoire temporaire l'effaçait, et `main` restait publié sans preuve versée.
+
+Ses cinq champs `workspace` et `runRoot` portaient le même UUID de conteneur que les deux autres, et
+pour la même raison. Caviardés de la même façon, avec le même constat : 5 occurrences avant, 0 après,
+verdict, SHA, arbre et modes intacts.
+
+### Le mécanisme, qui est la partie utile
+
+La leçon écrite ce matin était : *« un reçu porte sur l'arbre qu'il a mesuré »*. Je l'ai appliquée pour
+**regater** — et pas pour **verser**. Les deux reçus que j'avais préparés avant le regate sont ceux qui
+sont arrivés au dépôt ; celui que le regate a produit est resté derrière.
+
+C'est propre à la séquence « défaut → caviardage → regate » : l'attention va au correctif, et
+**l'artefact que le correctif produit est précisément celui qu'on oublie**, parce qu'il naît après le
+moment où l'on croyait avoir fini. Les fichiers déjà en main paraissent être le livrable ; ils sont la
+version périmée.
+
+Rien n'était faux dans ce qui a été publié ni dans ce qui a été écrit. Il manquait la pièce qui lie
+les deux.
