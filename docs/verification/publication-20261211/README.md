@@ -58,3 +58,21 @@ sert, pas sur le code.
 contenu du sitemap en production n'est donc **pas vérifié ici**. Il l'est par
 `tests/sitemap-quatre-portes.test.ts` et par l'épreuve de retrait de #30, sur l'export local — ce qui
 n'est pas la même chose qu'une lecture de la production.
+
+## Le correctif est servi — et la première mesure visait la mauvaise page
+
+```
+production  13c462f3c  READY  09:19:38
+
+GET /      → 200, 28 305 o   noscript : 0   value-story : 0
+GET /en    → 200, 49 239 o   noscript : 1   value-story : 1
+```
+
+Le storyboard ne vit que sur la page **anglaise**, celle que la lane avait mesurée (`out/en.html`).
+J'ai d'abord interrogé `/`, lu « 0 occurrence de noscript », et failli écrire que le correctif n'était
+pas servi. Il l'est.
+
+C'est la même famille que les six autres fautes du jour : *« la page d'accueil »* mise pour *« la page
+qui porte le composant »*. Une proximité — les deux sont des accueils — prise pour une identité. Le
+coût a été nul parce que la mesure a précédé la phrase, et c'est la seule défense qui ait marché
+aujourd'hui.
