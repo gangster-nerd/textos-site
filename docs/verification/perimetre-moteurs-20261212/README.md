@@ -1,5 +1,49 @@
 # L'accroche ne promet plus trois moteurs — reçu du gate du site
 
+> ## ⛔ CETTE BRANCHE NE DOIT PAS ÊTRE FUSIONNÉE EN L'ÉTAT
+>
+> **Une décision de Marc du 12/12/2026 ferme le défaut que ce lot corrige.** L'annexe doit porter
+> la vision cible du produit : la fonctionnalité multi-moteur est à venir, et l'accroche a le droit
+> d'être « en avance sur la vérité ». **L'accueil français reste donc tel quel** —
+> « Soyez cité par ChatGPT, Perplexity et Google. »
+>
+> La décision est enregistrée au dépôt produit, sous
+> `docs/decisions/vitrine-20261212/DECISIONS-PRISES.md`. **Je ne l'ai pas lue** : ce dépôt n'est pas
+> attaché à ma session. Je la rapporte telle qu'elle m'a été transmise, et c'est elle qui fait foi,
+> pas ce reçu.
+>
+> Le reste de ce document décrit un travail **mesuré et gaté**, dont l'objet est clos. Il est
+> conservé plutôt que supprimé parce que deux de ses pièces survivent à la décision :
+>
+> - **`lib/i18n/engine-scope.ts`** — il LIT le tableau de l'annexe et ne recopie aucun nom de
+>   moteur. C'est un instrument, utilisable par n'importe quelle garde future qui aurait besoin de
+>   connaître le périmètre déclaré, sans l'inscrire en dur ;
+> - **`scripts/epreuve-perimetre-moteurs.sh`** — dont l'acte 5 vérifie que le contrat n'a pas été
+>   touché à l'octet, et dont les cas dégénérés tournent sur une annexe fabriquée en répertoire
+>   temporaire.
+>
+> **La garde elle-même, en revanche, ne doit pas revivre telle quelle.** Elle rougirait sur une
+> formulation que Marc vient de valider : une garde tient une règle, elle n'arbitre pas un choix de
+> produit. La faire rougir sur une décision serait pire qu'inutile.
+>
+> ### Ce que cette décision ne ferme PAS
+>
+> Le lot corrigeait **deux** défauts dans la même phrase. La décision porte sur le premier, le
+> périmètre. Le second subsiste, et il est servi en production :
+>
+> ```
+> app/(fr)/page.tsx:119   « Soyez cité par ChatGPT, Perplexity et Google. »
+> app/(fr)/page.tsx:175   « Publier ne garantit pas une citation. »
+> ```
+>
+> Cinquante-six lignes d'écart, la même page. « Être en avance sur la vérité » peut s'appliquer à un
+> moteur qu'on raccordera ; pas à une citation que le produit lui-même déclare impossible à
+> assurer. Aucune version future de l'annexe ne rendra cette promesse tenable, puisque c'est la
+> règle cardinale du produit qui la nie.
+>
+> Ce fait est porté à Marc séparément, sans rouvrir sa décision sur les moteurs. **Aucun code n'est
+> écrit dessus**, ici ou ailleurs, tant qu'il n'a pas tranché.
+
 - **SHA gaté** : `5487d75e6bb61cb6ee48b252c3326d927c83a666`
 - **Base** : `main` à `0c3893d`
 - **Résultat** : `pass`, lu dans le reçu et non dans le code de sortie
