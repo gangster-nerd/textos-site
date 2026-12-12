@@ -19,7 +19,7 @@ import remarkGfm from "remark-gfm";
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
-  title: "Offres et tarifs — TextOS",
+  title: "Offres et tarifs",
   description: "Annexe contractuelle « Offres et tarifs » du service TextOS.",
   robots: { index: false, follow: false },
 };

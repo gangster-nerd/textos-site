@@ -100,3 +100,27 @@ de Marc (10/12/2026 : l'acceptation du sujet cesse d'être humaine par sujet, la
 soumise à son autorisation). Publier cette annexe ne crée pas la contradiction : elle redit ce que les
 CGV servies disent. **Mais les deux documents devront être amendés dans le même geste**, sinon
 l'annexe survivra à la clause qu'elle cite.
+
+## Et le gate a attrapé la page de l'annexe avec la garde publiée la veille
+
+Premier gate de cette branche : **`result: fail`**, `verify:a3r`, dans les deux modes `editorial`.
+
+```
+tests/titre-suffixe-unique.test.ts
+  E. aucune page ne réécrit la marque dans son propre title
+     → app/(fr)/legal/offres-et-tarifs/page.tsx:22   title: "Offres et tarifs — TextOS"
+  B. zéro page au suffixe doublé
+     → legal/offres-et-tarifs.html → « Offres et tarifs — TextOS | TextOS »
+```
+
+La page a été écrite le **11/12 au matin**, et la garde est entrée dans `main` le **11/12 à 12:01**,
+avec le lot des treize suffixes doublés. En fusionnant `main` dans cette branche j'ai apporté la garde
+à une page plus ancienne qu'elle — et la garde a refait, sur un quatorzième cas, le travail qu'elle
+avait fait sur treize.
+
+Corrigé : `title: "Offres et tarifs"`, la convention des pages légales voisines
+(`cgv/page.tsx:22`, `legal/page.tsx:10`). Le suffixe a un seul propriétaire, et ce n'est pas la page.
+
+C'est le même mécanisme que la chaîne rouge du 11/12 : **trois branches vertes séparément, rouges
+assemblées**. Une branche verte avant l'entrée d'une garde n'est pas verte après. Le gate est le seul
+endroit où ça se voit, et c'est la raison de le lancer sur l'arbre fusionné plutôt que sur la branche.
