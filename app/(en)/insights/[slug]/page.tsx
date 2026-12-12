@@ -26,6 +26,10 @@ import {
   resolveRelatedContent,
 } from "@/lib/content-surface-engine/site-integration";
 import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surface-policy";
+import {
+  decideIndexability,
+  robotsFromVerdict,
+} from "@/lib/content-surface-engine/site-integration/indexability-authority";
 import { serializeJsonLd } from "@/lib/schema-org/serialize";
 import { siteConfig } from "@/lib/config/site";
 import { previewVisibility } from "@/lib/config/preview-visibility";
@@ -92,20 +96,26 @@ export async function generateMetadata({
         : {},
   });
 
+  // AUTORITÉ UNIQUE (08/12/2026). Cette page décidait son `robots` par
+  // `compiled.metadata.robots`, c'est-à-dire par `effectiveIndexing` — deux entrées — là où
+  // le sitemap en consultait quatre. MESURÉ : un document du corpus publié sans toucher à sa
+  // provenance rendait ici `index:true` + canonical pendant que le sitemap l'omettait, et le
+  // verrou extérieur ne tenait que le `canonical`, jamais la directive.
+  const verdict = decideIndexability({
+    document: entry.document,
+    locale: "en",
+    policy: textosArticleReferencePolicy,
+    originApproved: siteConfig.allowIndexing,
+  });
   const isPublished = entry.document.truth.publicationStatus === "published";
 
   return {
     title: compiled.metadata.title,
     description: compiled.metadata.description,
-    // A draft is not public. `follow: false` on a draft prevents accidental link-signal
-    // propagation from a reviewer-accessible URL.
-    robots: isPublished
-      ? {
-          index: compiled.metadata.robots.index,
-          follow: compiled.metadata.robots.follow,
-        }
-      : { index: false, follow: false },
-    ...(isPublished && compiled.metadata.canonical
+    // `follow:false` quand le DOCUMENT n'est pas publiable — un brouillon ne propage pas de
+    // signal de lien. L'autorité porte cette distinction ; la page ne la rejoue pas.
+    robots: robotsFromVerdict(verdict),
+    ...(verdict.canonicalAllowed && compiled.metadata.canonical
       ? { alternates: { canonical: compiled.metadata.canonical } }
       : {}),
     ...(isPublished
