@@ -84,10 +84,21 @@ export async function generateMetadata({
     // donc dire retirer la route, ce qui est un arbitrage de produit et pas une garde.
     // Elle reste, et elle cesse d'être blanche.
     //
-    // CE QUE JE NE TRANCHE PAS : le nom `__empty_insights__` est du vocabulaire interne, et il
-    // est dans l'URL, où la règle de Marc s'applique comme à l'écran. Le renommer en un slug
-    // lisible le ferait en revanche ressembler à un article, ce qui est peut-être pire. C'est
-    // un choix de conception, il est nommé ici et il attend Marc.
+    // LE NOM EST GARDÉ TEL QUEL, et c'est un choix raisonné, pas un reste.
+    //
+    // J'avais soulevé la question : `__empty_insights__` est du vocabulaire interne, et il est
+    // dans l'URL, où la règle de Marc s'applique comme à l'écran. Arbitrage rendu le 12/12/2026,
+    // et le raisonnement vaut d'être gardé : les doubles tirets bas rendent ce slug MANIFESTEMENT
+    // technique — personne ne le lit comme un article, aucun outil ne le traite comme du contenu.
+    // Un slug lisible, `insights/sujets-sans-articles`, serait pire : il PRÉTENDRAIT être un
+    // article. La règle sur le vocabulaire interne protège le lecteur d'un effort de
+    // compréhension inutile ; devant ce nom-ci, il n'y a aucun effort à faire, parce qu'il est
+    // visible du premier coup d'œil que la page ne s'adresse pas à lui.
+    //
+    // La propriété « une sentinelle technique n'est pas une URL publique servie » était juste et
+    // s'est révélée IRRÉALISABLE dans ce cadre, par la mesure ci-dessus. Ce qui s'applique à sa
+    // place : elle est servie, elle ne doit pas être blanche, et son nom doit être celui qui
+    // prétend le moins être du contenu.
     return {
       title: "No insights published yet",
       robots: { index: false, follow: true },
