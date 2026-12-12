@@ -25,6 +25,9 @@ HELPER="lib/i18n/layout-strings.ts"
 TMP="$(mktemp -d)"
 cp "$FOOTER" "$TMP/footer.orig"
 cp "$HELPER" "$TMP/helper.orig"
+# TÉMOIN DU CONTRAT : aucun acte ne doit toucher l'annexe. Je l'affirme dans les commentaires,
+# autant le mesurer — l'acte 6 compare à l'octet.
+cp legal/offres-et-tarifs.md "$TMP/annexe.temoin"
 
 restaurer() { cp "$TMP/footer.orig" "$FOOTER"; cp "$TMP/helper.orig" "$HELPER"; }
 trap 'restaurer; rm -rf "$TMP"' EXIT
@@ -124,14 +127,54 @@ else
 fi
 restaurer
 
+# ─────── ACTES 7 À 10 : L'ENTRÉE D'OFFRE.
+#
+# Ajoutée après la recette CPO du 12/12, qui avait reçu l'accès aux offres puis relevé que
+# « le libellé "Documents légaux" n'annonce pas les tarifs ».
+#
+# LE CONTRAT N'EST MUTÉ PAR AUCUN DE CES ACTES. Pour démontrer que la dérivation du libellé depuis
+# le nom de l'annexe rougit bien, l'acte 10 casse l'INCLUSION en changeant le LIBELLÉ, jamais en
+# renommant `legal/offres-et-tarifs.md`. Le contrat ne se touche pas, même le temps d'un acte.
+
+# ACTE 7 — l'entrée d'offre disparaît. C'est l'état d'avant ce lot : le chemin existait, le mot ne
+# disait pas où il menait.
+muter "$FOOTER" '          <a href="/legal/offres-et-tarifs" lang={frLabel}>Offres et tarifs</a>
+' ''
+acte 7 "l'entrée d'offre est retirée" 'href="/legal"' "$FOOTER"
+
+# ACTE 8 — le libellé d'offre est traduit. Il promettrait une page anglaise.
+muter "$FOOTER" '<a href="/legal/offres-et-tarifs" lang={frLabel}>Offres et tarifs</a>' \
+                '<a href="/legal/offres-et-tarifs" lang={frLabel}>Pricing</a>'
+acte 8 "le libellé d'offre est traduit en anglais" '>Pricing<' "$FOOTER"
+
+# ACTE 9 — l'ordre est inversé. Le lien marche encore, mais le prospect venu pour un prix retombe
+# sur l'index avant l'offre : c'est exactement l'écart que la recette a relevé.
+muter "$FOOTER" '          <a href="/legal/offres-et-tarifs" lang={frLabel}>Offres et tarifs</a>
+          <a href="/legal" lang={frLabel}>Documents légaux</a>' \
+                '          <a href="/legal" lang={frLabel}>Documents légaux</a>
+          <a href="/legal/offres-et-tarifs" lang={frLabel}>Offres et tarifs</a>'
+acte 9 "l'index précède l'entrée d'offre" 'Documents légaux</a>' "$FOOTER"
+
+# ACTE 10 — le libellé cesse d'être contenu dans le nom de l'annexe. Les mots y sont tous, dans
+# l'autre ordre : « Tarifs et offres » n'est PAS dans « TextOS — Annexe "Offres et tarifs" ».
+muter "$FOOTER" '>Offres et tarifs</a>' '>Tarifs et offres</a>'
+acte 10 "le libellé ne suit plus le nom de sa page" '>Tarifs et offres<' "$FOOTER"
+
 # ACTE 6 — le dépôt restauré est vert, et l'export reconstruit depuis la source restaurée.
 echo
 echo "──────── ACTE 6 — après restauration, le dépôt est intact et vert"
 if grep -qF '<a href="/legal" lang={frLabel}>Documents légaux</a>' "$FOOTER" \
+  && grep -qF '<a href="/legal/offres-et-tarifs" lang={frLabel}>Offres et tarifs</a>' "$FOOTER" \
   && grep -qF 'return labelLocale === documentLocale ? undefined : labelLocale;' "$HELPER"; then
   echo "  ✓ les deux fichiers sont revenus à leur état d'origine"
 else
   echo "  ✗ RESTAURATION INCOMPLÈTE — ne pas committer en l'état"
+  ECHECS=$((ECHECS + 1))
+fi
+if diff -q legal/offres-et-tarifs.md "$TMP/annexe.temoin" > /dev/null; then
+  echo "  ✓ legal/offres-et-tarifs.md intact, à l'octet — aucun acte n'a touché le contrat"
+else
+  echo "  ✗ LE CONTRAT A ÉTÉ MODIFIÉ PAR CETTE ÉPREUVE"
   ECHECS=$((ECHECS + 1))
 fi
 pnpm build > "$TMP/build-6.log" 2>&1
@@ -144,7 +187,7 @@ grep -E "Tests +[0-9]" "$TMP/acte-6.log" | tail -1 | sed 's/^/      /'
 
 echo
 if [ "$ECHECS" -eq 0 ]; then
-  echo "ÉPREUVE RÉUSSIE — 6 actes, chaque garantie annoncée a été vue rougir à son retrait."
+  echo "ÉPREUVE RÉUSSIE — 10 actes, chaque garantie annoncée a été vue rougir à son retrait."
   exit 0
 fi
 echo "ÉPREUVE ÉCHOUÉE — $ECHECS acte(s) en défaut."

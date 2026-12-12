@@ -58,6 +58,37 @@ function nomQueLaPageSeDonne(): string {
   return h1[1].trim();
 }
 
+/**
+ * Le nom que l'annexe des offres se donne, lu dans le DOCUMENT CONTRACTUEL et non dans la page.
+ *
+ * `app/(fr)/legal/offres-et-tarifs/page.tsx` ne porte aucun `<h1>` littéral : elle rend le Markdown
+ * de `legal/offres-et-tarifs.md`, dont le premier titre devient le `<h1>` servi. La source de
+ * vérité est donc le document, et c'est le bon domicile — c'est lui qui fait partie du contrat.
+ */
+function nomQueLAnnexeSeDonne(): string {
+  const md = readFileSync(path.join(ROOT, "legal", "offres-et-tarifs.md"), "utf8");
+  const titre = /^#\s+(.+)$/m.exec(md);
+  if (titre === null) {
+    throw new Error("legal/offres-et-tarifs.md : aucun titre de niveau 1, l'attente ne peut plus être dérivée");
+  }
+  return titre[1].trim();
+}
+
+/**
+ * LES ENTRÉES LÉGALES DU PIED DE PAGE, chacune avec le domicile de son nom.
+ *
+ * LA RELATION EST « CONTENU DANS », pas l'égalité, et c'est une concession assumée : l'annexe
+ * s'intitule « TextOS — Annexe "Offres et tarifs" », et un libellé de pied de page n'a pas à
+ * répéter le nom de la marque ni le mot « Annexe ». Exiger l'égalité imposerait au libellé la forme
+ * du titre du document ; exiger l'inclusion laisse le libellé court tout en interdisant qu'il
+ * désigne autre chose que sa page. Le jour où l'annexe se renomme sans garder « Offres et tarifs »,
+ * ce banc rougit.
+ */
+const ENTREES_LEGALES = [
+  { href: "/legal/offres-et-tarifs", libelle: "Offres et tarifs", nomDeLaPage: nomQueLAnnexeSeDonne },
+  { href: "/legal", libelle: "Documents légaux", nomDeLaPage: nomQueLaPageSeDonne },
+] as const;
+
 /** Pied de page du document rendu pour cette locale, chargé pour interrogation d'attributs. */
 function piedDePageRendu(locale: ContentLocale) {
   const markup = renderToStaticMarkup(
@@ -175,5 +206,69 @@ describe("D. la destination existe et se nomme comme le libellé", () => {
     // Témoin d'anti-vacuité : la dérivation lit bien le `<h1>` et non une chaîne par défaut.
     expect(nom).not.toBe("");
     expect(nom.toLowerCase()).not.toContain("todo");
+  });
+});
+
+// ── E. L'ENTRÉE D'OFFRE ─────────────────────────────────────────────────────────────────────────
+//
+// La recette CPO du 12/12/2026 a reçu l'accès aux offres puis relevé l'écart : « le libellé
+// "Documents légaux" n'annonce pas les tarifs ». Le lien marchait, le mot ne disait pas ce qu'il y
+// avait derrière. La preuve attendue : « une lecture des tarifs clairement accessible SOUS UN
+// LIBELLÉ D'OFFRE ».
+
+describe("E. les deux entrées légales nomment chacune SA page", () => {
+  test("chaque libellé est contenu dans le nom que sa page se donne", () => {
+    for (const entree of ENTREES_LEGALES) {
+      const nom = entree.nomDeLaPage();
+      expect(nom.length, `${entree.href} : nom dérivé vide`).toBeGreaterThan(3);
+      expect(
+        nom,
+        `le libellé « ${entree.libelle} » n'est pas dans le nom de ${entree.href} (« ${nom} »)`,
+      ).toContain(entree.libelle);
+    }
+  });
+
+  test.each([...CONTENT_LOCALES])("document %s : les deux entrées sont présentes, une seule fois", (locale) => {
+    const pied = piedDePageRendu(locale);
+    for (const entree of ENTREES_LEGALES) {
+      const lien = pied.find(`a[href="${entree.href}"]`);
+      expect(lien.length, `document ${locale} : ${entree.href}`).toBe(1);
+      expect(lien.text().trim()).toBe(entree.libelle);
+    }
+  });
+
+  test("les deux sont marquées `lang=\"fr\"` dans le document anglais, et nues dans le français", () => {
+    for (const entree of ENTREES_LEGALES) {
+      expect(piedDePageRendu("en").find(`a[href="${entree.href}"]`).attr("lang")).toBe("fr");
+      expect(piedDePageRendu("fr").find(`a[href="${entree.href}"]`).attr("lang")).toBeUndefined();
+    }
+  });
+
+  test("l'entrée d'offre PRÉCÈDE l'index — c'est elle que cherche un prospect venu pour un prix", () => {
+    const hrefs = piedDePageRendu("fr")
+      .find("a")
+      .toArray()
+      .map((a) => (a as unknown as { attribs: Record<string, string> }).attribs.href);
+    const offre = hrefs.indexOf("/legal/offres-et-tarifs");
+    const index = hrefs.indexOf("/legal");
+    expect(offre, "entrée d'offre absente").toBeGreaterThanOrEqual(0);
+    expect(index, "index légal absent").toBeGreaterThanOrEqual(0);
+    expect(offre).toBeLessThan(index);
+  });
+
+  test("et dans l'export, les deux entrées sont servies", () => {
+    for (const page of ["index.html", "en.html"]) {
+      const html = readFileSync(path.join(OUT, page), "utf8");
+      for (const entree of ENTREES_LEGALES) {
+        expect(html, `${page} ne sert pas ${entree.href}`).toContain(`href="${entree.href}"`);
+      }
+    }
+  });
+
+  test("le libellé d'offre n'est PAS traduit pour le document anglais", () => {
+    const texte = piedDePageRendu("en").find('a[href="/legal/offres-et-tarifs"]').text();
+    for (const traduction of ["Pricing", "Plans and pricing", "Offers and pricing"]) {
+      expect(texte, `libellé traduit : ${traduction} promettrait une page anglaise`).not.toContain(traduction);
+    }
   });
 });
