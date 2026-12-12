@@ -22,6 +22,8 @@ export const TEXTE_R1 = "ANCIEN TEXTE DE L EPREUVE : revision remplacee.";
 export const TEXTE_R2 = "NOUVEAU TEXTE DE L EPREUVE : revision courante.";
 export const FICHIER_R1 = "00-essai-deux-revisions-r1.json";
 export const FICHIER_R2 = "99-essai-deux-revisions-r2.json";
+/** Troisième fichier : la COPIE de la courante, pour le rejouage. Trié entre les deux. */
+export const FICHIER_REJOUAGE = "50-essai-deux-revisions-rejouage.json";
 
 const CORPUS = path.resolve(process.cwd(), "content/managed-corpus");
 
@@ -70,6 +72,17 @@ function fabriquer(documentId: string, texte: string, remplacePar?: string): Con
 
 function main(): void {
   const ambigu = process.argv.includes("--ambigu");
+  // `--rejouage` écrit la COURANTE DEUX FOIS, sous deux noms de fichiers, avec le même
+  // `documentId` et un contenu identique. C'est ce qu'une livraison rejouée produit, et la
+  // réception doit l'accepter : deux copies d'une révision sont une révision.
+  //
+  // MESURÉ le 12/12/2026 avant le correctif : ce cas faisait REFUSER la construction, avec un
+  // message conseillant de marquer « la révision périmée » — conseil impossible à suivre,
+  // puisqu'il n'y en a pas.
+  const rejouage = process.argv.includes("--rejouage");
+  // `--identite-incoherente` écrit le même `documentId` avec DEUX TEXTES DIFFÉRENTS. Celui-là
+  // doit être refusé : un identifiant de révision qui désigne deux textes n'est pas un rejouage.
+  const identiteIncoherente = process.argv.includes("--identite-incoherente");
   // `--noms-inverses` échange les NOMS DE FICHIERS des deux révisions. Sur `main`, ce
   // seul geste change l'article que le visiteur lit : mesuré, le site y sert `r2` quand
   // la courante porte le nom qui trie en premier. Avec une sélection déclarative, le
@@ -86,6 +99,25 @@ function main(): void {
 
   const fichierAncienne = nomsInverses ? FICHIER_R2 : FICHIER_R1;
   const fichierCourante = nomsInverses ? FICHIER_R1 : FICHIER_R2;
+
+  if (rejouage || identiteIncoherente) {
+    // Aucune ancienne révision dans ces deux modes : le sujet est la COURANTE livrée deux fois.
+    // Écrire une ancienne en plus mêlerait deux questions dans un même acte.
+    writeFileSync(path.join(CORPUS, FICHIER_R2), `${JSON.stringify(r2, null, 2)}\n`);
+    const copie = identiteIncoherente
+      ? fabriquer(ID_R2, "UN TOUT AUTRE TEXTE sous le meme identifiant de revision.")
+      : r2;
+    writeFileSync(path.join(CORPUS, FICHIER_REJOUAGE), `${JSON.stringify(copie, null, 2)}\n`);
+    console.log(`FICHIER_R2=${FICHIER_R2}`);
+    console.log(`FICHIER_REJOUAGE=${FICHIER_REJOUAGE}`);
+    console.log(
+      `CONDENSE_ATTENDU=${renderedSurfaceDigest(resolveContentSurface(r2, textosArticleReferencePolicy))}`,
+    );
+    console.log(`MODE=${identiteIncoherente ? "identite-incoherente" : "rejouage"}`);
+    console.log(`COPIE_IDENTIQUE=${identiteIncoherente ? "non" : "oui"}`);
+    return;
+  }
+
   writeFileSync(path.join(CORPUS, fichierAncienne), `${JSON.stringify(r1, null, 2)}\n`);
   writeFileSync(path.join(CORPUS, fichierCourante), `${JSON.stringify(r2, null, 2)}\n`);
 

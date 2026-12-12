@@ -23,14 +23,10 @@
 
 import { describe, expect, it } from "vitest";
 
-import {
-  RevisionAmbigueError,
-  choisirRevisions,
-  seDeclareRemplace,
-} from "@/lib/content-surface-engine/site-integration/insights-catalog";
+import { RevisionAmbigueError, RevisionIncoherenteError, choisirRevisions, seDeclareRemplace } from "@/lib/content-surface-engine/site-integration/insights-catalog";
 import { loadManagedCorpus } from "@/lib/content-surface-engine/conformance/corpus-loader";
 import { resolveContentSurface } from "@/lib/content-surface-engine/composition/resolve-content-surface";
-import { renderedSurfaceDigest } from "@/lib/content-surface-engine/renderer/rendered-surface-digest";
+import { jsonCanonique, renderedSurfaceDigest } from "@/lib/content-surface-engine/renderer/rendered-surface-digest";
 import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surface-policy";
 import type { ContentDocument } from "@/lib/content-surface-engine/contract/content-document";
 
@@ -211,5 +207,99 @@ describe("E — contraste : l'ancien comportement laisse passer l'ancienne révi
     const retenuParLaRegle = choisirRevisions(livraison)[0]!;
     expect(retenuParLaRegle.identity.documentId).toBe(ID_R2);
     expect(condense(premierTrouve!)).not.toBe(condense(retenuParLaRegle));
+  });
+});
+
+// ── F — LE REJOUAGE ─────────────────────────────────────────────────────────────────────────────
+//
+// Quatrième exigence des tests de réception. MESURÉ le 12/12/2026, avant le correctif : livrer deux
+// fois la révision courante — même `documentId`, clones identiques — faisait lever
+// `RevisionAmbigueError` avec « 2 documents sur 2 ne se déclarent pas remplacés », et conseillait de
+// marquer « la révision périmée ». Conseil IMPOSSIBLE À SUIVRE : il n'y a pas de périmée.
+//
+// La règle comptait des DOCUMENTS là où elle devait compter des RÉVISIONS. Deux copies d'une
+// révision sont une révision.
+
+describe("F — le rejouage : une révision livrée deux fois reste une révision", () => {
+  it("l'instrument : deux livraisons de la même révision sont égales à la clé près", () => {
+    // Sans ceci, le repliage pourrait « réussir » parce que les deux objets sont le même en
+    // mémoire, et non parce que leur contenu est identique.
+    const a = revisionCourante();
+    const b = revisionCourante();
+    expect(a).not.toBe(b);
+    expect(jsonCanonique(a)).toBe(jsonCanonique(b));
+  });
+
+  it("la courante livrée deux fois : une seule retenue, et c'est elle", () => {
+    const retenus = choisirRevisions([revisionCourante(), revisionCourante()]);
+    expect(retenus).toHaveLength(1);
+    expect(retenus[0]!.identity.documentId).toBe(ID_R2);
+  });
+
+  it("REJOUER LA LIVRAISON ENTIÈRE donne le même résultat que la livrer une fois", () => {
+    // C'est l'idempotence, énoncée comme une ÉGALITÉ DE RÉSULTATS et non comme une absence
+    // d'erreur : un rejouage qui ne lèverait pas mais retiendrait autre chose serait pire qu'un
+    // rejouage refusé.
+    const uneFois = choisirRevisions([revisionCourante(), revisionAncienne()]);
+    const deuxFois = choisirRevisions([
+      revisionCourante(), revisionAncienne(), revisionCourante(), revisionAncienne(),
+    ]);
+    expect(deuxFois.map((d) => d.identity.documentId)).toEqual(uneFois.map((d) => d.identity.documentId));
+    expect(deuxFois).toHaveLength(1);
+  });
+
+  it("et l'identité du contenu survit au rejouage : le condensé ne bouge pas", () => {
+    const uneFois = choisirRevisions([revisionCourante(), revisionAncienne()]);
+    const deuxFois = choisirRevisions([
+      revisionCourante(), revisionAncienne(), revisionCourante(), revisionAncienne(),
+    ]);
+    expect(condense(deuxFois[0]!)).toBe(condense(uneFois[0]!));
+  });
+
+  it("l'ordre du rejouage est sans effet, comme celui de la livraison", () => {
+    const a = choisirRevisions([revisionAncienne(), revisionCourante(), revisionAncienne()]);
+    const b = choisirRevisions([revisionCourante(), revisionAncienne(), revisionCourante()]);
+    expect(a[0]!.identity.documentId).toBe(ID_R2);
+    expect(b[0]!.identity.documentId).toBe(ID_R2);
+  });
+});
+
+describe("G — un même identifiant pour deux textes est refusé, et autrement", () => {
+  /** Le documentId de la courante, mais un autre texte : l'identifiant cesse de désigner un texte. */
+  function sosie(): ContentDocument {
+    return fabriquerRevision({
+      documentId: ID_R2,
+      texte: "UN AUTRE TEXTE sous le meme identifiant de revision.",
+      revisionNumber: 2,
+    });
+  }
+
+  it("c'est une collision d'identité, pas une ambiguïté de révision", () => {
+    // La distinction n'est pas cosmétique : `RevisionAmbigueError` conseille de marquer la
+    // périmée, et ce conseil n'a aucun sens quand les deux prétendent être la MÊME révision.
+    expect(() => choisirRevisions([revisionCourante(), sosie()])).toThrow(RevisionIncoherenteError);
+  });
+
+  it("son message nomme l'identifiant en cause, et ne conseille pas de marquer une périmée", () => {
+    try {
+      choisirRevisions([revisionCourante(), sosie()]);
+      throw new Error("le refus attendu n'a pas eu lieu");
+    } catch (e) {
+      expect(e).toBeInstanceOf(RevisionIncoherenteError);
+      const message = (e as Error).message;
+      expect(message).toContain(ID_R2);
+      expect(message).not.toContain("lifecycle.supersededBy");
+    }
+  });
+
+  it("et la VRAIE ambiguïté de révision reste refusée par son erreur propre", () => {
+    // Témoin que le repliage n'a pas fondu les deux cas en un seul : deux révisions
+    // DISTINCTES dont aucune ne se déclare remplacée restent une ambiguïté.
+    const concurrente = fabriquerRevision({
+      documentId: "doc-r3-concurrente",
+      texte: "UNE TROISIEME REVISION qui ne se declare pas remplacee.",
+      revisionNumber: 3,
+    });
+    expect(() => choisirRevisions([revisionCourante(), concurrente])).toThrow(RevisionAmbigueError);
   });
 });
