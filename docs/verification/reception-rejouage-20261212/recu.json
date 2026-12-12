@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "textos-site-local-ci@1",
+  "sha": "be74df6b1a376f981097c66be4c0b6581df2ed93",
+  "tree": "f1a56909f18cd90151a874714b3addb0f0b0bc64",
+  "startedAt": "2026-12-12T17:00:23.973Z",
+  "finishedAt": "2026-12-12T17:03:30.275Z",
+  "node": "v24.22.3",
+  "nodeExpected": "24",
+  "nodeMatch": true,
+  "result": "pass",
+  "failures": [],
+  "required": [
+    "editorial:off",
+    "production:off",
+    "editorial:demo",
+    "production:demo"
+  ],
+  "modes": [
+    {
+      "sha": "be74df6b1a376f981097c66be4c0b6581df2ed93",
+      "tree": "f1a56909f18cd90151a874714b3addb0f0b0bc64",
+      "mode": "editorial",
+      "conversion": "off",
+      "workspace": "/home/user/textos-site/.artifacts/local-ci/be74df6b1a376f981097c66be4c0b6581df2ed93/run-EvkBAi/editorial-off/source",
+      "fresh": true,
+      "environment": {
+        "vercelEnv": "preview",
+        "preview": true
+      },
+      "steps": [
+        {
+          "name": "install",
+          "exit": 0
+        },
+        {
+          "name": "verify:a3r",
+          "exit": 0
+        },
+        {
+          "name": "source-integrity",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "sha": "be74df6b1a376f981097c66be4c0b6581df2ed93",
+      "tree": "f1a56909f18cd90151a874714b3addb0f0b0bc64",
+      "mode": "production",
+      "conversion": "off",
+      "workspace": "/home/user/textos-site/.artifacts/local-ci/be74df6b1a376f981097c66be4c0b6581df2ed93/run-EvkBAi/production-off/source",
+      "fresh": true,
+      "environment": {
+        "vercelEnv": "production",
+        "preview": false
+      },
+      "steps": [
+        {
+          "name": "install",
+          "exit": 0
+        },
+        {
+          "name": "verify:production",
+          "exit": 0
+        },
+        {
+          "name": "source-integrity",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "sha": "be74df6b1a376f981097c66be4c0b6581df2ed93",
+      "tree": "f1a56909f18cd90151a874714b3addb0f0b0bc64",
+      "mode": "editorial",
+      "conversion": "demo",
+      "workspace": "/home/user/textos-site/.artifacts/local-ci/be74df6b1a376f981097c66be4c0b6581df2ed93/run-EvkBAi/editorial-demo/source",
+      "fresh": true,
+      "environment": {
+        "vercelEnv": "preview",
+        "preview": true
+      },
+      "steps": [
+        {
+          "name": "install",
+          "exit": 0
+        },
+        {
+          "name": "verify:a3r",
+          "exit": 0
+        },
+        {
+          "name": "source-integrity",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "sha": "be74df6b1a376f981097c66be4c0b6581df2ed93",
+      "tree": "f1a56909f18cd90151a874714b3addb0f0b0bc64",
+      "mode": "production",
+      "conversion": "demo",
+      "workspace": "/home/user/textos-site/.artifacts/local-ci/be74df6b1a376f981097c66be4c0b6581df2ed93/run-EvkBAi/production-demo/source",
+      "fresh": true,
+      "environment": {
+        "vercelEnv": "production",
+        "preview": false
+      },
+      "steps": [
+        {
+          "name": "install",
+          "exit": 0
+        },
+        {
+          "name": "verify:production",
+          "exit": 0
+        },
+        {
+          "name": "source-integrity",
+          "exit": 0
+        }
+      ]
+    }
+  ],
+  "runRoot": "/home/user/textos-site/.artifacts/local-ci/be74df6b1a376f981097c66be4c0b6581df2ed93/run-EvkBAi"
+}
