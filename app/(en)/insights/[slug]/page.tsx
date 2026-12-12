@@ -11,6 +11,7 @@
 //      Every visual decision lives inside CSE (`textosArticleReferencePolicy`).
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { compileAuthority } from "@/lib/content-surface-engine/authority";
@@ -64,7 +65,33 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   if (slug === EMPTY_CORPUS_SENTINEL) {
-    return { title: "Not found", robots: { index: false, follow: false } };
+    // LA SENTINELLE EST SERVIE, DONC ELLE DIT LA VÉRITÉ. Décision du 12/12/2026.
+    //
+    // Cette page n'est pas un artefact de construction : elle est exportée et servie en HTTP
+    // 200 — mesuré en ligne sur `/insights/__empty_insights__`, qui répondait 200 avec un
+    // corps VIDE sans JavaScript et le titre « Page not found ». Les trois signaux se
+    // contredisaient, et le titre en faisait partie.
+    //
+    // MESURÉ le 12/12/2026, parce qu'il fallait d'abord savoir si cette sentinelle pouvait
+    // simplement DISPARAÎTRE. Elle ne le peut pas. `generateStaticParams` rendant `[]` casse
+    // la construction, y compris avec `dynamic = "force-static"` et `dynamicParams = false`
+    // déjà déclarés dans ce fichier :
+    //
+    //   [Error: Page "/insights/[slug]" is missing "generateStaticParams()" so it cannot be
+    //    used with "output: export" config.]
+    //
+    // Next exige au moins un chemin pour une route dynamique exportée. La retirer voudrait
+    // donc dire retirer la route, ce qui est un arbitrage de produit et pas une garde.
+    // Elle reste, et elle cesse d'être blanche.
+    //
+    // CE QUE JE NE TRANCHE PAS : le nom `__empty_insights__` est du vocabulaire interne, et il
+    // est dans l'URL, où la règle de Marc s'applique comme à l'écran. Le renommer en un slug
+    // lisible le ferait en revanche ressembler à un article, ce qui est peut-être pire. C'est
+    // un choix de conception, il est nommé ici et il attend Marc.
+    return {
+      title: "No insights published yet",
+      robots: { index: false, follow: true },
+    };
   }
   const entry = findInsightEntry(slug);
   if (!entry) return { title: "Not found", robots: { index: false, follow: false } };
@@ -164,7 +191,20 @@ export default async function Page({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  if (slug === EMPTY_CORPUS_SENTINEL) notFound();
+  if (slug === EMPTY_CORPUS_SENTINEL) {
+    // Rendu PAR LE SERVEUR, donc présent dans le HTML servi : c'est la production côté client
+    // qui créait le corps vide. Même registre que l'état vide de `/insights`.
+    return (
+      <main>
+        <p className="kicker">Insights</p>
+        <h1>No insights published yet</h1>
+        <p>
+          No articles are currently published in this section.{" "}
+          <Link href="/insights">Browse all insights</Link>.
+        </p>
+      </main>
+    );
+  }
   const entry = findInsightEntry(slug);
   if (!entry) notFound();
   // Belt-and-braces : if Production somehow reaches a draft (upstream mis-config), 404.

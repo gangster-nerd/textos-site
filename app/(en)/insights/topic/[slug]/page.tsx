@@ -123,7 +123,6 @@ export default async function Page({
   // and JSON-LD dates. Public builds without preview authorisation never list
   // drafts, regardless of indexing state.
   const publicOnly = !previewVisibility.showDraftContent;
-  if (allDocs.length === 0 && publicOnly) notFound();
   // Ce que la page LISTE est une question de PUBLICATION, pas d'indexabilité, et c'est le
   // même critère que `/insights` et que `generateStaticParams` de la page d'article. Marc
   // distingue explicitement les trois — visibilité en Preview, publication, indexabilité —
@@ -149,17 +148,35 @@ export default async function Page({
   //    fidélité. Si cette liste suivait les portes, TOUT article né de l'API serait absent
   //    des pôles : une règle qui exclut d'avance le mode de production normal n'est pas
   //    stricte, elle est fausse.
-  // 2. La ligne suivante rend `notFound()` sur une liste vide. Un critère d'indexabilité
-  //    ici ne produit donc pas « une liste incomplète » mais UNE PAGE QUI DISPARAÎT — un
-  //    pôle dont le seul article échoue la fidélité rendrait 404.
+  // 2. Ce filtre décidait, jusqu'au 12/12/2026, si la page EXISTAIT : une liste vide rendait
+  //    `notFound()`. Un critère d'indexabilité ici ne produisait donc pas « une liste
+  //    incomplète » mais UNE PAGE QUI DISPARAÎT. Ce `notFound()` est retiré depuis, et
+  //    l'argument n'en est pas affaibli mais déplacé : le critère décide désormais ce que la
+  //    page MONTRE, et une surface qui montre moins que les deux autres reste une divergence.
   //
   // L'indexabilité du pôle reste décidée par l'autorité, dans `hasPublic` (generateMetadata).
   const visible = publicOnly
     ? allDocs.filter((d) => d.truth.publicationStatus === "published")
     : allDocs;
 
-  // Empty public hub → 404 in public builds ; render honest empty state in Preview.
-  if (publicOnly && visible.length === 0) notFound();
+  // UN POLE VIDE DIT QU'IL N'A RIEN A MONTRER, PAS QU'IL EST INTROUVABLE.
+  //
+  // Décision du 12/12/2026. Avant, ces huit URL étaient servies en HTTP 200 avec un corps
+  // VIDE sans JavaScript — mesuré en ligne, pas déduit :
+  //
+  //   /insights/topic/how-we-build        200 · aucun texte visible · titre « Page not found »
+  //   /insights/topic/sujet-inexistant    404 · le message complet et visible
+  //
+  // Un slug JAMAIS généré se comportait correctement ; ce sont les URL générées qui étaient
+  // cassées. `notFound()` appelé PENDANT le rendu d'une page exportée statiquement produit un
+  // fichier dont le corps « introuvable » n'est résolu qu'à l'hydratation : sans JavaScript,
+  // rien. La page disait donc trois choses contradictoires à la fois — « j'existe » par son
+  // statut 200, « je n'existe pas » par son titre, et rien du tout par son corps. Un soft 404,
+  // c'est-à-dire pire qu'un refus franc.
+  //
+  // L'état vide ci-dessous existait déjà, mais était réservé au mode aperçu. Le retrait du
+  // `notFound()` suffit à le rendre : il est produit par le serveur, donc présent dans le HTML
+  // SERVI, ce qui est tout l'objet — c'était la production côté client qui créait le corps vide.
 
   const canonical = `/insights/topic/${slug}`;
   const jsonLd = {
@@ -208,11 +225,18 @@ export default async function Page({
         </header>
         {visible.length === 0 ? (
           <section data-empty-state="topic-hub">
-            <h2>Nothing published on this topic yet</h2>
+            {/*
+              Ce texte est SERVI depuis le 12/12/2026, plus seulement affiché en aperçu, et il
+              portait deux fautes que seul l'aperçu rendait tolérables. Il disait « scaffolded
+              from the governed corpus » — du vocabulaire interne, que Marc interdit à l'écran —
+              et « when articles land they will appear here », une promesse d'avenir, que le
+              manifeste produit interdit. Le registre est maintenant celui de `/insights`, dont
+              l'état vide dit « No articles are currently published in this section. »
+            */}
+            <h2>No articles on this topic yet</h2>
             <p>
-              This topic is scaffolded from the governed corpus but no article
-              has been published against it. When articles land they will
-              appear here.
+              No articles are currently published on this topic.{" "}
+              <Link href="/insights">Browse all insights</Link>.
             </p>
           </section>
         ) : (
