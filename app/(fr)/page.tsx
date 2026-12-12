@@ -114,12 +114,40 @@ export default function Accueil() {
           langue supposée. Le raisonnement est dans le composant. */}
       <LanguageSuggestion locale="fr" currentUrl="/" />
 
+      {/* L'ACCROCHE NE DOIT PAS PROMETTRE PLUS LARGE QUE CE QUE L'ANNEXE DOIT.
+          Elle disait : « Soyez cité par ChatGPT, Perplexity et Google. Sur preuves, pas sur
+          promesses. » Deux défauts dans une phrase, et le second est le plus grave.
+
+          1. LE PÉRIMÈTRE. `legal/offres-et-tarifs.md` §3 désigne les moteurs observés, et se dit
+             « volontairement restrictive » : Perplexity oui ; ChatGPT non, fournisseur présent mais
+             non raccordé en libre-service ; Aperçus IA de Google non, collecte à raccorder. « Ce qui
+             est dû aujourd'hui porte donc sur Perplexity. » L'accroche en nommait trois.
+
+          2. LA PROMESSE D'UN RÉSULTAT. « Soyez cité » promet une citation, que la règle cardinale du
+             produit refuse d'assurer — la nuance affichée plus bas sur cette même page le dit en
+             toutes lettres : « Publier ne garantit pas une citation ». La page se contredisait donc
+             elle-même, et « sur preuves, pas sur promesses » portait la contradiction : c'était la
+             promesse qui n'était pas couverte.
+
+          CE QUI A CHANGÉ. Le titre ne promet plus un résultat, il annonce ce que TextOS fait
+          savoir. Le périmètre dû est dit AU MÊME ENDROIT que la promesse, et les deux autres moteurs
+          restent nommés — les effacer rendrait cette page moins informative que le contrat, qui les
+          déclare pour que leur pondération soit connue d'avance. Rien n'est ajouté que l'annexe ne
+          dise : aucune date, aucun « bientôt », aucune feuille de route, conformément à son renvoi à
+          l'article 3.2. */}
       <section className="hero">
         <p className="kicker">GEO &mdash; la visibilité de votre marque dans les réponses des IA</p>
-        <h1>Soyez cité par ChatGPT, Perplexity et Google. Sur preuves, pas sur promesses.</h1>
+        <h1>Sachez si les IA citent votre marque. Sur preuves, pas sur promesses.</h1>
         <p className="lede">
           TextOS mesure où votre marque est absente, présente ou citée, propose la page à créer ou à
           améliorer, et rédige un brouillon sourcé. Vous l&rsquo;approuvez. Puis TextOS remesure.
+        </p>
+        <p className="lede muted" data-role="engine-scope">
+          Aujourd&rsquo;hui, la mesure porte sur <strong>Perplexity</strong>. ChatGPT et les Aperçus
+          IA de Google sont déclarés dans l&rsquo;
+          <Link href="/legal/offres-et-tarifs">annexe Offres et tarifs</Link> avec leur pondération,
+          pour qu&rsquo;elle soit connue d&rsquo;avance &mdash; l&rsquo;entrée d&rsquo;un moteur dans
+          le service sera constatée par une nouvelle version de cette annexe.
         </p>
         <HeroActions productEntry={heroEntry} assisted={assisted} />
       </section>
