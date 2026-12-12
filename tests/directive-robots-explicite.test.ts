@@ -124,3 +124,34 @@ describe("C. aucune route n'indexe sans consulter le verrou", () => {
     });
   }
 });
+
+describe("D. aucune route ne conditionne `follow` au verrou du site", () => {
+  // La régression que j'ai commise moi-même dans `9408c31`, et que `insights/topic/[slug]`
+  // portait encore le 12/12/2026 : `follow: siteConfig.allowIndexing`.
+  //
+  // `follow` ne porte pas sur la page qui l'émet. Il porte sur le droit des AUTRES pages à
+  // recevoir du signal à travers elle. Le verrou d'indexation du site dit si CE site veut être
+  // indexé ; il ne dit rien du droit des pages liées. Les lier revient à couper le signal vers
+  // ses propres articles dès que le site se ferme, ce que personne n'a décidé.
+  //
+  // Un littéral — `true` comme `false` — reste permis : une page « introuvable » refuse les deux
+  // à dessein. Ce qui est interdit, c'est de faire dépendre `follow` du verrou.
+  for (const page of pages) {
+    const source = sansCommentaires(readFileSync(page, "utf-8"));
+    const exprs = expressionsRobots(source);
+    if (exprs.length === 0) continue;
+    it(`${page} décide \`follow\` sans consulter le verrou`, () => {
+      for (const expr of exprs) {
+        const follow = /follow\s*:\s*([^,}]+)/.exec(expr);
+        if (!follow) continue;
+        const valeur = follow[1].trim();
+        expect(
+          /allowIndexing/.test(valeur),
+          `\`follow\` vaut \`${valeur}\` : il suit le verrou du site, alors qu'il porte sur le ` +
+            `droit des autres pages à recevoir du signal à travers celle-ci. Verrou fermé, la ` +
+            `page couperait le signal vers ses propres liens.`,
+        ).toBe(false);
+      }
+    });
+  }
+});
