@@ -192,17 +192,53 @@ export default async function Page({
 }) {
   const { slug } = await params;
   if (slug === EMPTY_CORPUS_SENTINEL) {
+    // LE JSON-LD EST REQUIS PARCE QUE CETTE PAGE EST DEVENUE UNE VRAIE PAGE.
+    //
+    // `scripts/validate-jsonld.mjs:142` exempte cette sentinelle de l'invariant « tout page
+    // porte un nœud page-level », en la reconnaissant à son marqueur `NEXT_HTTP_ERROR_FALLBACK`
+    // dans `.next`. Tant qu'elle rendait `notFound()`, l'exemption s'appliquait. Elle ne
+    // s'applique plus, et `verify:production` a REFUSÉ le correctif avec
+    //
+    //   ❌ VALIDATION FAILED: aucun bloc JSON-LD dans out/insights/__empty_insights__.html
+    //
+    // Ce refus est juste : une page servie qui montre quelque chose doit porter ses données
+    // structurées comme les autres. `CollectionPage` est le type d'un index, ce que cette page
+    // est — un index vide reste un index.
+    //
+    // L'exemption du validateur n'est pas retirée : elle redeviendra exacte si quelqu'un
+    // réinstaure le `notFound()`, et dans ce cas `tests/page-servie-non-vide.test.ts` attrapera
+    // la page blanche. Les deux gardes se composent au lieu de se remplacer.
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@graph": [
+        { "@type": "Organization", "@id": "urn:textos:org", name: "TextOS" },
+        {
+          "@type": "CollectionPage",
+          "@id": "urn:textos:insights-index",
+          name: "Insights",
+          description: "TextOS insights.",
+          inLanguage: "en",
+          numberOfItems: 0,
+        },
+      ],
+    };
     // Rendu PAR LE SERVEUR, donc présent dans le HTML servi : c'est la production côté client
     // qui créait le corps vide. Même registre que l'état vide de `/insights`.
     return (
-      <main>
-        <p className="kicker">Insights</p>
-        <h1>No insights published yet</h1>
-        <p>
-          No articles are currently published in this section.{" "}
-          <Link href="/insights">Browse all insights</Link>.
-        </p>
-      </main>
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+        <main>
+          <p className="kicker">Insights</p>
+          <h1>No insights published yet</h1>
+          <p>
+            No articles are currently published in this section.{" "}
+            <Link href="/insights">Browse all insights</Link>.
+          </p>
+        </main>
+      </>
     );
   }
   const entry = findInsightEntry(slug);
