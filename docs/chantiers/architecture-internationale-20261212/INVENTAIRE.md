@@ -59,6 +59,51 @@ les **pages statiques** décident chacune pour elle-même. C'est explicable — 
 de document de contenu, donc pas de portes à franchir — mais le résultat est que neuf directives
 publiques ne sont recoupées par rien.
 
+### Ce que « autorité unique » couvre, et ce qu'elle ne couvre pas
+
+**Mesuré le 12/12/2026**, en comptant les appels et en lisant les octets servis, parce qu'un nom
+comme « autorité unique » invite à croire qu'elle couvre tout. Elle couvre **trois routes sur
+seize**.
+
+| | routes | lesquelles |
+|---|---|---|
+| passent par `decideIndexability` | **3** | `insights/[slug]`, `insights/topic/[slug]`, `reference-preview/[slug]` |
+| décident leur `robots` à la main | **10** | les deux pages d'index, `privacy`, `authors/…`, `request-measurement` + `/received`, les trois pages `legal`, et `methodology/[slug]` + `faq/[slug]` |
+| n'émettent aucun `robots` | **3** | `/` (fr), `/en`, `/faq` |
+
+Les trois gouvernées sont exactement les surfaces adossées au corpus. La frontière est donc nette
+et défendable — ce qui est trompeur, c'est le nom, pas le découpage.
+
+**Le lot `site/directive-methode-faq` ne change PAS cette frontière, et il ne faut pas le lire
+ainsi.** Il rend les directives de `methodology/[slug]`, `faq/[slug]` et `insights/topic/[slug]`
+explicites et composées avec le verrou du site. Les deux premières **décident toujours
+elles-mêmes** : elles lisent leur frontmatter, pas les quatre portes. Une porte fermée n'est pas
+une porte déplacée.
+
+**Les trois routes muettes héritent du root — vérifié à l'octet, pas supposé.** C'est le pendant
+de la subtilité Next mesurée le même jour : *ne pas rendre* la clé `robots` en hérite, alors que
+la rendre avec la valeur `undefined` supprime l'héritage. Elles sont donc justes aujourd'hui, et
+elles le sont **par héritage, pas par décision** :
+
+| page | verrou fermé | verrou ouvert |
+|---|---|---|
+| `/`, `/en`, `/faq` | `noindex, nofollow` | **`index, follow`** |
+| `/privacy`, `/legal` | `noindex, nofollow` | `noindex, nofollow` |
+| `methodology/*` | `noindex, follow` | `noindex, follow` |
+
+Donc le jour où Marc ouvre le verrou, trois pages deviennent indexables **sans qu'aucune ligne de
+leur code ne l'ait décidé**. Ce n'est pas un défaut — l'accueil et l'index de FAQ ont vocation à
+être indexés — mais c'est une décision que personne n'a écrite, et elle ne se lit nulle part.
+
+**Et une divergence mesurée entre deux surfaces** : verrou ouvert, `/faq` déclare `index, follow`
+tandis que le sitemap ne liste que deux URL, `/` et `/en`. Les deux surfaces ne disent pas la même
+chose de la même page. Je ne la corrige pas ici : un sitemap n'est pas une condition d'indexation,
+et je n'ai pas de mesure qui dise laquelle des deux a raison.
+
+**La règle à retenir pour qui lit ce document** : treize des seize routes publiques décident leur
+indexabilité sans passer par l'autorité. Une règle qu'on croit tenue est plus dangereuse qu'une
+règle qu'on sait partielle.
+
 **Et trois d'entre elles portent le piège que j'ai désarmé ce matin sur `/insights`** :
 
 ```ts
