@@ -59,7 +59,7 @@ les **pages statiques** décident chacune pour elle-même. C'est explicable — 
 de document de contenu, donc pas de portes à franchir — mais le résultat est que neuf directives
 publiques ne sont recoupées par rien.
 
-**Et deux d'entre elles portent le piège que j'ai désarmé ce matin sur `/insights`** :
+**Et trois d'entre elles portent le piège que j'ai désarmé ce matin sur `/insights`** :
 
 ```ts
 // app/(en)/methodology/[slug]/page.tsx  et  app/(en)/faq/[slug]/page.tsx
@@ -71,9 +71,39 @@ robots:
 
 **Mesuré** : les cinq documents concernés déclarent tous `indexingPolicy: noindex`, donc chacun
 émet bien `noindex, follow` aujourd'hui. **Le piège est armé et ne tire pas** — exactement l'état
-de `/insights` avant son correctif. Le jour où une page de méthode ou de FAQ est ajoutée **sans**
-le drapeau, elle n'émet aucune directive, et rien dans son code ne se lit comme une décision : il
-n'y a rien à lire.
+de `/insights` avant son correctif.
+
+> **CORRECTION DU 12/12/2026.** La version précédente de ce paragraphe disait que le piège se
+> déclencherait « le jour où une page est ajoutée **sans** le drapeau ». C'est **impossible** :
+> `IndexingPolicySchema = z.enum(["index", "noindex"])` à `lib/content/content-schema.ts:16` est
+> **requis**, et un document sans le champ échoue à la validation. J'avais écrit cette phrase sans
+> lire le schéma.
+>
+> Le déclencheur réel est l'inverse, et il est plus grave. **Mesuré en mutant
+> `content/methodology/authority-presence.md` en `indexingPolicy: index`** :
+>
+> | frontmatter | verrou | directive émise |
+> |---|---|---|
+> | `noindex` | fermé | `noindex, follow` |
+> | `noindex` | ouvert | `noindex, follow` |
+> | `index` | **fermé** | **AUCUNE** |
+> | `index` | **ouvert** | **AUCUNE** |
+>
+> Donc un document marqué `index` n'émettait aucune balise **dans les deux états du verrou**, et
+> le défaut du moteur — « index » — s'appliquait. Ce n'est pas un piège latent, c'est un
+> **contournement du verrou d'indexation** : le double verrou existe précisément pour qu'aucun
+> document ne s'indexe tant que Marc n'a pas ouvert le site.
+>
+> La cause est une subtilité de Next mesurée le même jour : rendre la clé `robots` avec la valeur
+> `undefined` **supprime** l'héritage de `rootMetadata`, alors que ne pas rendre la clé du tout en
+> hérite. L'omission ne retombait donc pas sur le verrou, elle le supprimait. Mon raisonnement du
+> matin — « la valeur du root s'appliquera » — était faux, et c'est la mesure qui l'a dit.
+>
+> **Et il y a une troisième route**, que je n'avais pas vue et pas cherchée :
+> `app/(en)/insights/topic/[slug]/page.tsx` porte la même faute en polarité inverse —
+> `undefined` dans le cas où la page **veut** être indexée, et `follow: siteConfig.allowIndexing`,
+> qui coupe le signal vers ses propres articles dès que le site se ferme. C'est la garde de source
+> écrite pour les deux premières routes qui l'a nommée, sans que je la lui demande.
 
 **Finalisable sans aucun choix de domaine.**
 
@@ -151,10 +181,22 @@ provisoire ne peut émettre un canonical ni se faire indexer.
 
 Deux lots **finalisables sans choix de domaine**, par ordre de ce qu'ils ferment :
 
-1. **désarmer le piège de `methodology/[slug]` et `faq/[slug]`** — même correctif que `/insights`,
-   déjà écrit et gaté ce matin, à appliquer à deux endroits ; et poser la garde qui interdit
-   qu'une page publique n'émette **aucune** directive, qui existe déjà en groupe C de
-   `tests/insights-directive-explicite.test.ts` et ne demande qu'à être élargie ;
+1. ~~**désarmer le piège de `methodology/[slug]` et `faq/[slug]`**~~ — **FAIT le 12/12/2026**,
+   branche `site/directive-methode-faq`, et élargi à `insights/topic/[slug]`, troisième route de
+   la même classe trouvée par la garde elle-même.
+
+   Deux précisions contre ce que ce point annonçait. D'abord, le groupe C de
+   `tests/insights-directive-explicite.test.ts` **était déjà universel** : il parcourt toutes les
+   pages exportées et exige de chacune une balise `robots`. Il n'y avait rien à élargir — j'avais
+   écrit « ne demande qu'à être élargie » sans le relire. Ce qui manquait n'était pas sa portée,
+   c'était un étage : une garde de **source**, parce qu'une garde d'artefact ne voit qu'une route
+   dont un document existe, et qu'une branche de ternaire que nul document n'emprunte encore
+   n'apparaît dans aucun artefact. C'est `tests/directive-robots-explicite.test.ts`.
+
+   Ensuite, cette garde de source interdit trois choses, pas une : qu'une directive puisse valoir
+   `undefined`, qu'un `index` s'affirme sans consulter le verrou du site, et qu'un `follow` soit
+   asservi à ce verrou — `follow` porte sur le droit des **autres** pages à recevoir du signal, pas
+   sur celle qui l'émet.
 2. **les neuf pages vides sans JavaScript** — mais seulement après la décision sur les hubs de
    sujet, puisqu'une réponse « rien à montrer ici » les ferait disparaître.
 
