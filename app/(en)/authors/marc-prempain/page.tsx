@@ -15,7 +15,7 @@ const AUTHOR_ID = "marc-prempain";
 const CANONICAL = "/authors/marc-prempain";
 
 export const metadata: Metadata = {
-  title: "Marc Prempain — TextOS",
+  title: "Marc Prempain",
   description:
     "Founder & CPO at TextOS. Product doctrine and engineering practice behind the authority observatory.",
   ...(siteConfig.allowIndexing ? { alternates: { canonical: CANONICAL } } : {}),

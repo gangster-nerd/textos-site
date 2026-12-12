@@ -1,5 +1,5 @@
 import { alternatesFor } from "./alternates";
-import { CONTENT_LOCALES, isContentLocale, type ContentLocale } from "./locales";
+import { CONTENT_LOCALES, contentLocaleDuTag, type ContentLocale } from "./locales";
 
 /**
  * NÉGOCIATION DE LANGUE — fonction pure, côté client.
@@ -46,8 +46,10 @@ export function negotiateContentLocale(
     if (tag === "") continue;
     // `*` n'est pas une préférence : on ne lui fait pas dire une langue.
     if (tag === "*") return null;
-    const language = tag.split("-")[0];
-    if (isContentLocale(language)) return language;
+    // La RÉGION n'est pas la langue, et cette lecture est la même que celle d'un document reçu :
+    // une seule règle nommée, dans `locales.ts`, qui dit aussi pourquoi ce n'est pas un repli.
+    const language = contentLocaleDuTag(tag);
+    if (language !== null) return language;
   }
   return null;
 }

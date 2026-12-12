@@ -14,6 +14,9 @@ import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { listInsightEntries } from "@/lib/content-surface-engine/site-integration";
+import { evaluateInsightGates } from "@/lib/content-surface-engine/site-integration/insight-indexable";
+
 import {
   FIDELITY_NOT_MEASURED,
   fidelityState,
@@ -104,14 +107,43 @@ describe("an absent fidelity measurement is its own state", () => {
 
   test("DECISIVE: neither report may fabricate a fidelity pass again", () => {
     // Structural lock, in the spirit of tests/ci-contract.test.ts: a correct third state that a
-    // report stops using protects nothing, and its disappearance is silent. Checks the SET of
-    // report scripts, so a third one added later with the same shortcut fails here too.
+    // report stops using protects nothing, and its disappearance is silent.
+    //
+    // CHANGED 04/12/2026, and the reason matters. This guard used to require the two call sites
+    // VERBATIM IN EACH REPORT. On 04/12 the four-gate composition moved into a module shared with
+    // `app/sitemap.ts` — the sitemap had its own two-field filter and no gate verdict at all — and
+    // the reports now call that module. The text moved; the behaviour did not. A guard whose
+    // proxy stops tracking its intent is relaxed, not satisfied: it is re-pointed here, not
+    // weakened. Fabricating a digest is still forbidden by source, because that is a textual act.
+    const EVALUATEUR = "@/lib/content-surface-engine/site-integration/insight-indexable";
     const scripts = ["scripts/a3r-report.ts", "scripts/a3-corpus-report.ts"];
     for (const file of scripts) {
       const source = readFileSync(path.join(process.cwd(), file), "utf8");
       expect(source, `${file} fabricates a sha256-shaped digest`).not.toContain('"0".repeat(64)');
-      expect(source, `${file} no longer uses the not-measured state`).toContain("notMeasuredFidelityPass(");
-      expect(source, `${file} must measure against the on-disk source`).toContain("evaluateMarkdownFidelityPass(");
+      const direct =
+        source.includes("notMeasuredFidelityPass(") && source.includes("evaluateMarkdownFidelityPass(");
+      const viaModule = source.includes(EVALUATEUR);
+      expect(
+        direct || viaModule,
+        `${file} computes fidelity neither directly nor through the shared evaluator`,
+      ).toBe(true);
     }
+  });
+
+  test("et l'état NON MESURÉ est atteint PAR LE COMPORTEMENT, pas seulement cité", () => {
+    // Le verrou ci-dessus reste textuel : il dit par où passe le calcul, pas ce qu'il rend. Celui-ci
+    // exerce l'évaluateur partagé sur un document dont la source qui fait foi n'existe pas, et
+    // exige l'état NON MESURÉ. C'est lui qui tomberait si quelqu'un remplaçait le troisième état
+    // par un succès par défaut, quel que soit le fichier où le code a migré.
+    const doc = listInsightEntries()[0]?.document;
+    expect(doc, "corpus vide : rien n'est mesuré").toBeDefined();
+    const sansSource = {
+      ...doc,
+      identity: { ...doc!.identity, slug: "aucun-markdown-ne-porte-ce-slug" },
+    } as typeof doc;
+    const g = evaluateInsightGates(sansSource!);
+    expect(fidelityState(g.fidelityPass)).toBe("NOT_MEASURED");
+    expect(g.fidelityPass.passed).toBe(false);
+    expect(g.fidelityPass.sourceFingerprint).toBe("");
   });
 });

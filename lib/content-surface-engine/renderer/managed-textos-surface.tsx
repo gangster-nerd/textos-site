@@ -13,6 +13,7 @@ import React, { type ReactElement, type ReactNode } from "react";
 import type { ResolvedContentSurface } from "../contract/resolved-content-surface";
 import type { BlockNode, HeadingNode } from "../contract/mdast-semantic";
 import { RenderReferenceBody } from "./reference-renderer";
+import { renderedSurfaceDigest } from "./rendered-surface-digest";
 import { assignHeadingIds, phrasingToPlainText } from "./mdast-renderer";
 import type { ResolvedReferenceCta } from "../conversion/resolve-reference-cta";
 import type { ResolvedRelatedEntry } from "../site-integration/related-resolution";
@@ -126,6 +127,10 @@ export function ManagedTextosSurface(props: ManagedSurfaceProps): ReactElement {
       data-cse-surface-policy={resolved.policyId}
       data-cse-render-version="reference@1"
       data-cse-content-id={resolved.documentId}
+      // Condensé de ce que cette surface rend. Inconditionnel : il ne dépend ni d'un
+      // CTA, ni du statut de publication, ni du verrou d'indexation — les trois portes
+      // qui rendent muettes les autres émissions d'identité de la page.
+      data-cse-rendered-digest={renderedSurfaceDigest(resolved)}
     >
       {resolved.navigation.showBreadcrumbs ? (
         <nav className="cse-surface__breadcrumbs" aria-label="Breadcrumb">

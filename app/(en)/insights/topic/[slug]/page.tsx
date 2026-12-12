@@ -15,6 +15,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { siteConfig } from "@/lib/config/site";
+import {
+  decideIndexability,
+  type IndexabilityVerdict,
+} from "@/lib/content-surface-engine/site-integration/indexability-authority";
+import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surface-policy";
+import type { ContentDocument } from "@/lib/content-surface-engine/contract/content-document";
 import { previewVisibility } from "@/lib/config/preview-visibility";
 import {
   listGovernedTopics,
@@ -40,6 +46,28 @@ function humanLabel(slug: string): string {
     .join(" ");
 }
 
+/**
+ * AUTORITÉ UNIQUE (08/12/2026). Cette page portait DEUX FOIS le prédicat à deux champs que
+ * `c44065d` avait retiré du sitemap — `publicationStatus === "published" && indexingIntent
+ * === "index"` — et il y pilotait `robots: index` et le `canonical`. Ce n'était donc pas un
+ * filtre d'affichage : c'était une seconde autorité d'indexabilité.
+ *
+ * Et l'en-tête de ce fichier promettait déjà « eligibility is derived from the 4-gate
+ * INDEXABLE set », comme celui du sitemap le promettait avant correction. Un commentaire qui
+ * se rassure lui-même ne garde rien.
+ *
+ * Le document est REMIS à l'autorité, jamais son slug : une autorité qui retrouve son
+ * document est une seconde sélection même quand elle retrouve le bon.
+ */
+function verdictPour(document: ContentDocument): IndexabilityVerdict {
+  return decideIndexability({
+    document,
+    locale: "en",
+    policy: textosArticleReferencePolicy,
+    originApproved: siteConfig.allowIndexing,
+  });
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -52,9 +80,7 @@ export async function generateMetadata({
   const label = humanLabel(slug);
   const canonical = `/insights/topic/${slug}`;
   const docs = documentsForTopic(slug);
-  const hasPublic = docs.some(
-    (d) => d.truth.publicationStatus === "published" && d.seo.indexingIntent === "index",
-  );
+  const hasPublic = docs.some((d) => verdictPour(d).indexable);
   return {
     title: `${label} — Insights`,
     description: `TextOS insights on ${label.toLowerCase()}.`,
@@ -83,12 +109,38 @@ export default async function Page({
   // drafts, regardless of indexing state.
   const publicOnly = !previewVisibility.showDraftContent;
   if (allDocs.length === 0 && publicOnly) notFound();
+  // Ce que la page LISTE est une question de PUBLICATION, pas d'indexabilité, et c'est le
+  // même critère que `/insights` et que `generateStaticParams` de la page d'article. Marc
+  // distingue explicitement les trois — visibilité en Preview, publication, indexabilité —
+  // et le commentaire PR21 ci-dessus l'énonce déjà : la visibilité est gouvernée par la
+  // visibilité, JAMAIS par l'indexation.
+  //
+  // Ce qui a été corrigé ici, deux fois
+  // -----------------------------------
+  // Avant le 08/12, ce filtre lisait `publicationStatus === "published" && indexingIntent
+  // === "index"` : un champ d'indexabilité décidait d'une liste. En branchant l'autorité
+  // j'ai retiré ce champ — et je l'ai remplacé par les quatre portes, ce qui déplaçait le
+  // défaut d'un cran au lieu de le fermer : le pôle listait alors sur un critère que les
+  // deux autres surfaces n'appliquent pas.
+  //
+  // Et je l'avais justifié par « sur les douze brouillons les deux critères rendent le même
+  // ensemble » — une égalité mesurée sur un ENSEMBLE VIDE, c'est-à-dire la conformité par
+  // vacuité, dans le commentaire d'un correctif dont l'objet était de la fermer.
+  //
+  // Pourquoi la publication et pas les portes, en deux faits mesurés
+  // ---------------------------------------------------------------
+  // 1. La porte de fidélité exige une source Markdown à `content/insights/<slug>.md`
+  //    (insight-indexable.ts:121). Un article né de l'API n'en a pas, donc il échoue la
+  //    fidélité. Si cette liste suivait les portes, TOUT article né de l'API serait absent
+  //    des pôles : une règle qui exclut d'avance le mode de production normal n'est pas
+  //    stricte, elle est fausse.
+  // 2. La ligne suivante rend `notFound()` sur une liste vide. Un critère d'indexabilité
+  //    ici ne produit donc pas « une liste incomplète » mais UNE PAGE QUI DISPARAÎT — un
+  //    pôle dont le seul article échoue la fidélité rendrait 404.
+  //
+  // L'indexabilité du pôle reste décidée par l'autorité, dans `hasPublic` (generateMetadata).
   const visible = publicOnly
-    ? allDocs.filter(
-        (d) =>
-          d.truth.publicationStatus === "published" &&
-          d.seo.indexingIntent === "index",
-      )
+    ? allDocs.filter((d) => d.truth.publicationStatus === "published")
     : allDocs;
 
   // Empty public hub → 404 in public builds ; render honest empty state in Preview.

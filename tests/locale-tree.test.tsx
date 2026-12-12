@@ -513,3 +513,100 @@ describe("G. hreflang — les deux exigences qui font IGNORER les annotations", 
     }
   });
 });
+
+// ── E. La langue du texte, sur TOUTES les pages exportées ──────────────────────────────────────
+
+/**
+ * Pourquoi cette section s'ajoute aux listes littérales de la section C plutôt que de les remplacer.
+ *
+ * Les tests de la section C sont des FIXTURES À RÉPONSE CONNUE : on sait que les CGV sont en
+ * français et qu'un pilier de méthodologie est en anglais, et on l'exige nommément. Ça vaut d'être
+ * gardé — c'est le témoin positif qui prouve que le détecteur tranche vraiment.
+ *
+ * Mais ces listes ne sont pas un INVENTAIRE. Mesuré : elles couvrent **8 fichiers**, quand l'export
+ * en porte 19 en mode consommateur et **39** sous `CONTENT_PREVIEW_MODE=true`, le mode dans lequel
+ * `verify:a3r` construit. Les douze brouillons d'`insights` et leurs huit pages de sujet n'étaient
+ * donc jamais vérifiés comme étant RÉELLEMENT dans la langue qu'ils déclarent : ils étaient verts
+ * parce qu'ils DÉCLARENT une langue, ce qui est presque tautologique — le groupe de routes décide
+ * du `lang`.
+ *
+ * C'est la faute que `detect-content-language.ts` nomme dans son en-tête, restée ouverte sur 31
+ * des 39 pages : le module existait, le contrôle ne couvrait qu'une liste écrite à la main.
+ * L'énumération ci-dessous est DÉRIVÉE de l'export, donc elle grandit avec le site au lieu
+ * d'attendre qu'on pense à l'allonger.
+ *
+ * ## Les deux modes de construction ont été mesurés, et c'est la condition du plancher
+ *
+ * Une garde écrite en ne regardant qu'un seul mode aurait exactement le défaut qu'elle corrige.
+ * Les deux ont donc été construits et le parcours passe dans les deux :
+ *
+ * ```
+ * CONTENT_PREVIEW_MODE=true   39 fichiers .html   39 porteurs de langue   0 désaccord
+ * construction consommateur   28 fichiers .html   19 porteurs de langue   0 désaccord
+ * ```
+ *
+ * Le plancher `> 15` est calé sur le mode le PLUS ÉTROIT, pas sur le plus large : il sert à
+ * refuser un parcours vide ou réduit à une poignée, et il garde sa marge dans la construction
+ * consommateur. Un compte de couverture i18n ne vaut rien sans son mode de construction — c'est
+ * la même erreur, en plus petit, que d'annoncer « 19 pages » sans dire laquelle des deux.
+ */
+describe("E. toute page exportée est dans la langue qu'elle déclare", () => {
+  /** Toutes les pages de l'export, hors fragments de build. */
+  function pagesExportees(): string[] {
+    return globSync("**/*.html", { cwd: OUT })
+      .filter((p) => !p.startsWith("_next/"))
+      .sort();
+  }
+
+  function texteVisible(fichier: string): string {
+    const $ = load(fichier);
+    $("script, style").remove();
+    return $("main").text().replace(/\s+/g, " ").trim();
+  }
+
+  test("aucune page ne rend une langue autre que celle qu'elle déclare", () => {
+    exigeExport();
+    const pages = pagesExportees();
+    // Un parcours vide passerait toutes les assertions suivantes en se croyant vert.
+    expect(pages.length, "aucune page .html dans l'export").toBeGreaterThan(15);
+
+    const desaccords: string[] = [];
+    const sansVerdict: string[] = [];
+    let examinees = 0;
+
+    for (const rel of pages) {
+      const $ = load(path.join(OUT, rel));
+      const declare = $("html").attr("lang");
+      // Les documents d'erreur de Next n'ont pas de `<html lang>` : ils ne sont pas dans la table,
+      // et les compter ici ferait échouer un contrôle de LANGUE sur un défaut de STRUCTURE, déjà
+      // mesuré ailleurs.
+      if (declare === undefined) continue;
+      examinees += 1;
+
+      const verdict = detectContentLanguage(texteVisible(path.join(OUT, rel)));
+      if (verdict.locale === null) sansVerdict.push(rel);
+      else if (verdict.locale !== declare) {
+        desaccords.push(`${rel} déclare ${declare}, rend ${verdict.locale}`);
+      }
+    }
+
+    expect(examinees, "aucune page porteuse de langue examinée").toBeGreaterThan(15);
+    expect(desaccords, `pages qui rendent une autre langue :\n${desaccords.join("\n")}`).toEqual([]);
+
+    // ÉPINGLE, pas seuil. Aujourd'hui le détecteur tranche sur les 39 pages, y compris celles de
+    // 109 caractères. Un `toBe(0)` rend visible le jour où une page cesse de trancher : ce serait
+    // une page trop courte ou trop pauvre en mots-outils, donc une page que ce contrôle
+    // exempterait en silence si on tolérait la croissance.
+    expect(sansVerdict.length, `pages sans verdict de langue : ${sansVerdict.join(", ")}`).toBe(0);
+  });
+
+  test("le contrôle couvre STRICTEMENT plus que les listes littérales de la section C", () => {
+    exigeExport();
+    // Si un remaniement réduisait le parcours à la liste écrite à la main, ce test le dirait.
+    const LISTES_LITTERALES = 8;
+    const porteuses = pagesExportees().filter(
+      (rel) => load(path.join(OUT, rel))("html").attr("lang") !== undefined,
+    );
+    expect(porteuses.length).toBeGreaterThan(LISTES_LITTERALES);
+  });
+});

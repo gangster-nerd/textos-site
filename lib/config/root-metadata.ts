@@ -65,9 +65,30 @@ export function rootMetadata(locale: ContentLocale): Metadata {
     },
     description:
       "TextOS measures how AI answer engines cite your brand — reproducibly, with dispersion and completeness. Not a score. A measurement.",
-    // Origine provisoire : pas de canonical. Une valeur inconnue se déclare absente,
-    // jamais par une valeur fausse (localhost / URL qui 404).
-    ...(siteConfig.allowIndexing ? { alternates: { canonical: "/" } } : {}),
+    // AUCUN canonical ici, et c'est une correction du 10/12/2026.
+    //
+    // Ce layout posait `alternates: { canonical: "/" }` dès que l'indexation était permise.
+    // Un `canonical` identifie UNE page ; posé sur un layout, il est hérité par toute page
+    // qui n'en pose pas un à elle. Mesuré sur un export construit verrou ouvert :
+    //
+    //   construction consommateur :  7 pages déclaraient être l'accueil
+    //                                (404, legal, legal/cgv, privacy, request-measurement x2,
+    //                                 reference-preview/quality-ledger-observation)
+    //   construction apercu       : 27 pages
+    //   verrou ferme              :  0 - aucun canonical n'est emis, le defaut est INVISIBLE
+    //
+    // Le dernier chiffre est le piege : rien ne se voit aujourd'hui, et tout se realise le
+    // jour ou l'indexation s'ouvre. C'est pourquoi ca se corrige AVANT la decision.
+    //
+    // Et l'heritage transforme un refus en mensonge. Depuis que les routes conditionnent leur
+    // canonical au verdict d'indexabilite (`verdict.canonicalAllowed && ...`), une page qui
+    // RENONCE a se declarer canonique n'en emettait pas zero : elle heritait de celui de
+    // l'accueil. `reference-preview/quality-ledger-observation` - un brouillon - se declarait
+    // ainsi etre la page d'accueil. Omettre doit vouloir dire ABSENT.
+    //
+    // Le commentaire d'origine enoncait deja la regle juste : « une valeur inconnue se declare
+    // absente, jamais par une valeur fausse ». La ligne qu'il surmontait faisait l'inverse.
+    // La page d'accueil pose son propre canonical (`app/(fr)/page.tsx`) et ne perd rien.
     openGraph: {
       type: "website",
       siteName: "TextOS",
