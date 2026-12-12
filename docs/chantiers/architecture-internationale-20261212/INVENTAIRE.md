@@ -97,8 +97,31 @@ leur code ne l'ait décidé**. Ce n'est pas un défaut — l'accueil et l'index 
 
 **Et une divergence mesurée entre deux surfaces** : verrou ouvert, `/faq` déclare `index, follow`
 tandis que le sitemap ne liste que deux URL, `/` et `/en`. Les deux surfaces ne disent pas la même
-chose de la même page. Je ne la corrige pas ici : un sitemap n'est pas une condition d'indexation,
-et je n'ai pas de mesure qui dise laquelle des deux a raison.
+chose de la même page.
+
+**La cause, mesurée le 12/12/2026** — et ce n'est pas celle que j'ai d'abord cru, ni celle qu'on
+m'a proposée. On m'a expliqué que « le sitemap est construit depuis le corpus et `/faq` est une
+page statique, donc les deux ne consultent pas la même source ». C'est faux : `app/sitemap.ts:67`
+**traite `/faq` explicitement**. La vraie cause est plus étroite et plus intéressante :
+
+```ts
+const faqDocs = loadCollection("faq").filter(isIndexable);   // sitemap.ts:36
+…
+if (faqDocs.length > 0) { entries.push({ url: `…/faq`, … }); }   // sitemap.ts:66-70
+```
+
+L'unique document de FAQ déclare `indexingPolicy: noindex`, donc `faqDocs` est **vide**, donc
+l'index `/faq` est omis du sitemap. **La présence de `/faq` au sitemap dépend de l'indexabilité de
+ses ENFANTS ; sa propre directive, elle, est héritée du root.** Deux critères pour la même page, et
+aucun des deux ne consulte l'autre.
+
+Ce n'est pas la frontière contenu/statique vue sous un autre angle : c'est une troisième règle,
+locale au sitemap, qu'aucun des deux étages précédents ne décrit.
+
+**Je ne la corrige pas** : un sitemap n'est pas une condition d'indexation, une page absente du
+sitemap reste indexable, et je n'ai pas de mesure qui dise laquelle des deux surfaces a raison sur
+le fond — un index de FAQ dont aucune réponse n'est indexable a-t-il vocation à être indexé ? C'est
+une question éditoriale, pas une question de code.
 
 **La règle à retenir pour qui lit ce document** : treize des seize routes publiques décident leur
 indexabilité sans passer par l'autorité. Une règle qu'on croit tenue est plus dangereuse qu'une
