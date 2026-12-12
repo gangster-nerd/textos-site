@@ -123,10 +123,9 @@ Indépendamment des quotas de l'offre, un plafond de sécurité borne la consomm
 glissante de trente jours. Il protège le Client d'une consommation involontaire, et il n'est pas un
 quota commercial.
 
-| Régime | Plafond |
-|---|---|
-| Découverte, essai gratuit, offre non lisible | 90 appels de mesure par organisation |
-| Offre payante | 160 appels de mesure par espace de mesure |
+La présente annexe **ne fixe pas la valeur de ce plafond**. Elle n'engage donc aucun chiffre :
+conformément à l'article 3.2 des conditions générales, seuls les quotas de l'offre, décrits à la
+section 2, sont dus.
 
 Lorsque le contrôle des quotas de l'offre est pleinement appliqué, ce sont les quotas de l'offre qui
 gouvernent, et ce plafond cesse d'être la limite effective.
