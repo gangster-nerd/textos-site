@@ -87,10 +87,25 @@ export async function generateMetadata({
     ...(siteConfig.allowIndexing && hasPublic
       ? { alternates: { canonical } }
       : {}),
-    robots:
-      siteConfig.allowIndexing && hasPublic
-        ? undefined
-        : { index: false, follow: siteConfig.allowIndexing },
+    // LA DIRECTIVE EST TOUJOURS EXPLICITE, jamais `undefined`.
+    //
+    // TROUVÉE le 12/12/2026 par `tests/directive-robots-explicite.test.ts`, écrite pour la même
+    // faute sur `methodology/[slug]` et `faq/[slug]`. Je ne l'avais pas cherchée ici : c'est la
+    // garde qui l'a nommée. Deux défauts, de polarité inverse :
+    //
+    //   1. `undefined` quand le site est ouvert ET que le sujet a des articles publics, donc
+    //      AUCUNE balise émise dans le cas même où la page veut être indexée. Le résultat
+    //      dépendait du défaut du moteur plutôt que d'une décision lisible.
+    //   2. `follow: siteConfig.allowIndexing` : verrou fermé, le hub refusait de transmettre du
+    //      signal à ses propres articles. Or `follow` ne porte pas sur cette page, il porte sur
+    //      le droit des AUTRES pages à recevoir du signal à travers elle. Il reste vrai.
+    //
+    // La forme est celle de `/insights` : les deux conditions se composent, et le ternaire
+    // disparaît — il n'y avait aucune raison d'exprimer une décision par une absence.
+    robots: {
+      index: siteConfig.allowIndexing && hasPublic,
+      follow: true,
+    },
   };
 }
 

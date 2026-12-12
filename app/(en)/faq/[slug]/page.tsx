@@ -34,10 +34,28 @@ export async function generateMetadata({
     ...(siteConfig.allowIndexing
       ? { alternates: { canonical: `/${COLLECTION}/${slug}` } }
       : {}),
-    robots:
-      doc.frontmatter.indexingPolicy === "noindex"
-        ? { index: false, follow: true }
-        : undefined,
+    // LA DIRECTIVE EST TOUJOURS EXPLICITE, jamais `undefined`.
+    //
+    // Elle valait auparavant `undefined` dès que le frontmatter ne disait pas « noindex ».
+    // MESURÉ le 12/12/2026, en mutant un document en `indexingPolicy: index` :
+    //
+    //   verrou FERMÉ   aucune balise `meta robots` émise
+    //   verrou OUVERT  aucune balise `meta robots` émise
+    //
+    // Donc aucune directive dans les DEUX états, et le défaut du moteur — « index » — s'appliquait.
+    // La valeur de `rootMetadata` n'est PAS héritée dans le HTML : omettre la clé ne retombe pas
+    // sur le verrou, elle retombe sur le moteur. Un document marqué `index` était donc indexable
+    // même verrou fermé, ce que le double verrou existe précisément pour empêcher.
+    //
+    // LES DEUX CONDITIONS SE COMPOSENT, comme sur `/insights` : le site doit être ouvert à
+    // l'indexation, ET le document doit le demander. Aucune des deux ne remplace l'autre.
+    //
+    // `follow` reste vrai dans tous les cas : il ne porte pas sur cette page mais sur le droit des
+    // AUTRES pages à recevoir du signal à travers elle.
+    robots: {
+      index: siteConfig.allowIndexing && doc.frontmatter.indexingPolicy === "index",
+      follow: true,
+    },
   };
 }
 
