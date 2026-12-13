@@ -9,12 +9,32 @@ et c'est son seul objet.
 
 ```
 locales déclarées (CONTENT_LOCALES)              fr, en
-pages par groupe de routes                       app/(fr) : 4      app/(en) : 12
-documents déclarés comme la MÊME page en 2 langues   1  (l'accueil)
+pages par groupe de routes                       app/(fr) : 5      app/(en) : 13
+documents déclarés comme la MÊME page en 2 langues   2  (l'accueil, les tarifs)
 ```
 
-Le site est **bilingue dans son cadre** et **monolingue dans son contenu**, à une page près.
-`LOCALISED_DOCUMENTS` ne déclare qu'une paire : `{ fr: "/", en: "/en" }`.
+Le site est **bilingue dans son cadre** et **monolingue dans son contenu**, à deux pages près.
+
+> **MISE À JOUR DU 13/12/2026.** Ce tableau disait « 1 paire » et « app/(fr) : 4 ». Le lot des
+> tarifs a ajouté `/tarifs` et `/pricing` — le même document en deux langues, mêmes montants, même
+> donnée rendue par le même composant — et `LOCALISED_DOCUMENTS` déclare désormais **deux** paires :
+> `{ fr: "/", en: "/en" }` et `{ fr: "/tarifs", en: "/pricing" }`.
+>
+> **Mesuré sur l'artefact avant la déclaration**, et c'est ce qui la rendait nécessaire :
+>
+> | page | alternates, verrou ouvert |
+> |---|---|
+> | `/` et `/en` | 2 chacune |
+> | `/tarifs` et `/pricing` | **0** |
+>
+> Deux pages de prix qui sont des traductions l'une de l'autre, sans rien qui le dise : aucun
+> moteur ne pouvait l'apprendre, et un lecteur arrivé sur l'une n'avait aucun chemin vers l'autre.
+> Sur la surface commerciale, c'est le cas où l'annotation sert le plus — deux pages de prix sans
+> lien entre elles se concurrencent au lieu de se compléter.
+>
+> Après déclaration, mesuré dans les deux états : **sélecteur présent sur les quatre pages dès
+> maintenant**, et **2 `hreflang` absolus, réciproques et auto-listés sur chacune** le jour où le
+> verrou s'ouvre.
 
 | groupe | pages |
 | --- | --- |
@@ -204,12 +224,13 @@ disparaît avec elles. **Bloqué sur cette décision, pas sur un domaine.**
 
 ### 3. Le contenu est monolingue, sauf l'accueil
 
-Douze pages anglaises, quatre françaises, **une paire déclarée**. `hreflang` ne peut donc annoncer
-qu'un document. Les pages de méthode portent d'ailleurs une mention explicite sur l'accueil
-français : « Les pages de méthode sont publiées en anglais. »
+Treize pages anglaises, cinq françaises, **deux paires déclarées** depuis le 13/12/2026. Les pages
+de méthode portent une mention explicite sur l'accueil français : « Les pages de méthode sont
+publiées en anglais. »
 
 Ce qui manque n'est pas technique : c'est une **décision de contenu** — quelles pages existent dans
-quelle langue. Le gréement est prêt à en déclarer davantage le jour où elles existent.
+quelle langue. Le gréement l'a prouvé : la seconde paire n'a demandé qu'une ligne de déclaration et
+deux câblages, parce que les pages existaient. **Il n'attend que des pages, pas du code.**
 
 **Ne dépend d'aucun choix de domaine. Dépend d'une décision éditoriale.**
 

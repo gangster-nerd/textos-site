@@ -1,9 +1,11 @@
+import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
 import {
   OFFRES,
   OPTION_CLIENT_SUPPLEMENTAIRE,
   RECHARGES,
   prixAnnuel,
 } from "@/lib/config/tarifs";
+import type { ContentLocale } from "@/lib/i18n/locales";
 import type { TarifsCopy } from "@/lib/i18n/tarifs-copy";
 
 // LA SURFACE DES TARIFS, une seule fois pour les deux langues.
@@ -32,14 +34,25 @@ function euros(montant: number): string {
 
 export function TarifsSurface({
   copy,
+  locale,
+  currentUrl,
   hrefAnnexe = "/legal/offres-et-tarifs",
 }: {
   copy: TarifsCopy;
+  locale: ContentLocale;
+  /** L'URL servie de CETTE page, telle que `LOCALISED_DOCUMENTS` la déclare. */
+  currentUrl: string;
   hrefAnnexe?: string;
 }) {
   return (
     <main>
       <article>
+        {/*
+          LE SÉLECTEUR, parce que la paire est déclarée depuis le 13/12/2026.
+          Il ne rend RIEN si `currentUrl` n'a pas de contrepartie dans la table — donc il ne peut
+          pas proposer un lien mort, et c'est la table qui décide, pas cette page.
+        */}
+        <LocaleSwitcher locale={locale} currentUrl={currentUrl} />
         <h1>{copy.titre}</h1>
 
         <p className="lede">{copy.etatDuProduit}</p>

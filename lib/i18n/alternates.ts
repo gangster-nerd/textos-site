@@ -27,8 +27,8 @@ import { CONTENT_LOCALES, type ContentLocale } from "./locales";
  * l'export réel.
  *
  * Elle ne décrit pas non plus les pages à une seule langue — elles sont la majorité du site
- * (mesuré : 26 des 28 pages exportées n'ont aucune contrepartie). Pour elles, le sélecteur ne rend
- * RIEN : offrir un choix qui n'existe pas est un mensonge d'interface.
+ * (mesuré le 13/12/2026 : 27 des 31 pages exportées n'ont aucune contrepartie). Pour elles, le
+ * sélecteur ne rend RIEN : offrir un choix qui n'existe pas est un mensonge d'interface.
  */
 
 /** Un document publié, et l'URL sous laquelle chacune de ses langues est servie. */
@@ -42,13 +42,33 @@ export interface LocalisedDocument {
 /**
  * Les documents qui existent en plusieurs langues.
  *
- * UN SEUL aujourd'hui, et c'est l'état réel du site, pas une limite de ce module : la page
- * d'accueil est le seul document dont deux versions linguistiques sont publiées. Les autres pages
+ * DEUX aujourd'hui, et c'est l'état réel du site, pas une limite de ce module. Les autres pages
  * existent dans une langue et une seule. Ajouter une entrée ici sans publier la page correspondante
  * ferait échouer `tests/locale-tree.test.tsx`, qui lit l'export.
+ *
+ * ## La seconde paire, déclarée le 13/12/2026
+ *
+ * `/tarifs` et `/pricing` sont le MÊME document en deux langues — mêmes montants, même structure,
+ * la même donnée `lib/config/tarifs.ts` rendue par le même composant. Avant cette entrée, rien ne
+ * le disait, et MESURÉ sur l'artefact verrou ouvert, les conséquences étaient trois :
+ *
+ *   /            2 alternates   fr + en
+ *   /en          2 alternates   fr + en
+ *   /tarifs      0 alternate    ← aucun hreflang, aucun canonical, aucun sélecteur
+ *   /pricing     0 alternate    ← idem
+ *
+ * Donc : un moteur ne pouvait pas savoir que les deux pages sont des traductions l'une de l'autre,
+ * et un lecteur arrivé sur l'une n'avait aucun chemin vers l'autre. Sur la surface COMMERCIALE du
+ * site, c'est le cas où l'annotation sert le plus : deux pages de prix sans lien entre elles se
+ * concurrencent au lieu de se compléter.
+ *
+ * Rien ici ne dépend du choix des domaines : la paire est déclarée en chemins, dans la forme que
+ * l'accueil utilise déjà. Le jour où un marché reçoit un domaine propre, c'est la FORME des URL qui
+ * changera — pas le fait que ces deux pages soient le même document.
  */
 export const LOCALISED_DOCUMENTS: readonly LocalisedDocument[] = [
   { id: "homepage", urls: { fr: "/", en: "/en" } },
+  { id: "pricing", urls: { fr: "/tarifs", en: "/pricing" } },
 ];
 
 /**
