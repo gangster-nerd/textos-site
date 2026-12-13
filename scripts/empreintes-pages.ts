@@ -26,6 +26,26 @@
 // référence ne diffèrent sur AUCUNE page normalisée. Un instrument qu'on n'a pas vu discriminer
 // ne mesure rien.
 //
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// SA LIMITE, MESURÉE LE 13/12/2026 — il SUR-rapporte, et c'est le bon sens de l'erreur.
+//
+// Sur le lot des tarifs, l'outil a rendu « 29 pages changées sur 29 ». C'est exact et trompeur si
+// on s'arrête là : en comparant le contenu normalisé de deux pages SANS RAPPORT avec les tarifs —
+// `privacy.html` et `legal/cgv.html` — la seule différence de contenu est le lien de pied ajouté.
+// Tout le reste est la RENUMÉROTATION des références internes de la charge du routeur de Next
+// (`$L8` → `$L9`, `a` → `b` …), qu'un élément de plus dans l'arbre décale en cascade.
+//
+// Cette charge n'est pas neutralisée, et à dessein : elle porte aussi du contenu réel, donc
+// l'effacer rendrait l'outil aveugle à une différence rendue côté client. Le résultat est qu'un
+// ajout d'élément partagé — une entrée de pied de page, un lien de navigation — fait rendre
+// « toutes les pages » là où une seule ligne a bougé sur chacune.
+//
+// SUR-RAPPORTER EST LE SENS SÛR pour une décision de publication : l'outil ne cache jamais un
+// changement. Mais un « 29/29 » ne vaut que lu avec sa cause. Donc : quand `comparer` rend un
+// grand nombre, allez voir CE qui diffère sur une page sans rapport avec le lot, avant de
+// conclure. « Toutes les pages ont changé » n'est rassurant que si l'on sait pourquoi.
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+//
 // Usage :
 //   tsx scripts/empreintes-pages.ts relever <sortie.json>
 //   tsx scripts/empreintes-pages.ts comparer <avant.json> <apres.json>
