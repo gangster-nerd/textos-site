@@ -1,0 +1,105 @@
+// LA DONNÉE DES TARIFS, UNE SEULE FOIS DANS CE DÉPÔT.
+//
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// CE FICHIER N'EST PAS L'AUTORITÉ. Décision du 13/12/2026.
+//
+// L'autorité de référence sur les prix est le CATALOGUE CODÉ DU PRODUIT (`AGENTS.md` F4 :
+// `autumn/autumn.config.ts`, dans l'autre dépôt). Ce fichier-ci existe pour qu'il n'y ait pas
+// DEUX sources dans le dépôt du site — une page de présentation et une annexe contractuelle qui
+// divergeraient en silence.
+//
+// Donc : si un jour ces montants et le catalogue produit divergent, c'est un DÉFAUT À SIGNALER,
+// pas à réconcilier ici. Corriger localement masquerait la divergence au lieu de la rendre
+// visible, et ferait de ce fichier la troisième autorité qu'il est censé éviter.
+//
+// Ce qui EST vérifié automatiquement : que ces montants correspondent à l'annexe contractuelle
+// servie (`legal/offres-et-tarifs.md`), par `tests/tarifs-une-seule-source.test.ts`. L'annexe
+// n'est jamais calculée — sa page la rend verbatim, et son en-tête l'exige : « un document qui
+// engage ne doit pas pouvoir différer selon le moment où il est lu ». La garde compare, elle ne
+// dérive pas.
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Le facteur annuel de l'annexe, §1 : « dix mois facturés pour douze mois de service ». */
+export const MOIS_FACTURES_PAR_AN = 10;
+
+export interface Offre {
+  readonly nom: string;
+  /** En euros hors taxes, par mois. `null` pour l'offre gratuite. */
+  readonly prixMensuel: number | null;
+  /** Vrai si l'offre existe en périodicité annuelle (annexe §1, « Périodicité annuelle »). */
+  readonly annuelDisponible: boolean;
+  readonly suiviParMois: string;
+  readonly contenusLivres: string;
+  readonly espacesDeMesure: string;
+}
+
+/** Annexe §1 — « Les offres principales », dans l'ordre du tableau. */
+export const OFFRES: readonly Offre[] = [
+  {
+    nom: "Découverte",
+    prixMensuel: null,
+    annuelDisponible: false,
+    suiviParMois: "150 unités",
+    contenusLivres: "1, une seule fois",
+    espacesDeMesure: "1",
+  },
+  {
+    nom: "Essentiel",
+    prixMensuel: 89,
+    annuelDisponible: true,
+    suiviParMois: "2 000 unités",
+    contenusLivres: "5 par mois",
+    espacesDeMesure: "1",
+  },
+  {
+    nom: "Pro",
+    prixMensuel: 249,
+    annuelDisponible: true,
+    suiviParMois: "5 000 unités",
+    contenusLivres: "20 par mois",
+    espacesDeMesure: "3",
+  },
+  {
+    nom: "Agence",
+    prixMensuel: 690,
+    annuelDisponible: true,
+    suiviParMois: "15 000 unités",
+    contenusLivres: "50 par mois",
+    espacesDeMesure: "10",
+  },
+];
+
+export interface Recharge {
+  readonly nom: string;
+  readonly contenu: string;
+  readonly prix: number;
+  readonly validite: string;
+}
+
+/** Annexe §5 — « Recharges prépayées ». */
+export const RECHARGES: readonly Recharge[] = [
+  { nom: "Suivi", contenu: "1 000 unités de suivi", prix: 39, validite: "12 mois" },
+  { nom: "Contenus", contenu: "5 contenus livrés", prix: 39, validite: "12 mois" },
+  { nom: "Pack Conquête", contenu: "25 contenus livrés", prix: 149, validite: "12 mois" },
+];
+
+/** Annexe §4 — « Options ». Le prix annuel y est AFFICHÉ, ce qui démontre le facteur. */
+export const OPTION_CLIENT_SUPPLEMENTAIRE = {
+  nom: "Client supplémentaire",
+  prixMensuel: 49,
+  prixAnnuel: 490,
+  reserveA: "Agence",
+} as const;
+
+/**
+ * Le prix annuel d'une offre, DÉRIVÉ de la règle de l'annexe et non saisi à la main.
+ *
+ * L'annexe énonce la règle sans donner les montants pour les trois offres — mais elle les donne
+ * pour l'option « Client supplémentaire » : 49 € par mois, 490 € par an. Le facteur y est donc
+ * démontré avec ses propres chiffres, pas supposé. Les saisir à la main créerait trois nombres
+ * de plus à maintenir pour une multiplication.
+ */
+export function prixAnnuel(offre: Offre): number | null {
+  if (offre.prixMensuel === null || !offre.annuelDisponible) return null;
+  return offre.prixMensuel * MOIS_FACTURES_PAR_AN;
+}

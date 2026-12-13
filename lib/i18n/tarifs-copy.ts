@@ -1,0 +1,109 @@
+// LA COPIE DES PAGES DE TARIFS, PAR LANGUE — réutilisée, pas inventée.
+//
+// Décision du 13/12/2026 : les montants et les noms d'offres sont mécaniques, la PHRASE ne l'est
+// pas. Aucune phrase n'est écrite ici qui ne soit déjà servie publiquement ailleurs sur ce site,
+// parce qu'une page de tarifs est une surface commerciale et qu'une phrase neuve y est une
+// affirmation neuve — soumise au manifeste produit, et à l'arbitrage de Marc, pas au mien.
+//
+// Ce qui est réutilisé, verbatim :
+//   FR — `app/(fr)/page.tsx` : « TextOS est en développement actif. »
+//   EN — `lib/conversion/measurement-request-copy.ts` : « Scope and delivery are handled manually
+//        while TextOS is in active development. »
+//
+// CE QUI MANQUE, ET POURQUOI IL N'Y A PAS DE TEXTE DE REMPLACEMENT.
+//
+// La phrase anglaise dit DEUX choses : le produit est en développement, ET le périmètre est traité
+// manuellement. La française ne dit que la première. Le français n'a donc pas, aujourd'hui,
+// d'équivalent servi de « comment cela se passe concrètement ».
+//
+// `commentProceder` est donc `null` dans LES DEUX langues, et le paragraphe n'est jamais rendu :
+// chaque langue affiche la phrase qu'elle sert déjà, entière, et rien de plus. Le champ reste —
+// c'est l'endroit unique et nommé où la phrase de Marc entrera, par langue, quand il la donnera.
+//
+// Un texte de remplacement visible — « à compléter », « TODO » — serait servi à un client, ce qui
+// est exactement la faute trouvée le 12/12 sur le hub de sujet : un écran écrit pour l'aperçu qui
+// atteint le servi sans avoir été relu. Une phrase manquante est honnête ; un marqueur de travail
+// sur une page publique ne l'est pas.
+//
+// CE QUI MANQUE EN FRANÇAIS, précisément : l'équivalent de « scope and delivery are handled
+// manually ». Un lecteur français voit les prix et l'état du produit, mais pas comment cela se
+// passe. C'est une phrase à demander, pas à inventer.
+//
+// `tests/tarifs-une-seule-source.test.ts` vérifie que ces phrases existent bien, verbatim, à leur
+// source — pour qu'une reformulation ailleurs ne laisse pas une copie orpheline ici.
+
+export interface TarifsCopy {
+  readonly titre: string;
+  readonly description: string;
+  /** L'état du produit, repris d'une surface déjà servie dans cette langue. */
+  readonly etatDuProduit: string;
+  /** Comment procéder. `null` quand aucune phrase servie n'existe dans cette langue. */
+  readonly commentProceder: string | null;
+  readonly enTeteOffre: string;
+  readonly enTeteMensuel: string;
+  readonly enTeteAnnuel: string;
+  readonly gratuit: string;
+  readonly parMois: string;
+  readonly parAn: string;
+  readonly sansObjet: string;
+  readonly titreRecharges: string;
+  readonly titreOptions: string;
+  readonly enTeteContenu: string;
+  readonly enTetePrix: string;
+  readonly enTeteValidite: string;
+  readonly reserveA: string;
+  readonly horsTaxes: string;
+  readonly lienAnnexe: string;
+}
+
+export const TARIFS_FR: TarifsCopy = {
+  titre: "Tarifs",
+  description: "Les offres et les tarifs du service TextOS, hors taxes.",
+  etatDuProduit: "TextOS est en développement actif.",
+  commentProceder: null,
+  enTeteOffre: "Offre",
+  enTeteMensuel: "Par mois",
+  enTeteAnnuel: "Par an",
+  gratuit: "gratuit",
+  parMois: "par mois",
+  parAn: "par an",
+  sansObjet: "—",
+  titreRecharges: "Recharges prépayées",
+  titreOptions: "Options",
+  enTeteContenu: "Contenu",
+  enTetePrix: "Prix",
+  enTeteValidite: "Validité",
+  reserveA: "Réservé à",
+  horsTaxes: "Tous les montants sont en euros, hors taxes.",
+  lienAnnexe: "Le détail contractuel de chaque offre figure dans l’annexe « Offres et tarifs ».",
+};
+
+export const TARIFS_EN: TarifsCopy = {
+  titre: "Pricing",
+  description: "TextOS plans and prices, excluding tax.",
+  // La phrase anglaise servie dit DEUX choses — le développement actif ET le traitement manuel —
+  // là où la française n'en dit qu'une. La garder entière ici et répéter « in active development »
+  // dans un second paragraphe produisait la redondance mesurée sur l'artefact construit le
+  // 13/12/2026 : « TextOS is in active development. Scope and delivery are handled manually while
+  // TextOS is in active development. » Une phrase servie se reprend entière ou pas du tout ; la
+  // tronquer pour éviter la répétition reviendrait à réécrire une affirmation publique.
+  etatDuProduit:
+    "Scope and delivery are handled manually while TextOS is in active development.",
+  commentProceder: null,
+  enTeteOffre: "Plan",
+  enTeteMensuel: "Per month",
+  enTeteAnnuel: "Per year",
+  gratuit: "free",
+  parMois: "per month",
+  parAn: "per year",
+  sansObjet: "—",
+  titreRecharges: "Prepaid top-ups",
+  titreOptions: "Options",
+  enTeteContenu: "Contents",
+  enTetePrix: "Price",
+  enTeteValidite: "Validity",
+  reserveA: "Available for",
+  horsTaxes: "All amounts are in euros, excluding tax.",
+  lienAnnexe:
+    "The contractual detail of each plan is set out in the “Offres et tarifs” annexe (in French).",
+};

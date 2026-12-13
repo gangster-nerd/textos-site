@@ -35,8 +35,42 @@
 // L'ORDRE N'EST PAS DÉCORATIF : l'entrée d'offre précède l'index, parce que c'est elle que cherche
 // un prospect venu pour un prix. Rien n'est promis ici qui ne soit dans l'annexe — ce lien NOMME
 // une page, il n'annonce aucun montant.
+//
+// CE QUE CETTE ENTRÉE N'A PAS CORRIGÉ, mesuré le 13/12/2026 sur la production servie.
+//
+// Elle a rendu les prix trouvables depuis n'importe quelle page. Elle ne les a PAS rendus
+// trouvables hors du contrat : la destination est l'annexe, et c'était l'UNIQUE chemin vers un
+// prix depuis les deux accueils — vérifié en sortant les quatorze liens de chacun, où les seules
+// occurrences des mots « offre » et « tarif » étaient cette entrée elle-même.
+//
+// Deux conséquences qu'un lien de pied ne pouvait pas porter :
+//   • un prospect lisait ses prix DANS un document qui engage, au milieu d'articles et de renvois ;
+//   • l'accueil ANGLAIS envoyait ses prix vers un document FRANÇAIS, sans équivalent — `/pricing`,
+//     `/en/pricing`, `/offers` répondaient tous 404. Or l'accueil anglais fait 6 780 caractères
+//     contre 3 388 au français : la surface commerciale est anglaise.
+//
+// D'où une entrée de PLUS, et par locale : `/tarifs` en français, `/pricing` en anglais — des
+// pages de présentation qui n'engagent rien. Le libellé suit sa page comme les autres, donc il
+// change avec elle et n'a pas besoin d'être marqué : chacune est dans la langue de son document.
+//
+// L'entrée vers l'annexe RESTE. La retirer priverait d'un chemin direct celui qui cherche le
+// contrat, et les deux ne disent pas la même chose : l'une présente, l'autre engage.
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
+import { TARIFS_EN, TARIFS_FR } from "@/lib/i18n/tarifs-copy";
 import type { ContentLocale } from "@/lib/i18n/locales";
+
+/**
+ * La page de tarifs de chaque locale, et son libellé pris du titre de CETTE page.
+ *
+ * Le libellé n'est pas écrit ici : il vient de `TARIFS_FR.titre` / `TARIFS_EN.titre`, donc du nom
+ * que la page se donne. Renommer la page renomme le lien, et il ne peut pas mentir sur sa
+ * destination — c'est la règle du haut de ce fichier, appliquée par construction plutôt que par
+ * recopie.
+ */
+const TARIFS_PAR_LOCALE = {
+  fr: { href: "/tarifs", libelle: TARIFS_FR.titre },
+  en: { href: "/pricing", libelle: TARIFS_EN.titre },
+} as const satisfies Record<ContentLocale, { href: string; libelle: string }>;
 
 export function SiteFooter({ locale }: { locale: ContentLocale }) {
   const year = new Date().getFullYear();
@@ -48,6 +82,7 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
         <p className="site-footer__mark">TextOS © {year}</p>
         <nav className="site-footer__nav" aria-label={LAYOUT_STRINGS[locale].legalNavLabel}>
           <a href="/privacy" lang={enLabel}>Privacy</a>
+          <a href={TARIFS_PAR_LOCALE[locale].href}>{TARIFS_PAR_LOCALE[locale].libelle}</a>
           <a href="/legal/offres-et-tarifs" lang={frLabel}>Offres et tarifs</a>
           <a href="/legal" lang={frLabel}>Documents légaux</a>
           <a href="/methodology/authority-presence" lang={enLabel}>Methodology</a>
