@@ -63,7 +63,19 @@ const GROUPE = 6;
  * condensés différents, et la stabilité du condensé dépendrait de la façon dont l'entrée
  * a été construite plutôt que de son contenu.
  */
-function jsonCanonique(valeur: unknown): string {
+/**
+ * JSON à clés ORDONNÉES — primitive partagée, exportée depuis le 11/12/2026.
+ *
+ * Elle sert ici à rendre la matière du condensé déterministe, et dans
+ * `site-integration/insights-catalog.ts` à décider si deux livraisons du même `documentId` sont
+ * bien la même révision. Les deux questions demandent exactement la même chose : une
+ * représentation d'un objet qui ne dépende pas de l'ordre d'insertion de ses clés.
+ *
+ * ELLE EST EXPORTÉE PLUTÔT QUE RECOPIÉE. Deux implémentations d'un JSON canonique finissent par
+ * divergier, et le jour où elles divergent, deux objets égaux se condensent différemment d'un
+ * côté et se comparent égaux de l'autre — un désaccord muet entre deux gardes.
+ */
+export function jsonCanonique(valeur: unknown): string {
   if (valeur === null || typeof valeur !== "object") return JSON.stringify(valeur) ?? "null";
   if (Array.isArray(valeur)) return `[${valeur.map(jsonCanonique).join(",")}]`;
   const entrees = Object.keys(valeur as Record<string, unknown>)

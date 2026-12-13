@@ -19,9 +19,10 @@ export PATH=/opt/node24/bin:$PATH
 CORPUS="content/managed-corpus"
 R1="$CORPUS/00-essai-deux-revisions-r1.json"
 R2="$CORPUS/99-essai-deux-revisions-r2.json"
+REJ="$CORPUS/50-essai-deux-revisions-rejouage.json"
 PAGE="out/insights/essai-deux-revisions.html"
 
-nettoyer() { rm -f "$R1" "$R2"; echo "[nettoyé : les deux révisions fabriquées sont retirées]"; }
+nettoyer() { rm -f "$R1" "$R2" "$REJ"; echo "[nettoyé : les deux révisions fabriquées sont retirées]"; }
 trap nettoyer EXIT
 
 echo "════ ACTE 1 — deux révisions, l'ancienne livrée en premier ════"
@@ -107,6 +108,61 @@ else
   echo "   (un refus pour une autre raison n'est pas une réussite de cet acte)"
   grep -o "Slug « [^»]*».\{0,160\}" /tmp/epreuve-acte2.log | head -1 | sed 's/^/     /' || true
   tail -5 /tmp/epreuve-acte2.log | sed 's/^/     /'
+  exit 1
+fi
+
+echo
+echo "════ ACTE 2 bis — REJOUAGE : la courante livrée DEUX FOIS est acceptée ════"
+# Ce que produit une livraison rejouée : le même `documentId`, un contenu identique, sous deux
+# noms de fichiers. La réception doit l'ACCEPTER — deux copies d'une révision sont une révision.
+#
+# MESURÉ le 12/12/2026 AVANT le correctif : ce cas faisait refuser la construction, avec
+# « 2 documents sur 2 ne se déclarent pas remplacés » et le conseil de marquer « la révision
+# périmée ». Conseil impossible à suivre : il n'y en a pas. La règle comptait des DOCUMENTS là où
+# elle devait compter des RÉVISIONS.
+nettoyer
+FAB=$(npx tsx scripts/epreuve/fabriquer-deux-revisions.ts --rejouage 2>/dev/null | grep '=')
+ATTENDU=$(echo "$FAB" | grep CONDENSE_ATTENDU | cut -d= -f2)
+COPIE=$(echo "$FAB" | grep COPIE_IDENTIQUE | cut -d= -f2)
+echo "   copie identique au bit près : $COPIE"
+[ "$COPIE" = "oui" ] || { echo "   ÉCHEC : le mode rejouage doit écrire une copie IDENTIQUE"; exit 1; }
+CONTENT_PREVIEW_MODE=true pnpm build >/dev/null 2>&1
+if [ ! -f "$PAGE" ]; then
+  echo "   ÉCHEC : la construction a refusé un rejouage. Deux copies d'une révision sont une révision."
+  exit 1
+fi
+SERVI=$(grep -oE 'data-cse-rendered-digest="[^"]*"' "$PAGE" | head -1 | sed 's/.*="//;s/"//')
+echo "   condensé attendu : ${ATTENDU:0:34}…"
+echo "   condensé servi   : ${SERVI:0:34}…"
+[ "$SERVI" = "$ATTENDU" ] || { echo "   ÉCHEC : le rejouage ne sert pas la révision attendue"; exit 1; }
+echo "   ✓ le rejouage est idempotent : une révision livrée deux fois reste une révision"
+
+echo
+echo "════ ACTE 2 ter — IDENTITÉ INCOHÉRENTE : un identifiant, deux textes, REFUS ════"
+# Le témoin NÉGATIF de l'acte précédent, et il manquait : sans lui, un repliage qui avalerait
+# n'importe quoi passerait pour un rejouage réussi. Le même `documentId` portant deux textes
+# différents n'est pas un rejouage — c'est un identifiant qui cesse de désigner un texte.
+nettoyer
+npx tsx scripts/epreuve/fabriquer-deux-revisions.ts --identite-incoherente >/dev/null 2>&1
+set +e
+CONTENT_PREVIEW_MODE=true pnpm build >/tmp/epreuve-identite.log 2>&1
+CODE=$?
+set -e
+echo "   code de sortie de la construction : $CODE"
+if [ "$CODE" -eq 0 ]; then
+  echo "   ÉCHEC : la construction a ACCEPTÉ deux textes sous un même identifiant de révision."
+  exit 1
+fi
+# TÉMOIN DISCRIMINANT. Ma première version acceptait « RevisionIncoherenteError OU documentId » :
+# or le message d'ambiguïté LISTE des documentId, donc l'alternative laissait passer la mauvaise
+# erreur. On exige l'erreur propre ET on interdit l'autre — un refus pour la mauvaise raison
+# ressemble exactement à un refus pour la bonne.
+if grep -q "RevisionIncoherenteError" /tmp/epreuve-identite.log \
+  && ! grep -q "RevisionAmbigueError" /tmp/epreuve-identite.log; then
+  echo "   ✓ refus par RevisionIncoherenteError, et pas par l'ambiguïté de révision"
+else
+  echo "   ÉCHEC : refus pour une raison qui ne nomme pas la collision d'identité"
+  tail -4 /tmp/epreuve-identite.log | sed 's/^/     /'
   exit 1
 fi
 

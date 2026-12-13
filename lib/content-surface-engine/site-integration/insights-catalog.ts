@@ -38,6 +38,7 @@
 
 import type { ContentDocument } from "../contract/content-document";
 import { loadManagedCorpus } from "../conformance/corpus-loader";
+import { jsonCanonique } from "../renderer/rendered-surface-digest";
 
 export interface InsightEntry {
   slug: string;
@@ -74,6 +75,71 @@ export class RevisionAmbigueError extends Error {
 }
 
 /**
+ * Deux livraisons portant le MÊME `documentId` mais des contenus DIFFÉRENTS.
+ *
+ * Ce n'est pas une ambiguïté de révision — c'est une collision d'identité, et elle est plus grave :
+ * l'identifiant d'une révision cesse de désigner un texte. `RevisionAmbigueError` conseille de
+ * marquer la périmée ; ce conseil n'a aucun sens ici, puisque les deux prétendent être la même.
+ */
+export class RevisionIncoherenteError extends Error {
+  constructor(
+    readonly slug: string,
+    readonly documentId: string,
+    readonly nombre: number,
+  ) {
+    super(
+      `Slug « ${slug} » : ${nombre} livraisons portent le documentId « ${documentId} » avec des ` +
+        `contenus différents. Un identifiant de révision doit désigner un texte et un seul. ` +
+        `Le site refuse de choisir laquelle est la vraie — ce n'est pas une révision périmée à ` +
+        `marquer, c'est un même identifiant réutilisé pour deux textes.`,
+    );
+    this.name = "RevisionIncoherenteError";
+  }
+}
+
+/**
+ * REJOUAGE : replie les livraisons répétées d'une MÊME révision en une seule.
+ *
+ * MESURÉ LE 12/12/2026, avant ce correctif : livrer deux fois la révision courante — même
+ * `documentId`, clones identiques — faisait lever `RevisionAmbigueError` avec « 2 documents sur 2
+ * ne se déclarent pas remplacés », et conseillait de marquer « la révision périmée ». Ce conseil
+ * était IMPOSSIBLE À SUIVRE : il n'y a pas de périmée, il y a une révision livrée deux fois.
+ *
+ * LA RÈGLE COMPTAIT DES DOCUMENTS LÀ OÙ ELLE DEVAIT COMPTER DES RÉVISIONS. Deux copies d'une
+ * révision sont une révision ; la question « combien se déclarent non remplacés » n'a de sens
+ * qu'une fois les copies repliées.
+ *
+ * L'ÉGALITÉ EST EXACTE, par JSON canonique : deux livraisons du même identifiant ne sont la même
+ * révision que si leurs documents sont égaux à la clé près. Si elles diffèrent, c'est une
+ * collision d'identité et elle est refusée — replier en silence masquerait qu'un identifiant
+ * désigne deux textes.
+ */
+function replierRejouages(
+  slug: string,
+  groupe: readonly ContentDocument[],
+): readonly ContentDocument[] {
+  const parIdentifiant = new Map<string, ContentDocument[]>();
+  for (const document of groupe) {
+    const id = document.identity.documentId;
+    const copies = parIdentifiant.get(id);
+    if (copies) copies.push(document);
+    else parIdentifiant.set(id, [document]);
+  }
+
+  const replies: ContentDocument[] = [];
+  for (const [id, copies] of parIdentifiant) {
+    const premier = copies[0]!;
+    if (copies.length > 1) {
+      const reference = jsonCanonique(premier);
+      const divergent = copies.some((c) => jsonCanonique(c) !== reference);
+      if (divergent) throw new RevisionIncoherenteError(slug, id, copies.length);
+    }
+    replies.push(premier);
+  }
+  return replies;
+}
+
+/**
  * Retient une révision par slug. Fonction pure : exposée pour que l'épreuve puisse la
  * mesurer sur des documents fabriqués, sans passer par le disque ni par une construction.
  *
@@ -91,7 +157,11 @@ export function choisirRevisions(
   }
 
   const retenus: ContentDocument[] = [];
-  for (const [slug, groupe] of parSlug) {
+  for (const [slug, livraisons] of parSlug) {
+    // Les rejouages se replient AVANT tout comptage : la question « combien de révisions se
+    // déclarent non remplacées » n'a de sens qu'une fois les copies d'une même révision réduites
+    // à une. Compter des livraisons au lieu de révisions refusait un rejouage idempotent.
+    const groupe = [...replierRejouages(slug, livraisons)];
     if (groupe.length === 1) {
       // Un document seul qui se déclare remplacé reste un refus : son propre auteur dit
       // que son texte est périmé, et le successeur n'est pas dans le corpus.
