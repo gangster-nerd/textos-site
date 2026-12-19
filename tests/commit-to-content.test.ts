@@ -52,17 +52,28 @@ describe("commit-to-content publishability invariants", () => {
     expect(decision.overallStatus).not.toBe("PUBLIC_SAFE");
   });
 
-  it("invariant 4 : capacités self-serve internal_only ⇒ pas d'activation CTA publique proposée", () => {
+  it("invariant 4 : les trois capacités self-serve sont publiées ⇒ l'éligibilité CTA est OUVERTE", () => {
+    // CE TEST A BASCULÉ LE 19/12/2026, ET C'EST UNE DÉCISION, PAS UNE RÉPARATION.
+    //
+    // Il affirmait `eligible === false` : c'était la PORTE FERMÉE, écrite comme assertion. Le
+    // manifeste importé ce jour-là (`87510cea8`, vocabulaire v4, 40 entités) publie les trois
+    // capacités requises en `public_marketable` avec la surface `homepage`, sur décision de
+    // publication de Marc. L'assertion devait donc changer de sens.
+    //
+    // Elle n'est PAS supprimée et PAS retournée en silence : elle affirme maintenant la NOUVELLE
+    // posture, pour continuer d'affirmer quelque chose. Un test qu'on efface parce qu'il rougit
+    // cesse de garder ; un test qu'on retourne en passant fait basculer la posture publique du
+    // produit sans que personne le voie.
+    //
+    // CE QUI N'A PAS CHANGÉ, et que ce test garde toujours : l'éligibilité n'est pas le rendu.
+    // `decideProductEntry` teste encore `CONVERSION_MODE` AVANT la porte, et `conversion_off`
+    // reste le coupe-circuit global. Éligible ne veut pas dire affiché.
     const gate = selfServeCtaGate(pinnedManifest);
-    // Le gate reste vert (aucune infraction observée), mais son détail énumère les capacités
-    // internal_only à ne PAS activer publiquement. La formule doit citer au moins une capacité
-    // interne connue.
     expect(gate.status).toBe("green");
-    // CTC-6 : le gate ne parle plus d'internal_only ; il évalue explicitement l'éligibilité
-    // via les trois capacités requises (self-serve-onboarding, authenticated-product-entry,
-    // ui-measurement-launch). En l'absence d'activation proposée, il reste GREEN mais
-    // eligible=false.
-    expect(gate.eligible).toBe(false);
+    expect(gate.eligible, "les trois capacités requises doivent être public_marketable").toBe(true);
+    expect(gate.missingCapabilities ?? []).toEqual([]);
+    // Aucun bundle courant ne PROPOSE une activation : l'éligibilité est ouverte, la proposition
+    // reste un acte éditorial distinct.
     expect(gate.activationProposed).toBe(false);
   });
 
