@@ -25,9 +25,12 @@
 // atteint le servi sans avoir été relu. Une phrase manquante est honnête ; un marqueur de travail
 // sur une page publique ne l'est pas.
 //
-// CE QUI MANQUE EN FRANÇAIS, précisément : l'équivalent de « scope and delivery are handled
-// manually ». Un lecteur français voit les prix et l'état du produit, mais pas comment cela se
-// passe. C'est une phrase à demander, pas à inventer.
+// CE QUI MANQUAIT EN FRANÇAIS — l'équivalent de « scope and delivery are handled manually » — a
+// été rendu le 19/12/2026 et figure maintenant dans `etatDuProduit` de `TARIFS_FR`. Le français
+// porte donc les mêmes deux faits que l'anglais, dans une phrase chacun.
+//
+// `commentProceder` reste `null` dans les deux langues : il n'y a rien de plus à dire tant
+// qu'aucun parcours n'aboutit. Le champ demeure l'endroit unique et nommé si cela change.
 //
 // `tests/tarifs-une-seule-source.test.ts` vérifie que ces phrases existent bien, verbatim, à leur
 // source — pour qu'une reformulation ailleurs ne laisse pas une copie orpheline ici.
@@ -59,7 +62,23 @@ export interface TarifsCopy {
 export const TARIFS_FR: TarifsCopy = {
   titre: "Tarifs",
   description: "Les offres et les tarifs du service TextOS, hors taxes.",
-  etatDuProduit: "TextOS est en développement actif.",
+  // LA PHRASE FRANÇAISE, arbitrage du 19/12/2026 — forme A sur deux proposées.
+  //
+  // Elle porte les DEUX faits que porte la phrase anglaise servie sur `/request-measurement` :
+  // le traitement manuel, et l'état du produit. La forme écartée — « Le périmètre et la livraison
+  // sont traités manuellement. » en second paragraphe — disait le manuel SANS sa raison, ce qui se
+  // lit comme un mode de fonctionnement permanent plutôt que comme un état présent. Une traduction
+  // qui perd la condition de sa phrase source dit moins, elle ne dit pas autrement.
+  //
+  // Ce qu'elle ne dit pas : aucune date, aucune promesse d'automatisation, aucune promesse de
+  // disponibilité. « Pendant que » décrit le présent sans annoncer sa fin, comme le `while` anglais.
+  //
+  // Mesuré avant l'arbitrage, les deux formes posées tour à tour et construites : les deux passent
+  // `verify:product-manifest` (17 provenances, EC=0), donc le choix était éditorial et non
+  // technique. La forme A laisse les deux pages à trois paragraphes chacune ; la forme B donnait au
+  // français un paragraphe de plus qu'à l'anglais.
+  etatDuProduit:
+    "Le périmètre et la livraison sont traités manuellement pendant que TextOS est en développement actif.",
   commentProceder: null,
   enTeteOffre: "Offre",
   enTeteMensuel: "Par mois",
