@@ -13,13 +13,12 @@ cryptographique : le manifeste, son `.sha256` et ce document sont commités ense
 | | |
 |---|---|
 | Dépôt source | `gangster-nerd/textos-v0` |
-| Événement | `push` sur `main` |
-| Run | [`31245044134`](https://github.com/gangster-nerd/textos-v0/actions/runs/31245044134) |
-| Artefact | `textos-v0-capability-manifest-d1b8b50552e1b42768a6bd0c0515675e139780d3` |
-| `snapshotCommit` | `d1b8b50552e1b42768a6bd0c0515675e139780d3` |
-| SHA-256 | `4e0544e5db9826832f9069ac2903b74a586a135ce0604664d17254c45f400251` |
-| Importé le | 2026-08-08 |
-| Entités | 16 |
+| Génération locale | `pnpm manifest:build` sur `87510cea86cc0a747c9c58669066003abe5d4654`, 19/12/2026 par F1 |
+| Artefact | `textos-v0-capability-manifest-87510cea86cc0a747c9c58669066003abe5d4654` |
+| `snapshotCommit` | `87510cea86cc0a747c9c58669066003abe5d4654` |
+| SHA-256 | `4cb9f14655f0a815adf78e2f7dc4997be5d66ede1a8741c620bf24e5d1726765` |
+| Importé le | 2026-12-19 |
+| Entités | 40 |
 
 ## Procédure de réimport
 
