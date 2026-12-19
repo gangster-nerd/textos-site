@@ -116,7 +116,15 @@ export default function Accueil() {
 
       <section className="hero">
         <p className="kicker">GEO &mdash; la visibilité de votre marque dans les réponses des IA</p>
-        <h1>Soyez cité par ChatGPT, Perplexity et Google. Sur preuves, pas sur promesses.</h1>
+        {/* Décision de Marc du 19/12 : « Corriger le titre ». Les trois moteurs nommés ici
+            promettaient ce que l'annexe ne doit pas : `legal/offres-et-tarifs` §3 ne porte
+            aujourd'hui que Perplexity — ChatGPT et les Aperçus IA de Google y sont déclarés non
+            raccordés — et les CGV art. 3.2 disent « seul ce qui y figure est dû ». C'est le titre
+            qui redescend, pas l'annexe qui rétrécit : elle porte la vision cible, par décision de
+            Marc du 12/12. Le verbe « Soyez cité » est, lui, une décision de Marc non rouverte
+            (docs/verification/libelle-offres-20261212/README.md:120) : il reste.
+            La page anglaise ne nomme aucun moteur et n'a pas été prise en défaut. */}
+        <h1>Soyez cité dans les réponses des IA. Sur preuves, pas sur promesses.</h1>
         <p className="lede">
           TextOS mesure où votre marque est absente, présente ou citée, propose la page à créer ou à
           améliorer, et rédige un brouillon sourcé. Vous l&rsquo;approuvez. Puis TextOS remesure.
