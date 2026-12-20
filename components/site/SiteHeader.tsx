@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { PRODUCT_SIGN_IN_LABEL } from "@/lib/conversion/product-entry";
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
+import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
 import type { ContentLocale } from "@/lib/i18n/locales";
 import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
 
@@ -16,9 +17,33 @@ import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
  * « Sign in » n'apparaît que le jour où l'accès existe : même porte que l'entrée self-serve
  * (`productSignInForHeader`), jamais un « Log in » factice ni un « bientôt ».
  *
- * Pas de menu mobile repliable : quatre liens courts tiennent sur une seule ligne à 375 px. Un `<details>`
- * ou un bouton d'ouverture ajouterait de l'état, du JavaScript et un piège de focus pour cacher ce
- * qui est déjà lisible.
+ * Pas de menu mobile repliable. Le motif écrit ici était un COMPTE DE LIENS — « quatre liens
+ * courts tiennent sur une seule ligne à 375 px » — et ce compte change avec l'entrée Tarifs.
+ * On ne s'appuie pas sur un motif chiffré sans le remesurer. MESURÉ dans un vrai navigateur,
+ * sur l'export réel, le 20/12/2026 :
+ *
+ *   quatre liens (aujourd'hui)      375 px : UNE ligne, nav 267 px, aucun débordement
+ *   cinq liens (avec « Sign in »)   375 px : DEUX lignes, nav 327 px, aucun débordement
+ *                                   390 px et au-delà : une ligne
+ *
+ * Le cinquième lien n'existe pas encore — `productSignInForHeader()` refuse aujourd'hui par
+ * `self_serve_not_published` — mais il apparaîtra le jour où le manifeste publiera le
+ * libre-service, et c'est ce cas-là qu'il fallait mesurer, pas celui d'aujourd'hui. Il se replie
+ * sur deux lignes par `flex-wrap`, déjà posé sur `.site-header__nav` et sur `.site-header__inner`.
+ * Deux lignes lisibles valent mieux qu'un `<details>` : l'ouverture ajouterait de l'état, du
+ * JavaScript et un piège de focus pour cacher ce qui tient déjà à l'écran.
+ *
+ * (Première rédaction de ce commentaire : « les libellés passent sur DEUX lignes », écrit AVANT
+ * la mesure. Faux pour les quatre liens d'aujourd'hui. La mesure l'a corrigé avant la livraison,
+ * et le chiffre est désormais celui qu'elle a rendu.)
+ *
+ * TARIFS — ajouté le 20/12/2026, décision de Marc : « accès produit / essai / tarifs sans URL
+ * fournie manuellement par l'équipe ». Trois rapporteurs sur six avaient relevé que la seule
+ * entrée vers les prix était au PIED de page. C'est la PREMIÈRE destination bilingue de
+ * l'en-tête : `/tarifs` en français, `/pricing` en anglais. Son libellé est donc dans la langue
+ * du document et n'est PAS marqué `lang`, contrairement à tous les autres items. Le couple
+ * { route, libellé } vient de `TARIFS_PAR_LOCALE`, la même déclaration que le pied de page —
+ * pas une recopie.
  *
  * LOCALE : l'en-tête suit la locale du document pour ce qu'il ÉCRIT lui-même (`aria-label`). Les
  * libellés de destination restent en anglais et sont marqués `lang="en"` hors document anglais —
@@ -36,6 +61,7 @@ export function SiteHeader({ locale }: { locale: ContentLocale }) {
           TextOS
         </Link>
         <nav className="site-header__nav" aria-label={LAYOUT_STRINGS[locale].mainNavLabel}>
+          <Link href={TARIFS_PAR_LOCALE[locale].href}>{TARIFS_PAR_LOCALE[locale].libelle}</Link>
           <Link href="/insights" lang={foreign}>Insights</Link>
           <Link href="/methodology/authority-presence" lang={foreign}>Methodology</Link>
           <Link href="/faq" lang={foreign}>FAQ</Link>

@@ -56,7 +56,7 @@
 // L'entrée vers l'annexe RESTE. La retirer priverait d'un chemin direct celui qui cherche le
 // contrat, et les deux ne disent pas la même chose : l'une présente, l'autre engage.
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
-import { TARIFS_EN, TARIFS_FR } from "@/lib/i18n/tarifs-copy";
+import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
 import type { ContentLocale } from "@/lib/i18n/locales";
 
 /**
@@ -66,11 +66,13 @@ import type { ContentLocale } from "@/lib/i18n/locales";
  * que la page se donne. Renommer la page renomme le lien, et il ne peut pas mentir sur sa
  * destination — c'est la règle du haut de ce fichier, appliquée par construction plutôt que par
  * recopie.
+ *
+ * LA DÉCLARATION A ÉTÉ DÉPLACÉE LE 20/12/2026 vers `lib/i18n/tarifs-copy.ts`, parce que
+ * l'EN-TÊTE en a besoin aussi (décision de Marc : accès aux tarifs sans URL donnée à la main).
+ * Elle était privée ici ; la recopier dans un second composant aurait été la faute que
+ * `LOCALISED_DOCUMENTS` a corrigée pour `hreflang` — deux copies qu'aucun test ne compare.
+ * Une déclaration, deux consommateurs.
  */
-const TARIFS_PAR_LOCALE = {
-  fr: { href: "/tarifs", libelle: TARIFS_FR.titre },
-  en: { href: "/pricing", libelle: TARIFS_EN.titre },
-} as const satisfies Record<ContentLocale, { href: string; libelle: string }>;
 
 export function SiteFooter({ locale }: { locale: ContentLocale }) {
   const year = new Date().getFullYear();

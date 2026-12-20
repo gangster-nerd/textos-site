@@ -32,6 +32,8 @@
 // `tests/tarifs-une-seule-source.test.ts` vérifie que ces phrases existent bien, verbatim, à leur
 // source — pour qu'une reformulation ailleurs ne laisse pas une copie orpheline ici.
 
+import type { ContentLocale } from "@/lib/i18n/locales";
+
 export interface TarifsCopy {
   readonly titre: string;
   readonly description: string;
@@ -107,3 +109,22 @@ export const TARIFS_EN: TarifsCopy = {
   lienAnnexe:
     "The contractual detail of each plan is set out in the “Offres et tarifs” annexe (in French).",
 };
+
+// L'ENTRÉE « TARIFS » PAR LOCALE — une seule déclaration, DEUX consommateurs.
+//
+// Elle vivait en privé dans `components/site/SiteFooter.tsx`. L'en-tête en a besoin depuis le
+// 20/12 (décision de Marc : accès aux tarifs sans URL donnée à la main), et recopier le couple
+// { route, libellé } dans un second composant est exactement la faute que `LOCALISED_DOCUMENTS`
+// a corrigée pour `hreflang` : deux copies qu'aucun test ne compare.
+//
+// LE LIBELLÉ N'EST PAS ÉCRIT ICI. Il vient du titre que la page se donne (`TARIFS_FR.titre` /
+// `TARIFS_EN.titre`), donc renommer la page renomme les deux liens et aucun ne peut mentir sur
+// sa destination.
+//
+// ET C'EST LA SEULE DESTINATION BILINGUE DE L'EN-TÊTE. Les autres items pointent des pages
+// anglaises et portent `lang="en"` hors document anglais ; celui-ci pointe la page de la locale
+// du document, donc son libellé est dans la langue du document et ne doit PAS être marqué.
+export const TARIFS_PAR_LOCALE = {
+  fr: { href: "/tarifs", libelle: TARIFS_FR.titre },
+  en: { href: "/pricing", libelle: TARIFS_EN.titre },
+} as const satisfies Record<ContentLocale, { href: string; libelle: string }>;
