@@ -3,11 +3,18 @@
 Écrit le 20/12/2026. **Rien n'est fusionné dans `main`, rien n'est publié.** Publier est une
 décision de Marc (A1.5).
 
-> **Réserve en tête, et elle porte sur ce dossier même.** On m'a demandé « les sept lots ». J'en
-> mesure **treize** en avance sur `main`, et je n'ai pas reçu la liste des sept. Ce dossier décrit
-> donc l'assemblage des **treize**, qui est un sur-ensemble. Le tableau du §3 permet de lire
-> n'importe quel sous-ensemble, mais **le reçu du §2 porte les treize** : un reçu pour sept lots
-> demande un second assemblage, qui prend dix minutes dès que la liste est nommée.
+> **Réserve en tête, et elle porte sur ce dossier même.** On m'a demandé « les sept lots ». Il n'y
+> en a pas sept : **quinze branches portent un travail des 19 et 20 décembre**, et le chiffre de
+> sept venait d'une mémoire, non d'une mesure — c'est dit ici parce que c'est la cinquième fois de
+> la journée que deux mesures d'objets différents se prennent pour un désaccord.
+>
+> **Treize sont dans l'assemblage. Deux en sont exclues pour une raison mesurée (§2 bis).** Le
+> tableau du §3 les liste toutes les quinze et permet de lire n'importe quel sous-ensemble ; le
+> reçu du §2 porte les treize. Un reçu pour un autre sous-ensemble demande un second assemblage,
+> dix minutes dès que la liste est nommée.
+>
+> **Choisir quoi publier est une décision de Marc, au même titre que publier.** Ce dossier ne
+> fabrique donc aucun sous-ensemble à sa place.
 
 ---
 
@@ -91,6 +98,39 @@ erreurs `tsc` portaient sur `.next/types/` d'une route que `fixtures-hors-export
 les huit cas lisaient un `out/` construit depuis une autre branche. `rm -rf .next out`, puis tout
 est vert. **Un assemblage ne se mesure pas sur les restes du précédent.**
 
+## 2 bis. Une troisième dépendance, qu'aucune fusion à blanc ne voit
+
+Les deux piles du §1 sont des dépendances d'ancestralité. Il en existe une autre, **sémantique**,
+mesurée le 20/12 en fusionnant pour voir :
+
+```
+manifeste-87510cea-20261219   SEUL, sur l'assemblage :
+  fusion                      aucun conflit
+  chargement du manifeste     ÉCHEC
+  « entities.3.publicationStatus : expected one of internal_only | candidate |
+    public_marketable | risky | unsupported | forbidden »
+```
+
+Le manifeste de décembre déclare des statuts du vocabulaire **v4** (`public_beta`) ; le vocabulaire
+**v3** de `lib/product-manifest/status-axes.ts` les refuse. Ce fichier n'est modifié que par
+`vocabulaire-v4`. **Le ré-épinglage « minimal » n'est donc pas le lot prudent qu'il paraît : seul,
+il rend le manifeste épinglé illisible et casse tous ses consommateurs.** Il ne se publie qu'avec
+`vocabulaire-v4`.
+
+Avec `vocabulaire-v4`, tout charge (`tsc` 0) — et **deux cas rougissent, comme ils le doivent** :
+
+```
+× ces listes valent contre UN épinglage, et c'est celui-ci
+    « le manifeste épinglé a changé : 87510cea8 au lieu de d1b8b5055 »
+× les annonces NON AUTORISÉES sont exactement celles que l'on connaît
+    six refus deviennent trois
+```
+
+C'est le témoin de portée du groupe C de `tests/lim-matrice.test.ts`, écrit pour cela : il exige
+que les listes d'écarts soient **recalculées avant d'être présentées** quand le manifeste sous
+elles change. **Publier l'import demande donc de recalculer la matrice dans le même lot.** Le
+travail est borné — trois listes — mais il n'est pas fait, et aucun des deux lots ne le porte.
+
 ---
 
 ## 3. Ce que chaque lot change pour un visiteur
@@ -113,6 +153,38 @@ est vert. **Un assemblage ne se mesure pas sur les restes du précédent.**
 
 **Six des treize ne changent rien de visible.** Ce sont des gardes. Elles ne valent pas moins : ce
 sont elles qui empêchent les sept autres de dériver sans qu'on le sache.
+
+### Les quinze lots, et ce qui les retient
+
+Quinze branches portent un travail des 19 et 20 décembre. **Treize sont dans l'assemblage ; deux ne
+le sont pas**, et la raison est au §2 bis.
+
+| lot | la décision qui l'a demandé | dans l'assemblage |
+|---|---|---|
+| `h1-accueil-fr` | vision cible, 12/12 | oui |
+| `garde-un-seul-moteur` | 20/12 | oui |
+| `fixtures-hors-export` | 20/12 | oui |
+| `cgv-19-4-langue` | — aucune citée | oui |
+| `insights-promesse-exacte` | — aucune citée | oui |
+| `nav-entree-commerciale` | `NAV`, 20/12 | oui |
+| `phrase-tarifs-fr` | arbitrage de forme, 19/12 | oui |
+| `cta-locale` | `CTA`, 20/12 | oui |
+| `tarifs-entree-produit` | `ACQ10-07`, 20/12 | oui |
+| `lim-matrice` | `LIM`, 20/12 | oui |
+| `gardes-copie-une-declaration` | — aucune citée | oui |
+| `request-measurement` | — aucune citée | oui |
+| `catalogue-epingle` | 20/12 (canal arbitré) | oui |
+| `vocabulaire-v4` | — | **non** — demande le recalcul de la matrice |
+| `manifeste-87510cea-20261219` | — | **non** — illisible sans `vocabulaire-v4` |
+
+**Sur « bloqué par une décision de Marc », je ne peux pas répondre pour chaque lot, et je préfère le
+dire.** Ce tableau rapporte ce que chaque lot DÉCLARE dans ses propres messages de commit. Dix
+citent une décision qui les a demandés ; aucun ne déclare attendre une décision pour être fusionné,
+hors les deux exclus. **L'absence d'une déclaration n'est pas la preuve d'une absence de blocage** :
+si une lane tient un registre de blocages, c'est lui qui fait foi, pas cette colonne.
+
+Ce que je peux affirmer : **la fusion de chacun des treize est elle-même une décision de Marc**,
+parce qu'une fusion dans `main` est une publication. C'est vrai sans exception et sans registre.
 
 ---
 
@@ -160,10 +232,12 @@ catalogue.
 ### 4.5 Le manifeste épinglé date d'août
 
 `pnpm lim:fraicheur` sort en 1 : `product-manifest/` épingle `d1b8b5055 · 2026-08-08 · v3 · 16
-entités` alors que `site/vocabulaire-v4` en porte un du `2026-12-19` · v4 · 40 entités. Ce lot
-d'import **n'est pas dans l'assemblage** : il est bloqué par trois décisions éditoriales. Sept des
-dix verdicts de la matrice changent entre les deux épinglages, et le témoin de portée du groupe C
-rougira le jour de la fusion — c'est voulu.
+entités` alors que `site/vocabulaire-v4` en porte un du `2026-12-19` · v4 · 40 entités. Les deux
+lots d'import **ne sont pas dans l'assemblage**, pour la raison mesurée au §2 bis.
+
+Mesuré : avec l'import, `lim:fraicheur` passe à **« À JOUR — aucun épinglage plus frais dans ce
+dépôt »**. La garde se referme donc d'elle-même le jour où l'import est publié ; elle n'ajoute
+aucune dette.
 
 ---
 
