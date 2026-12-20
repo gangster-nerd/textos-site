@@ -133,6 +133,19 @@ describe("C. les écarts sont nommés, pas tolérés en silence", () => {
     expect(orphelines, MESSAGE).toEqual(['index.html « déposé dans votre WordPress »']);
   });
 
+  test("AUCUNE capacité n'autorise la surface `pricing` — donc aucune prose de capacité n'y a sa place", () => {
+    // Mesuré le 20/12 : les surfaces réellement utilisées par le manifeste sont `faq`, `homepage`,
+    // `product_article` et `sales_copy`. Si une capacité venait à autoriser `pricing`, ce témoin
+    // rougit — et c'est le bon moment pour relire ce que les pages de tarifs ont le droit de dire.
+    const autorisantPricing = manifest.entities
+      .filter((e) => e.kind === "capability" && (e.allowedSurfaces ?? []).includes("pricing"))
+      .map((e) => e.id);
+    expect(
+      autorisantPricing,
+      "une capacité autorise désormais `pricing` : relire ce que /tarifs et /pricing annoncent",
+    ).toEqual([]);
+  });
+
   test("et la matrice dit ce qu'elle ne couvre PAS", () => {
     // Une matrice incomplète qui se présenterait comme complète serait pire que pas de matrice.
     const nonCouvertes = capacitesNonCouvertes({ annonces: ANNONCES, manifest });

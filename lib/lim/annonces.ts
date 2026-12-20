@@ -35,9 +35,39 @@
 // peut très bien rendre une annonce DÉCLARÉE et REFUSÉE, et c'est le cas le plus utile — il rend
 // l'écart lisible au lieu de le laisser dans une prose que rien ne relie.
 //
-// Ce n'est pas exhaustif tant que `annoncesManquantes` n'est pas vide. Une matrice incomplète qui
-// se présente comme complète serait pire que pas de matrice : ce module expose donc ce qu'il NE
-// couvre pas, et le banc exige que le compte soit connu plutôt que nul.
+// Ce n'est pas exhaustif tant que `capacitesNonCouvertes` n'est pas vide. Une matrice incomplète
+// qui se présente comme complète serait pire que pas de matrice : ce module expose donc ce qu'il
+// NE couvre pas, et le banc exige que le compte soit connu plutôt que nul.
+//
+// ──────────────────────────────────────────────────────────────────────────────────
+// CE QUE CE MODULE NE DOIT PAS COUVRIR, parce qu'une garde le couvre DÉJÀ — mesuré le 20/12 avant
+// d'écrire la suite, et ça a changé le livrable.
+//
+// Les pages de MÉTHODE et la FAQ DÉCLARENT leurs capacités dans leur frontmatter :
+//
+//   content/methodology/authority-presence.md        5 capabilityIds
+//   content/methodology/direct-indirect-total.md     4
+//   content/methodology/measurement-quality-ledger.md 2
+//   content/methodology/not-observable-is-not-zero.md 3
+//   content/faq/does-textos-automatically-verify-claims.md  1  (claim-evidence-layer)
+//
+// Et `tests/methodology-cluster.test.ts:70-96` vérifie déjà, pour chacune, qu'elle est
+// commercialisable sur `product_article` ; `lib/content/content-gates.ts:36-54` tient la même
+// règle pour la chaîne de contenu. **Les déclarer ici serait une seconde déclaration de la même
+// règle** — exactement la faute que ce dépôt retire depuis deux jours (`TARIFS_PAR_LOCALE` privée
+// dans deux composants, `LOCALISED_DOCUMENTS` recopié pour `hreflang`, deux jeux concurrents de
+// règles de copie commerciale qui ne s'accordent pas sur une chaîne livrée).
+//
+// LA CONTRIBUTION PROPRE DE CETTE MATRICE EST DONC ÉTROITE ET PRÉCISE : les surfaces dont la prose
+// NE DÉCLARE RIEN. Mesuré : `app/(fr)/tarifs/page.tsx`, `app/(en)/pricing/page.tsx` et
+// `legal/offres-et-tarifs.md` portent zéro `capabilityIds`, et les deux accueils aussi. C'est là,
+// et seulement là, qu'une annonce peut vivre sans que rien ne la relie à une capacité.
+//
+// UN INVARIANT QUE LA MESURE A DONNÉ EN PASSANT : AUCUNE capacité du manifeste épinglé n'autorise
+// la surface `pricing`, et aucune claim du registre ne la mentionne. Les surfaces réellement
+// utilisées sont `faq`, `homepage`, `product_article` et `sales_copy`. Donc toute prose de
+// capacité qui apparaîtrait sur `/tarifs` ou `/pricing` serait non autorisée par construction —
+// le banc le tient.
 
 import type { PublicSurface } from "@/lib/product-manifest/status-axes";
 import type { ContentLocale } from "@/lib/i18n/locales";
