@@ -64,9 +64,16 @@ https://textos-site-jrv886dhh-marcprp-5751s-projects.vercel.app     READY · 829
   /legal/cgv   HTTP 302  →  idem
 ```
 
-Chaque poussée de la branche redéploie et remplace l'URL. **Celle-ci est celle de la tête du
-candidat** ; les Previews des états antérieurs existent encore et ne doivent pas être citées —
-même règle que pour les reçus.
+**Et je cesse de courir après l'URL.** Chaque poussée redéploie et en crée une nouvelle ; j'ai
+corrigé celle citée une fois, et le commit de correction l'a périmée à son tour. La référence
+stable n'est pas une URL, c'est **la branche** : la Preview à ouvrir est toujours **le dernier
+déploiement de `candidat/consolide-20261221`**, que le tableau de bord Vercel donne en un clic.
+
+Ce qui ne périme pas, en revanche, et qui est la seule chose qui compte ici :
+
+> **la protection ne dépend pas du déploiement.** Le projet porte
+> `ssoProtection: { deploymentType: "preview" }` — **toute** Preview l'exige, celle-ci comme les
+> suivantes. Je n'ai modifié aucun réglage, et aucune poussée ne peut l'affaiblir.
 
 **Aucun contenu n'est servi sans authentification.** La protection n'a pas été ajoutée par moi :
 le projet porte `ssoProtection: { deploymentType: "preview" }`, donc **toute** Preview l'exige, et
