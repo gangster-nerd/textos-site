@@ -56,12 +56,17 @@ gardes de copie. Détail au §4.
 ## 1. La Preview privée, et sa protection MESURÉE
 
 ```
-https://textos-site-hmt01rgrs-marcprp-5751s-projects.vercel.app     READY · 3b4ef6384
+https://textos-site-jrv886dhh-marcprp-5751s-projects.vercel.app     READY · 829c791
 
   /            HTTP 302  →  « Protected by Vercel Authentication »
   /robots.txt  HTTP 302  →  idem
   /tarifs      HTTP 302  →  idem
+  /legal/cgv   HTTP 302  →  idem
 ```
+
+Chaque poussée de la branche redéploie et remplace l'URL. **Celle-ci est celle de la tête du
+candidat** ; les Previews des états antérieurs existent encore et ne doivent pas être citées —
+même règle que pour les reçus.
 
 **Aucun contenu n'est servi sans authentification.** La protection n'a pas été ajoutée par moi :
 le projet porte `ssoProtection: { deploymentType: "preview" }`, donc **toute** Preview l'exige, et
