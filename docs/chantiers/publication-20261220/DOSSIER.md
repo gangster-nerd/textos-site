@@ -49,15 +49,21 @@ dans le dépôt ne l'impose.
 ```
 branche    proposition/assemblage-20261220
 base       5e25246   (origin/main, figé depuis le 13/12 17:59 UTC)
-SHA        c592978d2c76cc6d6c65c7800f30cee7337c563b   (la TÊTE, ce dossier compris)
-contenu    13 lots · 10 fusions · 34 commits
-reçu       .artifacts/local-ci/c592978d2c76cc6d6c65c7800f30cee7337c563b.json   result: pass
+SHA        1343aefe5de1db03a1e58c8cc1a9616db55f5ed8
+contenu    13 lots · 10 fusions · 36 commits
+reçu       .artifacts/local-ci/1343aefe5de1db03a1e58c8cc1a9616db55f5ed8.json   result: pass
 ```
 
-Un premier reçu avait été pris sur `0f4e0142`, avant que ce dossier soit commité. **Un reçu qui ne
-correspond pas à la tête de la branche est exactement la réserve que Continuité oppose à `main` ;
-je ne l'ai pas reproduite ici.** `ci:local` a donc été relancé sur la tête, et c'est ce reçu-là qui
-compte. Le premier reste sur le disque et ne doit pas être cité.
+**Trois reçus ont été pris, et seul le dernier vaut.** `0f4e0142` portait l'assemblage avant que ce
+dossier existe ; `c592978` le portait avant les deux dernières sections. Chaque fois que le dossier
+s'est enrichi, la tête a bougé et le reçu a cessé de la désigner. **Un reçu qui ne correspond pas à
+la tête de sa branche est exactement la réserve opposée à `main` ; la reproduire dans le dossier qui
+la rapporte aurait été une ironie coûteuse.** Les deux premiers restent sur le disque et ne doivent
+pas être cités.
+
+Ce reçu-ci porte la tête **au moment où le code et le dossier sont complets**. Si le dossier est
+modifié ensuite, il faudra en reprendre un — et ce n'est pas une formalité : c'est la seule chose
+qui distingue « un reçu existe » de « un reçu existe pour cet état-là ».
 
 ### Ce que le reçu atteste
 
