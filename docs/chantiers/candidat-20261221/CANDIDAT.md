@@ -8,7 +8,8 @@ l'interdiction d'indexation »*.
 ```
 branche   candidat/consolide-20261221
 base      5e25246  (origin/main, INCHANGÉ)
-contenu   15 lots  —  les 13 de l'assemblage, l'import et son recalcul, le contact raccordé
+contenu   16 lots  —  les 13 de l'assemblage, l'import (2 branches), son recalcul, le contact
+          raccordé.  Compté comme « branches site/ en avance sur main et contenues ici ».
 manifeste 87510cea8 · 2026-12-19 · v4 · 40 entités   (au lieu de d1b8b5055 · 08/08 · v3 · 16)
 ```
 
@@ -16,7 +17,7 @@ manifeste 87510cea8 · 2026-12-19 · v4 · 40 entités   (au lieu de d1b8b5055 �
 
 ## SI VOUS NE LISEZ QU'UNE PAGE
 
-**Ce que c'est.** Quinze correctifs de la vitrine, assemblés sur une branche, déployés en Preview
+**Ce que c'est.** Seize correctifs de la vitrine, assemblés sur une branche, déployés en Preview
 privée protégée. `main` n'est pas touché. Rien n'est publié. Le tout est prêt à recevoir une
 décision de publication, pas à la remplacer.
 
@@ -121,7 +122,7 @@ Ils épinglaient les faits du manifeste d'août. **Ils sont antérieurs à ce lo
 | `CTC-6` ×2 | — | **ils étaient mal bâtis**, voir ci-dessous |
 | `CTC-7` | — | idem |
 
-Un seizième lot a rejoint le candidat après coup : **`site/contact-raccorde`** (`ACQ10-04`). Il
+Un dernier lot a rejoint le candidat après coup : **`site/contact-raccorde`** (`ACQ10-04`). Il
 raccorde les cinq emplois du canal de contact du contrat à une seule valeur commitée, **sans la
 choisir** — elle reste `null`, et le marqueur `[[CONTACT-À-DÉFINIR]]` reste donc servi. Dossier :
 `docs/chantiers/contact-contrat-20261221/DOSSIER.md`.
