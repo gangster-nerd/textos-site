@@ -16,6 +16,9 @@
 //                   éditoriale » de l'autorité : aucun des trois autres actes ne la mesure,
 //                   puisqu'ils la laissent à `index`.
 //   --sans-markdown  avec `--certifie` : tout est en règle SAUF la source Markdown.
+//   --brouillon     avec `--certifie` : tout est en règle SAUF l'acte éditorial — le document
+//                   est un BROUILLON. Sert le cas discriminant de l'acte 0 : l'autorité refuse
+//                   son canonical, là où `legal.html` n'en pose simplement jamais.
 //                   La porte de fidélité la cherche à `content/insights/<slug>.md`
 //                   (insight-indexable.ts:121) et rend `fidelity-not-measured` sans elle.
 //                   C'est le cas de L'ARTICLE NÉ DE L'API : publié, certifié, et jamais
@@ -85,6 +88,15 @@ function main(): void {
   const certifie = process.argv.includes("--certifie");
   const sansMarkdown = process.argv.includes("--sans-markdown");
   const intentionNoindex = process.argv.includes("--intention-noindex");
+  // AJOUTÉ LE 20/12/2026, pour remplacer un cas que la décision de Marc retire.
+  // L'acte 0 nommait `reference-preview/quality-ledger-observation` comme SON cas
+  // discriminant : un BROUILLON dont l'autorité refuse le canonical, par opposition à une page
+  // qui n'en pose jamais. Les fixtures de conformité ne sont plus exportées, et c'était la
+  // SEULE page de brouillon que l'export public portait — précisément l'anomalie corrigée.
+  // Sans remplacement, l'assertion de l'acte 0 passerait au vert sur un fichier absent : verte
+  // pour la mauvaise raison, c'est-à-dire sans rien mesurer. Le brouillon est donc fabriqué,
+  // comme le reste du banc, au lieu d'être emprunté à une page qui n'aurait pas dû être là.
+  const brouillon = process.argv.includes("--brouillon");
   if (!certifie && !process.argv.includes("--non-certifie")) {
     throw new Error("mode requis : --certifie ou --non-certifie");
   }
@@ -97,12 +109,21 @@ function main(): void {
   if (intentionNoindex && sansMarkdown) {
     throw new Error("--intention-noindex et --sans-markdown ensemble : deux causes de refus, aucune isolée");
   }
+  if (brouillon && (intentionNoindex || sansMarkdown)) {
+    throw new Error("--brouillon s'emploie seul : le combiner ajouterait une seconde cause de refus");
+  }
   temoinRepertoirePropre();
   mkdirSync(CORPUS, { recursive: true });
   const d = fabriquer(certifie);
   if (intentionNoindex) {
     // UNE seule chose change par rapport au document pleinement éligible de l'acte 2.
     (d.seo as { indexingIntent: string }).indexingIntent = "noindex";
+  }
+  if (brouillon) {
+    // UNE seule chose change par rapport au document pleinement éligible : l'acte éditorial.
+    // Les quatre portes et la provenance restent en règle, pour que le refus du canonical soit
+    // attribuable à la PUBLICATION seule et à rien d'autre.
+    (d.truth as { publicationStatus: string }).publicationStatus = "draft";
   }
   writeFileSync(path.join(CORPUS, FICHIER), `${JSON.stringify(d, null, 2)}\n`);
 

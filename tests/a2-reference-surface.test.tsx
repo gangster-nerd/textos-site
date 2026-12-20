@@ -337,8 +337,13 @@ describe("A2 — REFERENCE surface", () => {
       "lib/content-surface-engine/conversion/resolve-reference-cta.ts",
       "lib/content-surface-engine/instrumentation/attribution.ts",
       "lib/content-surface-engine/instrumentation/events.ts",
-      // Résolu, pas écrit en dur : la route vit dans son groupe de locale (`app/(en)/…`).
-      requirePageFile(["reference-preview", "[slug]"]),
+      // La ROUTE `/reference-preview/[slug]` était ici jusqu'au 20/12/2026, résolue et non
+      // écrite en dur. Marc a décidé que les fixtures de conformité ne sont plus exportées, et
+      // `output: "export"` refuse une route dynamique sans paramètres : la route a donc été
+      // supprimée. L'hygiène qu'elle portait est reportée sur le fichier d'intégration qui
+      // reste et qui câble les mêmes fixtures. L'assertion ne perd pas son objet, elle change
+      // de fichier.
+      "lib/content-surface-engine/site-integration/preview-catalog.ts",
     ];
     const forbidden = [
       "NativeCompositionPlan",
@@ -378,6 +383,11 @@ describe("A2 — REFERENCE surface", () => {
   });
 
   it("(bonus) preview catalog files exist", () => {
-    expect(resolvePageFile(REPO_ROOT, ["reference-preview", "[slug]"])).not.toBeNull();
+    // La route a été supprimée le 20/12 (décision de Marc : les fixtures ne sont plus
+    // exportées). Le CATALOGUE, lui, reste — il est le banc SURFACE_PASS que ce fichier rend
+    // et compare. C'est lui que le nom de ce témoin désigne, et c'est lui qu'il vérifie
+    // désormais. `tests/fixtures-hors-export.test.ts` tient l'autre moitié : rien n'est servi.
+    expect(existsSync(path.join(REPO_ROOT, "lib/content-surface-engine/site-integration/preview-catalog.ts"))).toBe(true);
+    expect(resolvePageFile(REPO_ROOT, ["reference-preview", "[slug]"])).toBeNull();
   });
 });

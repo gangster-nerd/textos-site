@@ -56,14 +56,23 @@ echo "════ ACTE 0 — aucune page n'hérite du canonical de l'accueil �
 #
 # Deux cas nommés, parce qu'une assertion générale seule ne distinguerait pas une correction
 # d'une suppression :
-#   legal.html                                     ne pose jamais de canonical
-#   reference-preview/quality-ledger-observation   un BROUILLON dont l'autorité REFUSE le
-#                                                  canonical — le cas que notre propre lot a
-#                                                  créé : omettre rendait l'accueil, pas rien
+#   legal.html                     ne pose jamais de canonical
+#   le BROUILLON fabriqué          un document dont l'autorité REFUSE le canonical — le cas que
+#                                  notre propre lot a créé : omettre rendait l'accueil, pas rien
 # Et un TÉMOIN POSITIF : l'accueil, lui, doit toujours poser le sien. Sans lui, supprimer tous
 # les canonical du site rendrait cet acte vert.
+#
+# LE CAS DISCRIMINANT EST FABRIQUÉ DEPUIS LE 20/12, et il était EMPRUNTÉ avant. Il pointait
+# `reference-preview/quality-ledger-observation`, la seule page de brouillon que l'export
+# public portait. Marc a décidé que les fixtures de conformité ne sont plus exportées — donc
+# ce fichier n'existe plus, et `canon_de` sur un fichier absent rend la chaîne vide, c'est-à-dire
+# EXACTEMENT le résultat attendu. L'assertion serait passée au vert sans rien mesurer. Le banc
+# fabrique désormais son brouillon, comme il fabrique déjà les documents des actes 1 et 2 : une
+# épreuve ne doit pas dépendre d'une page dont l'existence est une anomalie.
+npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie --brouillon > /dev/null 2>&1
 construire; CODE=$?
 [ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; exit 1; }
+test -f "$PAGE" || { echo "   ÉCHEC : le brouillon fabriqué n'est pas exporté — l'acte 0 ne mesure rien"; exit 1; }
 
 RACINE="https://epreuve.invalid"
 # `|| true` n'est pas une politesse : `grep` rend 1 quand il ne trouve rien, et « ne rien
@@ -73,7 +82,7 @@ canon_de() { grep -oE 'rel="canonical" href="[^"]*"' "$1" 2>/dev/null | head -1 
 
 C_ACCUEIL=$(canon_de out/index.html)
 C_LEGAL=$(canon_de out/legal.html)
-C_BROUILLON=$(canon_de out/reference-preview/quality-ledger-observation.html)
+C_BROUILLON=$(canon_de "$PAGE")
 USURPATRICES=0
 for f in $(find out -name '*.html'); do
   [ "$f" = "out/index.html" ] && continue
@@ -85,7 +94,7 @@ done
 
 echo "   accueil                    : ${C_ACCUEIL:-(aucun)}"
 echo "   legal                      : ${C_LEGAL:-(aucun)}"
-echo "   brouillon reference-preview: ${C_BROUILLON:-(aucun)}"
+echo "   brouillon fabriqué         : ${C_BROUILLON:-(aucun)}"
 echo "   pages usurpant l'accueil   : $USURPATRICES"
 echo
 echo "   ── verdict de l'acte 0 ──"
