@@ -134,8 +134,53 @@ Avec `vocabulaire-v4`, tout charge (`tsc` 0) — et **deux cas rougissent, comme
 
 C'est le témoin de portée du groupe C de `tests/lim-matrice.test.ts`, écrit pour cela : il exige
 que les listes d'écarts soient **recalculées avant d'être présentées** quand le manifeste sous
-elles change. **Publier l'import demande donc de recalculer la matrice dans le même lot.** Le
-travail est borné — trois listes — mais il n'est pas fait, et aucun des deux lots ne le porte.
+elles change.
+
+**Ce recalcul est fait** : `site/matrice-contre-87510cea` (= `lim-matrice` + `vocabulaire-v4`).
+
+```
+REFUSÉES contre d1b8b5055 (08/08)          REFUSÉES contre 87510cea8 (19/12)
+  en.html:structured-generation              index.html:opportunity-brief
+  index.html:opportunity-brief               legal/offres-et-tarifs:re-observation-plan
+  index.html:re-observation-plan             legal/offres-et-tarifs:structured-generation
+  index.html:structured-generation
+  legal/offres-et-tarifs:re-observation-plan     autorisées  3 → 7
+  legal/offres-et-tarifs:structured-generation   refusées    6 → 3
+                                                 orphelines  1 → 0
+```
+
+**Les trois qui tombent sont les promesses de PAGE D'ACCUEIL**, en français et en anglais :
+`structured-generation` et `re-observation-plan` sont passées `public_beta` et autorisent
+`homepage`. L'accueil ne promet plus rien que le produit ne publie.
+
+**Les trois qui restent, pour deux raisons qu'il ne faut pas confondre :** `opportunity-brief` est
+`internal_only` avec zéro surface, en août comme en décembre — c'est le seul refus qui traverse les
+deux épinglages ; les deux lignes de l'**annexe** restent refusées bien que leurs capacités soient
+`public_beta`, parce qu'elles autorisent `homepage` et **pas** `sales_copy`.
+
+**Et une correction de ma part.** J'avais annoncé que le seul réépinglage levait l'orpheline
+« déposé dans votre WordPress ». Faux : la matrice a continué de la rendre ORPHELINE après l'import,
+parce que le verdict se calcule sur ce que **l'annonce** déclare, pas sur ce que le manifeste
+contient. La capacité existe bien (`workspace-scoped-wordpress-draft`, `implemented`,
+`public_beta`, `homepage`) — mais rien ne l'y reliait. **Une capacité qui existe est une condition
+nécessaire, jamais suffisante.** Le lien est posé dans le lot de recalcul.
+
+### Ce que l'import demande ENCORE, et qui n'est pas dans mon périmètre
+
+Mesuré sur `origin/site/vocabulaire-v4` **seul**, donc antérieur au recalcul :
+
+```
+content:verify   5 échecs sur 3 bundles
+                   3 décisions éditoriales attendues (product_proof, faq, methodology ;
+                     « NO_CHANGE accepté »)
+                   2 bundles épinglant encore d1b8b5055, à ré-synchroniser
+vitest           7 cas rouges — CTC-5, CTC-6 ×2, CTC-7, product-entry, product-manifest ×2
+```
+
+**Ces sept-là sont la même espèce que le mien** : des bancs qui épinglent les faits du manifeste
+d'août et que personne n'a recalculés. Le lot de recalcul n'en ajoute aucun — vérifié, sept avant
+comme après — mais il n'en retire aucun non plus. Ils doivent être comptés dans ce que l'import
+demande.
 
 ---
 
@@ -151,11 +196,36 @@ travail est borné — trois listes — mais il n'est pas fait, et aucun des deu
 | `nav-entree-commerciale` | **Tarifs** / **Pricing** apparaissent dans l'en-tête et le pied de page. |
 | `phrase-tarifs-fr` | Une phrase de la page Tarifs française change. |
 | `cta-locale` | Le CTA produit parle français sur les pages françaises. |
-| `tarifs-entree-produit` | L'entrée vers le produit apparaît sur les pages Tarifs et Pricing. |
+| `tarifs-entree-produit` | L'entrée vers le produit apparaît sur les pages Tarifs et Pricing. **Elle ne transporte PAS l'offre choisie** — voir ci-dessous. |
 | `lim-matrice` | Rien de visible : la matrice d'annonces et la garde de fraîcheur du manifeste. |
 | `gardes-copie-une-declaration` | Rien de visible : une seule déclaration des règles de copie, appliquée à la copie servie. |
 | `request-measurement` | `/request-measurement/received` n'affirme plus une réception impossible. |
 | `catalogue-epingle` | Rien de visible : les trois prix publics acquièrent une autorité vérifiée. |
+
+### Une correction, parce qu'elle changerait ce que Marc croit acquis
+
+Il m'a été relayé que `site/tarifs-entree-produit` serait « **la dernière exigence manquante
+d'`ACQ10-02`** », celle de « choisir une offre depuis son tarif ». **Vérifié à la source, c'est
+faux**, et l'écrire dirait à Marc qu'un critère de réception est fermé alors qu'il ne l'est pas.
+
+Le lot le dit lui-même, dans son propre message de commit :
+
+> « **CE QU'IL NE FAIT PAS, ET QUI EST `ACQ10-02`** : porter l'offre, le montant, la périodicité et
+> la devise jusqu'à un checkout. `entry-handoff@1` ne transporte qu'une intention fermée
+> (`measure` | `sign_in`) et son attribution. »
+
+Et le contrat le confirme, compté dans `lib/conversion/product-entry.ts` :
+
+```
+planId  0     offer  0     amount  0     price  0     interval  0     currency  0
+intent  fermé à deux valeurs : measure | sign_in
+```
+
+**Un visiteur qui clique depuis `/tarifs` arrive dans le produit sans son offre.** Ce lot satisfait
+`ACQ10-07` — un chemin effectif existe — et laisse `ACQ10-02` entier. Le fermer demande d'étendre
+`entry-handoff@1` d'un champ (`planId`), ce qui est **une décision de contrat entre deux dépôts**,
+pas une modification de page. Et un « Choisir cette offre » qui perdrait l'offre en chemin serait
+la simulation qu'`ACQ10-05` interdit.
 
 **Six des treize ne changent rien de visible.** Ce sont des gardes. Elles ne valent pas moins : ce
 sont elles qui empêchent les sept autres de dériver sans qu'on le sache.
