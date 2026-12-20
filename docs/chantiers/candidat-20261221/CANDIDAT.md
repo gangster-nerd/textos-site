@@ -8,9 +8,47 @@ l'interdiction d'indexation »*.
 ```
 branche   candidat/consolide-20261221
 base      5e25246  (origin/main, INCHANGÉ)
-contenu   14 lots  —  les 13 de l'assemblage + l'import et son recalcul
+contenu   15 lots  —  les 13 de l'assemblage, l'import et son recalcul, le contact raccordé
 manifeste 87510cea8 · 2026-12-19 · v4 · 40 entités   (au lieu de d1b8b5055 · 08/08 · v3 · 16)
 ```
+
+---
+
+## SI VOUS NE LISEZ QU'UNE PAGE
+
+**Ce que c'est.** Quinze correctifs de la vitrine, assemblés sur une branche, déployés en Preview
+privée protégée. `main` n'est pas touché. Rien n'est publié. Le tout est prêt à recevoir une
+décision de publication, pas à la remplacer.
+
+**La seule chose qui a changé de nature.** Actualiser le manifeste produit — ce que le mandat
+demande — **ouvre la porte produit de l'entrée commerciale**. Les trois capacités du self-serve
+étaient absentes du manifeste d'août ; celui de décembre les déclare `public_marketable`. Le code
+dit de cette condition : *« C'est la décision de publication de Marc, côté produit ; le site ne
+peut pas la prendre à sa place »* — **le produit l'a prise.**
+
+> Rien de nouveau n'est servi pour autant, parce qu'une deuxième condition manque
+> (`PRODUCT_ENTRY_URL`, non configurée). **Mais la vitrine était protégée par la déclaration du
+> produit ; elle ne l'est plus que par une variable d'environnement non posée.** Un témoin rougit
+> si elle est posée. Détail au §2.
+
+**Ce qui n'est pas vert, et pourquoi je ne l'ai pas réparé.** Deux cas de test échouent dans le
+candidat. Ils ne viennent pas des correctifs : ils viennent de l'actualisation du manifeste, et les
+réparer demanderait deux **actes de déclaration** qui ne m'appartiennent pas —
+
+1. **déclarer 24 capacités au registre du site**, soit 24 décisions sur ce que la vitrine
+   s'autorise à affirmer sur le produit ;
+2. **réépingler la provenance de 17 documents**, ce qui affirmerait que les preuves de chacun
+   résolvent contre le produit de décembre. Je ne l'ai pas vérifié document par document, **donc
+   je ne l'affirme pas**.
+
+Les deux rouges disent la vérité sur ce qui manque. Un candidat qui les cacherait serait moins
+vérifiable, pas plus. Détail au §3.
+
+**Ce qu'il faut décider.** Trois décisions éditoriales de contenu, la valeur du canal de contact du
+contrat, et ce que le candidat laisse ouvert : `ACQ10-02`, les modalités d'offres, le périmètre des
+gardes de copie. Détail au §4.
+
+---
 
 ---
 
@@ -83,6 +121,11 @@ Ils épinglaient les faits du manifeste d'août. **Ils sont antérieurs à ce lo
 | `CTC-6` ×2 | — | **ils étaient mal bâtis**, voir ci-dessous |
 | `CTC-7` | — | idem |
 
+Un seizième lot a rejoint le candidat après coup : **`site/contact-raccorde`** (`ACQ10-04`). Il
+raccorde les cinq emplois du canal de contact du contrat à une seule valeur commitée, **sans la
+choisir** — elle reste `null`, et le marqueur `[[CONTACT-À-DÉFINIR]]` reste donc servi. Dossier :
+`docs/chantiers/contact-contrat-20261221/DOSSIER.md`.
+
 **CTC-6 et CTC-7 n'étaient pas périmés, ils étaient mal bâtis.** Ils éprouvaient la logique de la
 porte en la lisant par accident sur l'état du manifeste : « capacités requises absentes » était une
 propriété du manifeste d'août, pas une hypothèse du cas. CTC-7 ajoutait même des entités
@@ -149,8 +192,8 @@ mais c'est un travail à faire, pas un `sed`.
 
 ```
 tsc --noEmit    0
-vitest run      83 / 84 fichiers · 1505 tests · 2 rouges, nommés au §3
-build preview   OK · 39 pages
+vitest run      84 / 85 fichiers · 1511 tests · 2 rouges, nommés au §3
+build preview   OK
 robots.txt      User-Agent: *  /  Disallow: /
 Preview         READY · 302 sur toutes les routes testées sans authentification
 main            5e25246 — INCHANGÉ
