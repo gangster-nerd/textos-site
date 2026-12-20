@@ -31,7 +31,8 @@
     "empreintes:relever": "tsx scripts/empreintes-pages.ts relever",
     "empreintes:comparer": "tsx scripts/empreintes-pages.ts comparer",
     "empreintes:verifier": "tsx scripts/empreintes-pages.ts verifier",
-    "lim:matrice": "tsx scripts/lim-matrice.ts"
+    "lim:matrice": "tsx scripts/lim-matrice.ts",
+    "lim:fraicheur": "tsx scripts/lim-fraicheur.ts"
   },
   "dependencies": {
     "@types/mdast": "^4.0.4",
