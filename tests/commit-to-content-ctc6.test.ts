@@ -73,8 +73,24 @@ describe("CTC-6 — selfServeCtaGate utilise les capacités explicites", () => {
     ]);
   });
 
+  // CES DEUX CAS ÉPROUVAIENT LA LOGIQUE DE LA PORTE, et ils la lisaient par accident sur l'ÉTAT du
+  // manifeste épinglé : « capacités requises absentes » était vrai du manifeste d'août, où les trois
+  // étaient ABSENTES. Le manifeste du 19/12 les porte, toutes `public_marketable` — donc ces cas
+  // mesuraient une absence, pas un comportement, et ils sont passés au rouge le jour où le produit
+  // a publié le self-serve.
+  //
+  // Ils construisent désormais un manifeste SANS ces trois capacités et éprouvent ce qu'ils ont
+  // toujours voulu éprouver : la porte reste fermée quand elles manquent. Ils ne dépendent plus de
+  // ce que le produit publie, et ne se repérimeront pas au prochain épinglage.
+  const sansSelfServe = {
+    ...pinnedManifest,
+    entities: pinnedManifest.entities.filter(
+      (e) => !(SELF_SERVE_REQUIRED_CAPABILITIES as readonly string[]).includes(e.id),
+    ),
+  };
+
   it("capacités requises absentes + aucune activation proposée → GREEN eligible=false", () => {
-    const gate = selfServeCtaGate({ manifest: pinnedManifest, activationProposed: false });
+    const gate = selfServeCtaGate({ manifest: sansSelfServe, activationProposed: false });
     expect(gate.status).toBe("green");
     expect(gate.eligible).toBe(false);
     expect(gate.activationProposed).toBe(false);
@@ -82,7 +98,7 @@ describe("CTC-6 — selfServeCtaGate utilise les capacités explicites", () => {
   });
 
   it("capacités requises absentes + activation proposée → RED", () => {
-    const gate = selfServeCtaGate({ manifest: pinnedManifest, activationProposed: true });
+    const gate = selfServeCtaGate({ manifest: sansSelfServe, activationProposed: true });
     expect(gate.status).toBe("red");
     expect(gate.eligible).toBe(false);
     expect(gate.activationProposed).toBe(true);

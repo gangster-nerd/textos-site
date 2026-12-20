@@ -247,14 +247,25 @@ describe("CTC-5 — commit-to-content n'est pas une capacité TextOS", () => {
 });
 
 describe("CTC-5 — self-serve fail-closed", () => {
-  it("truth-check, grounded-truth-check et structured-generation restent internal_only", () => {
-    for (const id of ["truth-check", "grounded-truth-check", "structured-generation"]) {
-      const entity = pinnedManifest.entities.find((e) => e.id === id);
-      // grounded-truth-check et structured-generation ne sont pas dans le manifeste (Gutenberg
-      // additions R2 non intégrées) — l'absence = PRIVATE aussi.
-      if (entity) {
-        expect(entity.publicationStatus, `${id} doit rester internal_only`).toBe("internal_only");
-      }
+  // RECALCULÉ LE 21/12 CONTRE L'ÉPINGLAGE DU 19/12, et c'était un héritage, pas un dommage de ce
+  // lot : ce cas épinglait les faits du manifeste d'août et personne ne l'avait repris.
+  //
+  //                           août (d1b8b5055)   décembre (87510cea8)
+  //   truth-check             internal_only      internal_only          ← inchangé
+  //   grounded-truth-check    internal_only      public_beta
+  //   structured-generation   internal_only      public_beta
+  //
+  // `public_beta` n'est PAS `public_marketable` : le vocabulaire v4 distingue « publiable en bêta »
+  // de « commercialisable ». `isMarketable` et `selfServeCtaGate` testent l'ÉGALITÉ avec
+  // `public_marketable` (cf. `lib/capability-registry.ts:210`), donc ces deux capacités ne
+  // débloquent aucun CTA commercial. Ce que ce cas garde est exactement cela : elles ne doivent
+  // jamais devenir `public_marketable` sans décision.
+  it("truth-check reste internal_only ; les deux autres sont public_beta, jamais public_marketable", () => {
+    const statut = (id: string) => pinnedManifest.entities.find((e) => e.id === id)?.publicationStatus;
+    expect(statut("truth-check"), "truth-check a changé de statut").toBe("internal_only");
+    for (const id of ["grounded-truth-check", "structured-generation"]) {
+      expect(statut(id), `${id} a changé de statut`).toBe("public_beta");
+      expect(statut(id), `${id} est devenu COMMERCIALISABLE sans décision`).not.toBe("public_marketable");
     }
   });
 

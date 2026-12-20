@@ -224,6 +224,17 @@ describe("CTC-7 — editorialCandidates requis dans bundle + surfaces canoniques
 });
 
 describe("CTC-7 — self-serve exige surface commerciale", () => {
+  // LES TROIS CAPACITÉS SELF-SERVE SONT RETIRÉES DU SOCLE AVANT D'Y AJOUTER LES SYNTHÉTIQUES.
+  //
+  // Sans ce retrait, `[...pinnedManifest.entities, marketable("ui-measurement-launch", ["faq"])]`
+  // laissait DEUX entités du même identifiant, et `selfServeCtaGate` trouvait la VRAIE en premier.
+  // Le cas « restreinte à FAQ → eligible=false » mesurait alors la capacité réelle du manifeste, pas
+  // celle qu'il venait de fabriquer. Il tenait par l'ABSENCE de ces identifiants au manifeste
+  // d'août, et il est tombé le jour où le produit a publié le self-serve.
+  const SOCLE = pinnedManifest.entities.filter(
+    (e) => !["self-serve-onboarding", "authenticated-product-entry", "ui-measurement-launch"].includes(e.id),
+  );
+
   function mfWith(entities: ProductManifest["entities"]): ProductManifest {
     return { ...pinnedManifest, entities };
   }
@@ -241,7 +252,7 @@ describe("CTC-7 — self-serve exige surface commerciale", () => {
       knownLimits: [],
     });
     const manifest = mfWith([
-      ...pinnedManifest.entities,
+      ...SOCLE,
       marketable("self-serve-onboarding", ["homepage"]),
       marketable("authenticated-product-entry", ["sales_copy"]),
       marketable("ui-measurement-launch", ["faq"]), // pas de surface commerciale
@@ -264,7 +275,7 @@ describe("CTC-7 — self-serve exige surface commerciale", () => {
       knownLimits: [],
     });
     const manifest = mfWith([
-      ...pinnedManifest.entities,
+      ...SOCLE,
       marketable("self-serve-onboarding"),
       marketable("authenticated-product-entry"),
       marketable("ui-measurement-launch"),

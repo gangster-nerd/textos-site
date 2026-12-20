@@ -83,14 +83,39 @@ describe("entrée self-serve — copy et rendu", () => {
 });
 
 describe("entrée self-serve — état réel du site", () => {
-  test("le manifeste épinglé ne publie pas encore le self-serve : la porte est fermée", () => {
+  // ─── CE CAS DISAIT L'INVERSE JUSQU'AU 21/12, ET LE CHANGEMENT EST LE PLUS LOURD DU CANDIDAT ───
+  //
+  // Il affirmait « la porte est fermée », et c'était vrai du manifeste d'août : les trois capacités
+  // exigées y étaient ABSENTES. Le manifeste du 19/12 les porte, toutes trois
+  // `public_marketable` sur `homepage|faq` :
+  //
+  //   self-serve-onboarding        ABSENTE  →  public_marketable · homepage|faq
+  //   authenticated-product-entry  ABSENTE  →  public_marketable · homepage|faq
+  //   ui-measurement-launch        ABSENTE  →  public_marketable · homepage|faq
+  //
+  // L'en-tête de `lib/conversion/product-entry.ts` dit de cette condition : « C'est la décision de
+  // publication de Marc, côté produit ; le site ne peut pas la prendre à sa place. » **Le produit
+  // l'a prise.** Actualiser le manifeste épinglé ouvre donc la première des trois conditions de
+  // l'entrée commerciale, et ce n'est pas un effet de bord anodin d'un import de vocabulaire.
+  //
+  // CE QUI NE CHANGE PAS, et c'est le cas suivant qui l'atteste : rien de nouveau n'est SERVI. La
+  // deuxième condition — `PRODUCT_ENTRY_URL` — n'est pas configurée, donc aucune entrée ne rend.
+  // Mais la nature de ce qui protège la vitrine a changé : elle était protégée par la déclaration
+  // du produit, elle ne l'est plus que par une variable d'environnement non posée.
+  test("le manifeste épinglé publie le self-serve depuis l'import du 19/12 : la porte produit est OUVERTE", () => {
     const gate = selfServeCtaGate(loadPinnedManifest(process.cwd()));
-    expect(gate.eligible).toBe(false);
-    expect(gate.missingCapabilities.length).toBe(3);
+    expect(gate.eligible, "la porte produit s'est refermée : le manifeste a-t-il changé ?").toBe(true);
+    expect(gate.missingCapabilities, "une capacité self-serve a cessé d'être publiable").toEqual([]);
   });
 
   const HOME_HTML = path.resolve("out/index.html");
-  test.skipIf(!existsSync(HOME_HTML))("la page d'accueil exportée ne porte aucune entrée produit tant que la porte est fermée", () => {
-    expect(readFileSync(HOME_HTML, "utf8")).not.toContain("data-product-entry");
-  });
+  test.skipIf(!existsSync(HOME_HTML))(
+    "et RIEN n'est servi pour autant : sans `PRODUCT_ENTRY_URL`, aucune entrée ne rend",
+    () => {
+      // Le témoin qui compte vraiment. Si ce cas rougit sans que `PRODUCT_ENTRY_URL` ait été posée
+      // délibérément, une entrée commerciale vient d'apparaître sur la vitrine sans décision.
+      expect(process.env.PRODUCT_ENTRY_URL ?? "", "PRODUCT_ENTRY_URL est posée dans cette construction").toBe("");
+      expect(readFileSync(HOME_HTML, "utf8")).not.toContain("data-product-entry");
+    },
+  );
 });
