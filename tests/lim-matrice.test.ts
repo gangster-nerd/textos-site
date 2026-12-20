@@ -129,10 +129,10 @@ describe("C. les écarts sont nommés, pas tolérés en silence", () => {
   // silence pendant que le manifeste sous elles change. Si ce cas rougit, les trois listes de ce
   // groupe sont à recalculer AVANT d'être présentées à qui que ce soit.
   test("ces listes valent contre UN épinglage, et c'est celui-ci", () => {
-    expect(manifest.snapshotCommit.slice(0, 9), "le manifeste épinglé a changé").toBe("d1b8b5055");
-    expect(manifest.snapshotCommittedAt, "la date du manifeste épinglé a changé").toBe("2026-08-08");
-    expect(manifest.entities.length, "le nombre d'entités du manifeste épinglé a changé").toBe(16);
-    expect(manifest.statusVocabularyVersion, "le vocabulaire du manifeste épinglé a changé").toBe(3);
+    expect(manifest.snapshotCommit.slice(0, 9), "le manifeste épinglé a changé").toBe("87510cea8");
+    expect(manifest.snapshotCommittedAt, "la date du manifeste épinglé a changé").toBe("2026-12-19");
+    expect(manifest.entities.length, "le nombre d'entités du manifeste épinglé a changé").toBe(40);
+    expect(manifest.statusVocabularyVersion, "le vocabulaire du manifeste épinglé a changé").toBe(4);
   });
 
   test("les annonces NON AUTORISÉES sont exactement celles que l'on connaît", () => {
@@ -141,13 +141,14 @@ describe("C. les écarts sont nommés, pas tolérés en silence", () => {
       .map((r) => `${r.annonce.page}:${r.annonce.capabilityId}`)
       .sort();
     expect(refusees, MESSAGE).toEqual([
-      "en.html:structured-generation",
+      // LE SEUL REFUS QUI TRAVERSE LES DEUX ÉPINGLAGES. `opportunity-brief` est `internal_only`
+      // avec zéro surface autorisée en août comme en décembre : l'accueil promet au présent une
+      // capacité que le produit ne publie nulle part.
       "index.html:opportunity-brief",
-      "index.html:re-observation-plan",
-      "index.html:structured-generation",
-      // INCRÉMENT 3 : les deux lignes de l'ANNEXE sont plus lourdes que celles de l'accueil.
-      // Ce ne sont pas des promesses de page, ce sont des lignes de QUOTA d'un document qui
-      // engage — « c'est ce document qui définit ce qui est dû », dit-il lui-même.
+      // LES DEUX LIGNES DE L'ANNEXE restent refusées pour une autre raison : la capacité est
+      // `public_beta` et autorise `homepage`, mais PAS `sales_copy`. Ce ne sont pas des promesses
+      // de page, ce sont des lignes de QUOTA d'un document qui engage — « c'est ce document qui
+      // définit ce qui est dû », dit-il lui-même.
       "legal/offres-et-tarifs.html:re-observation-plan",
       "legal/offres-et-tarifs.html:structured-generation",
     ]);
@@ -158,7 +159,11 @@ describe("C. les écarts sont nommés, pas tolérés en silence", () => {
       .filter((r) => r.verdict === "annoncee_sans_capacite")
       .map((r) => `${r.annonce.page} « ${r.annonce.fragment} »`)
       .sort();
-    expect(orphelines, MESSAGE).toEqual(['index.html « déposé dans votre WordPress »']);
+    // PLUS AUCUNE ORPHELINE. « déposé dans votre WordPress » l'était parce qu'aucune capacité
+    // n'existait au manifeste d'août. L'épinglage de décembre en porte une, et `annonces.ts` la
+    // nomme désormais. Si une orpheline réapparaît, c'est qu'une prose publique s'est écrite sans
+    // qu'on sache quoi du produit la soutient.
+    expect(orphelines, MESSAGE).toEqual([]);
   });
 
   test("AUCUNE capacité n'autorise la surface `pricing` — donc aucune prose de capacité n'y a sa place", () => {

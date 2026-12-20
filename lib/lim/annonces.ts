@@ -121,9 +121,17 @@ export const ANNONCES: readonly Annonce[] = [
     promesse: "le produit rédige un brouillon adossé aux preuves.",
   },
   {
-    // AUCUNE ENTITÉ au manifeste épinglé : ni `internal_only`, ni `candidate`, ni `forbidden`.
-    // Absente. C'est le cas que la matrice existe pour rendre visible.
-    capabilityId: null,
+    // ORPHELINE JUSQU'AU 19/12, ET PLUS MAINTENANT. Cette annonce ne déclarait aucune capacité
+    // parce qu'AUCUNE N'EXISTAIT : le manifeste v3 du 08/08 ne portait rien pour le dépôt WordPress.
+    // L'épinglage du 19/12 en porte une — `workspace-scoped-wordpress-draft`, `implemented`,
+    // `public_beta`, et elle autorise `homepage`.
+    //
+    // J'AI D'ABORD DIT QUE LE SEUL RÉÉPINGLAGE SUFFISAIT À LEVER L'ORPHELINE. C'était faux : la
+    // matrice a continué de rendre ORPHELINE après l'import, parce que le verdict se calcule sur ce
+    // que L'ANNONCE déclare, pas sur ce que le manifeste contient. Une capacité qui existe est une
+    // condition nécessaire, jamais suffisante — il faut encore que quelqu'un relie la prose à elle,
+    // et c'est cette ligne.
+    capabilityId: "workspace-scoped-wordpress-draft",
     surface: "homepage",
     page: "index.html",
     locale: "fr",
