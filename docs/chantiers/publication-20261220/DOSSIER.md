@@ -42,10 +42,15 @@ dans le dépôt ne l'impose.
 ```
 branche    proposition/assemblage-20261220
 base       5e25246   (origin/main, figé depuis le 13/12 17:59 UTC)
-SHA        0f4e0142af01b45c80f054ec8e6b8d5125a2db60
-contenu    13 lots · 10 fusions · 33 commits
-reçu       .artifacts/local-ci/0f4e0142af01b45c80f054ec8e6b8d5125a2db60.json   result: pass
+SHA        c592978d2c76cc6d6c65c7800f30cee7337c563b   (la TÊTE, ce dossier compris)
+contenu    13 lots · 10 fusions · 34 commits
+reçu       .artifacts/local-ci/c592978d2c76cc6d6c65c7800f30cee7337c563b.json   result: pass
 ```
+
+Un premier reçu avait été pris sur `0f4e0142`, avant que ce dossier soit commité. **Un reçu qui ne
+correspond pas à la tête de la branche est exactement la réserve que Continuité oppose à `main` ;
+je ne l'ai pas reproduite ici.** `ci:local` a donc été relancé sur la tête, et c'est ce reçu-là qui
+compte. Le premier reste sur le disque et ne doit pas être cité.
 
 ### Ce que le reçu atteste
 
