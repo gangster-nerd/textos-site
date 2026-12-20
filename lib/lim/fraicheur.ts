@@ -35,15 +35,36 @@
 //   rev-list --count d1b8b5055..branche d'intégration       2386 = le total atteignable du tip
 //
 // La dernière ligne est le signe : git ne voit AUCUN historique commun entre les deux. Donc
-// « d1b8b5055 est-il un ancêtre du tronc » n'a pas de réponse dans ce clone — la base de fusion,
-// s'il y en a une, est au-delà des greffes. Le `NON` que rend `--is-ancestor` est un artefact de
-// troncature, pas un fait, et aucun des deux chiffres ne désigne une distance. Le mien valait
-// `d1b8b5055..origin/main`, c'est-à-dire 1, sur un historique coupé ET contre une référence
-// récusée ; je n'ai retrouvé aucun calcul rendant 5755.
+// « d1b8b5055 est-il un ancêtre du tronc » n'a pas de réponse DANS CE CLONE — la base de fusion,
+// s'il y en a une, est au-delà des greffes, et le `NON` que rend `--is-ancestor` est un artefact de
+// troncature, pas un fait.
 //
-// LA LEÇON, et c'est la même qu'au-dessus d'un cran : j'ai réfuté un chiffre par la bonne
-// conclusion et la mauvaise raison. Une réfutation exacte pour un motif faux ressemble en tout
-// point à une réfutation juste, et elle se propage pareillement.
+// ET « 5755 » N'EST PAS UN ARTEFACT : je l'avais écrit ici, et c'était faux à mon tour. La session
+// qui l'a mesuré travaille dans un AUTRE conteneur, dont le clone est complet — pas de
+// `.git/shallow`, une seule racine des deux côtés — et son relevé se referme sur lui-même :
+//
+//   total atteignable du tronc        5850
+//   rev-list d1b8b5055..tronc         5755
+//   total atteignable de d1b8b5055      95      →  95 + 5755 = 5850   ✓
+//
+// Je ne peux pas le reproduire, mais je peux le corroborer à moitié, et je l'ai fait : dans MON
+// clone, `rev-list --count d1b8b5055` rend 95 aussi, sur une racine réelle du 2026-06-24. La lignée
+// de l'épinglage est intacte chez moi ; c'est le côté TRONC qui est coupé — 2386 atteignables contre
+// ses 5850. **Son chiffre est une distance. Le mien — `d1b8b5055..origin/main`, soit 1 — n'en était
+// pas une, sur un historique coupé ET contre une référence que la doctrine récuse.**
+//
+// DEUX LEÇONS, et la seconde a coûté deux corrections de ce même en-tête.
+//
+//   1. J'ai d'abord réfuté un chiffre par la bonne conclusion et la mauvaise raison. Une réfutation
+//      exacte pour un motif faux ressemble en tout point à une réfutation juste, et elle se propage
+//      pareillement.
+//   2. Puis j'ai réfuté un chiffre juste en généralisant depuis mon conteneur. Chaque session a le
+//      sien. AVANT DE RÉFUTER UN RELEVÉ, VÉRIFIER QU'ON REGARDE LE MÊME OBJET QUE SON AUTEUR — la
+//      même journée a produit la même faute sur `origin/main` produit contre vitrine, et sur le
+//      manifeste épinglé contre sa source.
+//
+// CE QUI RESTE VRAI DES DEUX CLONES, et qui suffit seul à fonder cette garde : elle ne peut pas
+// s'appuyer sur une ancestralité que le clone de CETTE session ne sait pas calculer.
 //
 // CE QUE CETTE GARDE COMPARE DONC : le manifeste épinglé contre LE PLUS FRAIS DES ÉPINGLAGES QUE
 // CE DÉPÔT PORTE. Aucun nombre arbitraire, aucune référence extérieure, et elle attrape exactement

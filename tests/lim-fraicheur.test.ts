@@ -24,9 +24,11 @@
  * « DISTANCE AU TRONC » N'EST PAS MESURABLE : le clone produit est SUPERFICIEL — 20 points de
  * greffe dans `.git/shallow`, et dix-neuf racines artificielles sur la branche d'intégration. Git
  * n'y voit aucun historique commun entre l'épinglage d'août et le tip, donc « est-ce un ancêtre »
- * n'y a pas de réponse et le `NON` de `--is-ancestor` est un artefact de troncature. L'en-tête de
- * `lib/lim/fraicheur.ts` porte le relevé, et la correction de ma première explication, qui tenait
- * la faute pour un choix de référence alors qu'elle était dans l'instrument.
+ * n'y a pas de réponse et le `NON` de `--is-ancestor` est un artefact de troncature. Dans un clone
+ * COMPLET, en revanche, la distance existe et vaut 5755 ; je ne peux pas la reproduire ici, et j'ai
+ * eu tort de la nier. L'en-tête de `lib/lim/fraicheur.ts` porte les deux relevés et mes deux
+ * corrections successives. Ce qui suffit à cette garde est plus étroit : elle ne peut pas s'appuyer
+ * sur une ancestralité que le clone de cette session ne sait pas calculer.
  *
  * ÉPREUVE DE RETRAIT, mesurée : `pnpm lim:fraicheur` sort en 1 et NOMME l'épinglage plus frais, sa
  * date, son vocabulaire et ses 24 entités de plus.
