@@ -315,6 +315,18 @@ Mesuré : avec l'import, `lim:fraicheur` passe à **« À JOUR — aucun épingl
 dépôt »**. La garde se referme donc d'elle-même le jour où l'import est publié ; elle n'ajoute
 aucune dette.
 
+**CE QUE L'IMPORT DEMANDE, EN UNE LIGNE, ET C'EST LA LIGNE À RETENIR :**
+
+> trois décisions éditoriales · deux bundles à réépingler · **sept bancs à recalculer**
+
+Le recalcul de la matrice est fait (`site/matrice-contre-87510cea`, §2 bis) ; **les sept autres ne
+le sont pas.** Ils sont nommés au §2 bis, et ils sont de la même espèce : des bancs qui épinglent
+les faits du manifeste d'août.
+
+Si cette ligne se raccourcit à « trois décisions », l'import paraît à trois gestes de la
+publication alors qu'il en demande douze. **C'est précisément l'écart qu'un dossier existe pour
+empêcher.**
+
 ---
 
 ## 5. Ce que ce dossier ne dit pas
