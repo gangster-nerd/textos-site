@@ -3,6 +3,7 @@
     "id": "agence",
     "name": "Agence",
     "description": "10 espaces clients · enveloppe mutualisée entre clients",
+    "prepaid": null,
     "addOn": false,
     "autoEnable": false,
     "price": {
@@ -46,6 +47,7 @@
     "id": "agence_annuel",
     "name": "Agence",
     "description": "10 espaces clients · enveloppe mutualisée entre clients",
+    "prepaid": null,
     "addOn": false,
     "autoEnable": false,
     "price": {
@@ -89,6 +91,7 @@
     "id": "client_supplementaire",
     "name": "Client supplémentaire",
     "description": "Agence : 1 espace client, 1 000 unités de suivi et 3 contenus de plus par mois",
+    "prepaid": null,
     "addOn": true,
     "autoEnable": false,
     "price": {
@@ -120,6 +123,7 @@
     "id": "client_supplementaire_annuel",
     "name": "Client supplémentaire",
     "description": "Agence : 1 espace client, 1 000 unités de suivi et 3 contenus de plus par mois",
+    "prepaid": null,
     "addOn": true,
     "autoEnable": false,
     "price": {
@@ -151,6 +155,7 @@
     "id": "essentiel",
     "name": "Essentiel",
     "description": "1 espace de mesure · suivi et réobservations",
+    "prepaid": null,
     "addOn": false,
     "autoEnable": false,
     "price": {
@@ -194,6 +199,7 @@
     "id": "essentiel_annuel",
     "name": "Essentiel",
     "description": "1 espace de mesure · suivi et réobservations",
+    "prepaid": null,
     "addOn": false,
     "autoEnable": false,
     "price": {
@@ -237,6 +243,7 @@
     "id": "free",
     "name": "Découverte",
     "description": "Pour découvrir : 1 espace de mesure · 1 contenu d'essai",
+    "prepaid": null,
     "addOn": false,
     "autoEnable": true,
     "price": null,
@@ -277,6 +284,15 @@
     "id": "pack_conquete",
     "name": "Pack Conquête",
     "description": "25 contenus livrés, valables 12 mois, pour un plan d'action soutenu",
+    "prepaid": {
+      "featureId": "delivered_contents",
+      "amount": 149,
+      "billingUnits": 25,
+      "expiry": {
+        "duration": "year",
+        "length": 1
+      }
+    },
     "addOn": true,
     "autoEnable": false,
     "price": null,
@@ -293,6 +309,7 @@
     "id": "pro",
     "name": "Pro",
     "description": "3 espaces de mesure d'une même marque · suivi et réobservations",
+    "prepaid": null,
     "addOn": false,
     "autoEnable": false,
     "price": {
@@ -336,6 +353,7 @@
     "id": "pro_annuel",
     "name": "Pro",
     "description": "3 espaces de mesure d'une même marque · suivi et réobservations",
+    "prepaid": null,
     "addOn": false,
     "autoEnable": false,
     "price": {
@@ -379,6 +397,15 @@
     "id": "recharge_contenus",
     "name": "Recharge Contenus",
     "description": "5 contenus livrés, valables 12 mois, consommés après le forfait",
+    "prepaid": {
+      "featureId": "delivered_contents",
+      "amount": 39,
+      "billingUnits": 5,
+      "expiry": {
+        "duration": "year",
+        "length": 1
+      }
+    },
     "addOn": true,
     "autoEnable": false,
     "price": null,
@@ -395,6 +422,15 @@
     "id": "recharge_suivi",
     "name": "Recharge Suivi",
     "description": "1 000 unités de suivi, valables 12 mois, consommées après le forfait",
+    "prepaid": {
+      "featureId": "tracking_units",
+      "amount": 39,
+      "billingUnits": 1000,
+      "expiry": {
+        "duration": "year",
+        "length": 1
+      }
+    },
     "addOn": true,
     "autoEnable": false,
     "price": null,

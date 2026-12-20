@@ -25,12 +25,26 @@ publier une valeur déjà publiée ailleurs.
 | | |
 |---|---|
 | Dépôt source | `gangster-nerd/textos-v0` |
-| Référence | `87510cea86cc0a747c9c58669066003abe5d4654` |
+| Référence | `a3c2e016ee1e475c5f4a898ef3ecbd8f51a7e403` |
+| Date de cette référence | 2026-12-20 |
 | Chemin source | `src/server/billing/catalog-expected.json` |
-| SHA-256 | `3e003a041003e16e6c8edd9267e0333bcf8cfbde5c74ca32e7a05abde6a4402f` |
-| Octets | 8998 |
+| SHA-256 | `9b789aa36f7091b504060b5a7caedd7ace91e0bb8f295096757f71139ed0b7ea` |
+| Octets | 9740 |
 | Entrées | 12 |
 | Importé le | 2026-12-20 |
+| Épinglage précédent | `87510cea8` · 8998 octets · aucun prépayé |
+
+### Pourquoi CE commit, et pas la tête de branche
+
+Une autre session a nommé `865d66861` comme la tête à épingler. Les deux portent un catalogue
+**octet pour octet identique** — même SHA-256, vérifié avant de choisir. Mais `865d66861` est un
+commit de **documentation** (`docs(billing): enregistrement d'impact`, 19 lignes dans un fichier
+d'impact) : l'épingler daterait la donnée d'un enregistrement qui ne la touche pas. `a3c2e016e` est
+le commit qui a **changé le catalogue**.
+
+Un épinglage sert à dater ce qu'il contient. C'est la même faute que `pnpm lim:fraicheur` existe
+pour attraper, prise par l'autre bout : on la commet en choisissant mal le commit, pas seulement en
+oubliant de le changer.
 
 Lu en **lecture seule** dans un clone local du dépôt produit, à cette référence exactement. Aucune
 écriture n'a été faite dans ce dépôt : `git status` y rend zéro modification après l'import.
@@ -51,20 +65,20 @@ dire qui s'en chargerait.
 
 ## Les douze entrées, telles qu'elles sont à cette référence
 
-| identifiant | prix | intervalle |
-|---|---|---|
-| `essentiel` | 89 | month |
-| `essentiel_annuel` | 890 | year |
-| `pro` | 249 | month |
-| `pro_annuel` | 2490 | year |
-| `agence` | 690 | month |
-| `agence_annuel` | 6900 | year |
-| `client_supplementaire` | 49 | month |
-| `client_supplementaire_annuel` | 490 | year |
-| `free` | `null` | — |
-| `pack_conquete` | `null` | — |
-| `recharge_contenus` | `null` | — |
-| `recharge_suivi` | `null` | — |
+| identifiant | prix | intervalle | prépayé |
+|---|---|---|---|
+| `essentiel` | 89 | month | — |
+| `essentiel_annuel` | 890 | year | — |
+| `pro` | 249 | month | — |
+| `pro_annuel` | 2490 | year | — |
+| `agence` | 690 | month | — |
+| `agence_annuel` | 6900 | year | — |
+| `client_supplementaire` | 49 | month | — |
+| `client_supplementaire_annuel` | 490 | year | — |
+| `free` | `null` | — | — |
+| `pack_conquete` | `null` | — | **149** · 25 × `delivered_contents` · 1 an |
+| `recharge_contenus` | `null` | — | **39** · 5 × `delivered_contents` · 1 an |
+| `recharge_suivi` | `null` | — | **39** · 1000 × `tracking_units` · 1 an |
 
 **Aucune devise nulle part** : `currency`, `devise`, `eur`, `EUR`, `€` → zéro occurrence dans les
 8998 octets. Le produit est mono-devise par une déclaration qui vit ailleurs
@@ -72,7 +86,31 @@ dire qui s'en chargerait.
 transporter — la transporter créerait une seconde déclaration du même fait.
 
 **Les quatre `null` ne sont pas tous de même nature.** `free` est gratuit ; les trois autres sont
-des `addOn` que la vitrine et l'annexe annoncent à 39 €, 39 € et 149 €, et dont les descriptions
-promettent des quantités que leur propre champ `included` met à `0`. Est-ce la vérité du produit ou
-l'absence d'une déclaration ? La question est posée à la lane Facturation et portée à Marc ; elle
-n'est **pas** tranchée ici.
+des `addOn`.
+
+### La question que cette page posait est RÉPONDUE
+
+La version précédente de ce document demandait, des trois `addOn` dont la vitrine annonçait les prix
+sans qu'aucun champ ne les porte : *« Est-ce la vérité du produit ou l'absence d'une déclaration ? »*
+
+**C'était l'absence d'une déclaration.** La lane Facturation a ajouté le champ `prepaid`, et il
+porte le montant, la quantité **et** la péremption :
+
+| | vitrine annonce | catalogue porte |
+|---|---|---|
+| Suivi | 39 € · « 1 000 unités de suivi » · 12 mois | 39 · 1000 × `tracking_units` · 1 an |
+| Contenus | 39 € · « 5 contenus livrés » · 12 mois | 39 · 5 × `delivered_contents` · 1 an |
+| Pack Conquête | 149 € · « 25 contenus livrés » · 12 mois | 149 · 25 × `delivered_contents` · 1 an |
+
+Huit valeurs ont désormais une autorité, là où trois en avaient une.
+
+`items[].included` reste à `0` pour les trois, et ce **n'est pas** une contradiction résiduelle : un
+prépayé n'INCLUT rien dans un abonnement, il CRÉDITE des unités à l'achat. Le zéro était la bonne
+valeur d'un champ qui ne répondait pas à la question qu'on lui posait — l'écart était dans la
+lecture, pas dans la donnée.
+
+**Ce qui reste sans autorité : la devise.** Zéro occurrence de `currency`, `devise`, `eur`, `EUR` ou
+`€` dans les 9740 octets. La vitrine écrit « 39 € » ; le catalogue écrit `39`. L'arbitrage
+« 49 € » contre « 49 € HT » ne peut donc **pas** se trancher par le catalogue, et le fait rapporté
+par la lane Facturation — 89 € encaissés en USD, bac à sable, le 20/12 — n'a aucune contrepartie
+ici. C'est une décision de Marc, et elle reste entière.

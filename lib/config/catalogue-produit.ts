@@ -25,8 +25,17 @@ import path from "node:path";
 export const CATALOGUE_PRODUIT_PATH = "product-catalog/textos-v0.billing-catalog.json";
 export const CATALOGUE_PRODUIT_SHA256_PATH = `${CATALOGUE_PRODUIT_PATH}.sha256`;
 
-/** La référence du dépôt produit dont cette copie est tirée. Voir `product-catalog/IMPORT.md`. */
-export const CATALOGUE_PRODUIT_REF = "87510cea86cc0a747c9c58669066003abe5d4654";
+/**
+ * La référence du dépôt produit dont cette copie est tirée. Voir `product-catalog/IMPORT.md`.
+ *
+ * C'est le commit qui a CHANGÉ le catalogue, pas la tête de branche du jour. Les deux portent un
+ * contenu octet pour octet identique — vérifié, même SHA-256 — mais la tête est un commit de
+ * documentation, et l'épingler daterait la donnée d'un enregistrement d'impact. Un épinglage sert à
+ * dater ce qu'il contient ; c'est précisément la faute que `pnpm lim:fraicheur` existe pour
+ * attraper, et elle se commet aussi en choisissant mal le commit, pas seulement en oubliant de le
+ * changer.
+ */
+export const CATALOGUE_PRODUIT_REF = "a3c2e016ee1e475c5f4a898ef3ecbd8f51a7e403";
 
 export interface EntreeCatalogue {
   readonly id: string;
@@ -34,6 +43,21 @@ export interface EntreeCatalogue {
   readonly addOn: boolean;
   /** `null` quand le catalogue ne porte aucun prix pour cette entrée. */
   readonly prix: { readonly amount: number; readonly interval: string } | null;
+  /**
+   * Le PRÉPAYÉ, pour les entrées dont le prix ne vit pas dans `price`.
+   *
+   * Importé le 20/12/2026, et il répond à une question que `product-catalog/IMPORT.md` POSAIT sans
+   * pouvoir la trancher : les trois `addOn` portaient `price: null` pendant que la vitrine et
+   * l'annexe les annonçaient à 149 €, 39 € et 39 €. « Est-ce la vérité du produit ou l'absence
+   * d'une déclaration ? » C'était l'absence d'une déclaration : la lane Facturation a ajouté ce
+   * champ, et il porte les trois montants ET les trois quantités que les descriptions promettaient.
+   */
+  readonly prepaye: {
+    readonly featureId: string;
+    readonly amount: number;
+    readonly billingUnits: number;
+    readonly expiry: { readonly duration: string; readonly length: number } | null;
+  } | null;
 }
 
 interface BrutEntree {
@@ -41,6 +65,12 @@ interface BrutEntree {
   name?: unknown;
   addOn?: unknown;
   price?: { amount?: unknown; interval?: unknown } | null;
+  prepaid?: {
+    featureId?: unknown;
+    amount?: unknown;
+    billingUnits?: unknown;
+    expiry?: { duration?: unknown; length?: unknown } | null;
+  } | null;
 }
 
 /**
@@ -78,6 +108,7 @@ export function chargerCatalogueProduit(racine: string = process.cwd()): readonl
   return parsed.map((e) => {
     const brutE = e as BrutEntree;
     const prix = brutE.price ?? null;
+    const pp = brutE.prepaid ?? null;
     return {
       id: String(brutE.id ?? ""),
       name: String(brutE.name ?? ""),
@@ -86,6 +117,18 @@ export function chargerCatalogueProduit(racine: string = process.cwd()): readonl
         prix === null || prix.amount === undefined
           ? null
           : { amount: Number(prix.amount), interval: String(prix.interval ?? "") },
+      prepaye:
+        pp === null || pp === undefined || pp.amount === undefined
+          ? null
+          : {
+              featureId: String(pp.featureId ?? ""),
+              amount: Number(pp.amount),
+              billingUnits: Number(pp.billingUnits ?? 0),
+              expiry:
+                pp.expiry === null || pp.expiry === undefined
+                  ? null
+                  : { duration: String(pp.expiry.duration ?? ""), length: Number(pp.expiry.length ?? 0) },
+            },
     };
   });
 }

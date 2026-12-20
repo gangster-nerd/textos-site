@@ -122,14 +122,23 @@ describe("B. chaque montant affiché est celui du catalogue", () => {
   });
 });
 
-// ── C. l'écart connu des trois options ──────────────────────────────────────────────────────────
+// ── C. l'écart des trois options : CLOS le 20/12/2026 ──────────────────────────────────────────
 
-describe("C. les trois recharges : un écart nommé, pas toléré en silence", () => {
-  const MESSAGE =
-    "L'écart des recharges a changé. Soit la lane Facturation a complété le catalogue, soit la " +
-    "vitrine a cessé d'annoncer ces prix — dans les deux cas, mets cette liste à jour ET dis-le " +
-    "dans le message de commit. Si ce n'est pas voulu, un prix public vient d'apparaître ou de " +
-    "disparaître sans décision.";
+describe("C. les trois recharges concordent avec le catalogue, montants ET quantités", () => {
+  // CE GROUPE DISAIT L'INVERSE CE MATIN, et le changement est une RÉPARATION CÔTÉ PRODUIT, pas un
+  // assouplissement d'ici.
+  //
+  // Jusqu'à l'import du 20/12, les trois `addOn` portaient `price: null` pendant que la vitrine et
+  // l'annexe les annonçaient à 149 €, 39 € et 39 €. `product-catalog/IMPORT.md` posait la question
+  // sans pouvoir la trancher : « est-ce la vérité du produit ou l'absence d'une déclaration ? »
+  //
+  // C'était l'absence d'une déclaration. La lane Facturation a ajouté le champ `prepaid`
+  // (`a3c2e016e`), qui porte le montant, la quantité et la péremption. Les trois prix de la vitrine
+  // ne sont donc plus orphelins : ils ont une autorité, et ce groupe la compare.
+  //
+  // `items[].included` reste à `0` pour les trois, et ce n'est PAS une contradiction résiduelle :
+  // un prépayé n'INCLUT rien dans un abonnement, il CRÉDITE des unités à l'achat. Le zéro était la
+  // bonne valeur d'un champ qui ne répondait pas à la question qu'on lui posait.
 
   const IDENTIFIANT_RECHARGE: Record<string, string> = {
     Suivi: "recharge_suivi",
@@ -137,31 +146,85 @@ describe("C. les trois recharges : un écart nommé, pas toléré en silence", (
     "Pack Conquête": "pack_conquete",
   };
 
-  test("la vitrine annonce trois prix que le catalogue ne porte pas", () => {
+  /** Ce que la vitrine écrit en toutes lettres, et la quantité que cette phrase promet. */
+  const QUANTITE_ANNONCEE: Record<string, number> = {
+    Suivi: 1000,
+    Contenus: 5,
+    "Pack Conquête": 25,
+  };
+
+  const MESSAGE =
+    "La concordance des recharges avec le catalogue a été rompue. Soit la vitrine a changé un " +
+    "montant ou une quantité, soit le catalogue produit a bougé et la copie épinglée est à " +
+    "ré-importer. Dans les deux cas : dire LEQUEL dans le message de commit. Ce groupe a été " +
+    "écrit le jour où l'écart s'est fermé ; le rouvrir sans le dire le ferait passer pour normal.";
+
+  test("les trois MONTANTS annoncés sont ceux du catalogue", () => {
     const ecarts = RECHARGES.map((r) => {
-      const id = IDENTIFIANT_RECHARGE[r.nom];
-      const entree = id === undefined ? undefined : entreeDuCatalogue(catalogue, id);
-      return { nom: r.nom, affiche: r.prix, catalogue: entree?.prix?.amount ?? null };
+      const entree = entreeDuCatalogue(catalogue, IDENTIFIANT_RECHARGE[r.nom]!);
+      return { nom: r.nom, affiche: r.prix, catalogue: entree?.prepaye?.amount ?? null };
     })
       .filter((e) => e.catalogue !== e.affiche)
       .map((e) => `${e.nom} : vitrine ${e.affiche} · catalogue ${e.catalogue ?? "null"}`)
       .sort();
+    expect(ecarts, MESSAGE).toEqual([]);
+  });
 
-    expect(ecarts, MESSAGE).toEqual([
-      "Contenus : vitrine 39 · catalogue null",
-      "Pack Conquête : vitrine 149 · catalogue null",
-      "Suivi : vitrine 39 · catalogue null",
-    ]);
+  test("les trois QUANTITÉS annoncées sont celles du catalogue", () => {
+    // C'est la moitié que rien ne gardait : une description peut promettre « 25 contenus livrés »
+    // en restant juste sur le prix. Le montant seul ne protège que la facture, pas la promesse.
+    const ecarts = RECHARGES.map((r) => {
+      const entree = entreeDuCatalogue(catalogue, IDENTIFIANT_RECHARGE[r.nom]!);
+      return {
+        nom: r.nom,
+        annoncee: QUANTITE_ANNONCEE[r.nom]!,
+        catalogue: entree?.prepaye?.billingUnits ?? null,
+        phrase: r.contenu,
+      };
+    })
+      .filter((e) => e.catalogue !== e.annoncee)
+      .map((e) => `${e.nom} : « ${e.phrase} » · catalogue ${e.catalogue ?? "null"}`)
+      .sort();
+    expect(ecarts, MESSAGE).toEqual([]);
+  });
+
+  test("la quantité annoncée est bien CELLE DE LA PHRASE, pas un nombre à côté", () => {
+    // Sans ce cas, `QUANTITE_ANNONCEE` serait une troisième déclaration, libre de dériver de la
+    // phrase qu'elle prétend représenter — exactement la faute des gardes de copie recopiées à la
+    // main. Il force la table à rester une LECTURE de `RECHARGES`, pas une copie.
+    for (const r of RECHARGES) {
+      const chiffres = (r.contenu.match(/\d[\d\u202f\u00a0 ]*/gu) ?? []).map((n) =>
+        Number(n.replace(/[^\d]/gu, "")),
+      );
+      expect(chiffres, `« ${r.contenu} » ne porte pas la quantité déclarée`).toContain(
+        QUANTITE_ANNONCEE[r.nom]!,
+      );
+    }
+  });
+
+  test("la VALIDITÉ annoncée est celle de la péremption du catalogue", () => {
+    for (const r of RECHARGES) {
+      const e = entreeDuCatalogue(catalogue, IDENTIFIANT_RECHARGE[r.nom]!);
+      expect(e?.prepaye?.expiry, `${r.nom} : aucune péremption au catalogue`).toEqual({
+        duration: "year",
+        length: 1,
+      });
+      expect(r.validite, `${r.nom} : la validité annoncée n'est plus douze mois`).toBe("12 mois");
+    }
   });
 
   test("et les trois sont bien des `addOn` du catalogue — la classe d'entrées est circonscrite", () => {
-    // Ce n'est pas un catalogue incomplet au hasard : les trois `null` sont exactement les trois
-    // options payantes, et `free` est le quatrième `null` pour une raison évidente. Si un
-    // abonnement venait à porter `null`, ce témoin le distinguerait du cas connu.
+    // Les trois gardent `price: null` : leur prix vit dans `prepaid`. `free` est le quatrième
+    // `null`, pour une raison évidente. Si un ABONNEMENT venait à porter `null`, ce témoin le
+    // distinguerait du cas connu.
     const sansPrix = catalogue.filter((e) => e.prix === null).map((e) => e.id).sort();
     expect(sansPrix).toEqual(["free", "pack_conquete", "recharge_contenus", "recharge_suivi"]);
     for (const id of ["pack_conquete", "recharge_contenus", "recharge_suivi"]) {
       expect(entreeDuCatalogue(catalogue, id)?.addOn, `${id} n'est plus un addOn`).toBe(true);
+      expect(
+        entreeDuCatalogue(catalogue, id)?.prepaye,
+        `${id} a perdu son prépayé : les trois prix publics redeviendraient orphelins`,
+      ).not.toBeNull();
     }
   });
 });
