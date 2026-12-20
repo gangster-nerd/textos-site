@@ -29,7 +29,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { ANNONCES } from "@/lib/lim/annonces";
+import { ANNONCES, SURFACES_SANS_ANNONCE } from "@/lib/lim/annonces";
 import { capacitesNonCouvertes, texteVisible, verifierAnnonces } from "@/lib/lim/verifier-annonces";
 import { loadPinnedManifest } from "@/lib/product-manifest/manifest-schema";
 
@@ -122,6 +122,11 @@ describe("C. les écarts sont nommés, pas tolérés en silence", () => {
       "index.html:opportunity-brief",
       "index.html:re-observation-plan",
       "index.html:structured-generation",
+      // INCRÉMENT 3 : les deux lignes de l'ANNEXE sont plus lourdes que celles de l'accueil.
+      // Ce ne sont pas des promesses de page, ce sont des lignes de QUOTA d'un document qui
+      // engage — « c'est ce document qui définit ce qui est dû », dit-il lui-même.
+      "legal/offres-et-tarifs.html:re-observation-plan",
+      "legal/offres-et-tarifs.html:structured-generation",
     ]);
   });
 
@@ -144,6 +149,18 @@ describe("C. les écarts sont nommés, pas tolérés en silence", () => {
       autorisantPricing,
       "une capacité autorise désormais `pricing` : relire ce que /tarifs et /pricing annoncent",
     ).toEqual([]);
+  });
+
+  test("les pages de tarifs n'annoncent AUCUNE capacité — résultat mesuré, pas trou", () => {
+    // `SURFACES_SANS_ANNONCE` consigne un zéro VÉRIFIÉ : ces pages ne portent que des noms
+    // d'offres, des montants et des quantités. Le témoin empêche de confondre « rien à déclarer »
+    // avec « pas encore regardé ».
+    for (const page of SURFACES_SANS_ANNONCE) {
+      expect(
+        ANNONCES.filter((a) => a.page === page),
+        `${page} a maintenant une annonce déclarée : retirer la page de SURFACES_SANS_ANNONCE`,
+      ).toEqual([]);
+    }
   });
 
   test("et la matrice dit ce qu'elle ne couvre PAS", () => {

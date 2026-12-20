@@ -154,4 +154,54 @@ export const ANNONCES: readonly Annonce[] = [
     fragment: "evidence-backed draft that you review and publish",
     promesse: "un brouillon adossé aux preuves, relu et publié par le client.",
   },
+
+  // ── INCRÉMENT 3, 20/12 : L'ANNEXE CONTRACTUELLE ──────────────────────────────────────
+  //
+  // SA SURFACE EST `sales_copy`, ET C'EST UN CHOIX QUE J'ÉNONCE. Le manifeste n'a pas de surface
+  // « contrat » ; ses quatre surfaces réellement utilisées sont `faq`, `homepage`,
+  // `product_article` et `sales_copy`. Un document qui définit ce qui est dû est de la copie
+  // commerciale au sens le plus engageant du terme, donc `sales_copy`. Si quelqu'un juge ce
+  // rattachement faux, c'est LUI qu'il faut discuter — pas les verdicts qui en découlent.
+  //
+  // CE QUI REND CES TROIS LIGNES PLUS LOURDES QUE CELLES DE L'ACCUEIL : ce ne sont pas des
+  // promesses de page, ce sont des LIGNES DE QUOTA d'un document qui engage. L'annexe le dit
+  // elle-même : « c'est ce document qui définit ce qui est dû ».
+  {
+    capabilityId: "observe-authority-presence",
+    surface: "sales_copy",
+    page: "legal/offres-et-tarifs.html",
+    locale: "fr",
+    fragment: "Espaces de mesure",
+    promesse: "le nombre d'espaces de mesure inclus dans chaque offre.",
+  },
+  {
+    capabilityId: "re-observation-plan",
+    surface: "sales_copy",
+    page: "legal/offres-et-tarifs.html",
+    locale: "fr",
+    fragment: "Réobservation planifiée",
+    promesse: "une cadence de réobservation due par offre — quinzaine ou hebdomadaire.",
+  },
+  {
+    capabilityId: "structured-generation",
+    surface: "sales_copy",
+    page: "legal/offres-et-tarifs.html",
+    locale: "fr",
+    fragment: "TextOS livre des brouillons",
+    promesse: "la livraison de brouillons, et le fait qu'il ne publie rien.",
+  },
 ];
+
+/**
+ * LES PAGES DE TARIFS N'ANNONCENT AUCUNE CAPACITÉ, et c'est MESURÉ, pas supposé.
+ *
+ * `/tarifs` (694 car. visibles) et `/pricing` (753) ne portent que des noms d'offres, des montants
+ * et des quantités. Aucune phrase n'y décrit ce que le produit fait. Elles n'ont donc aucune
+ * annonce à déclarer — ce qui est heureux, parce qu'AUCUNE capacité du manifeste épinglé
+ * n'autorise la surface `pricing` : toute prose de capacité qui y apparaîtrait serait non
+ * autorisée par construction. `tests/lim-matrice.test.ts` tient cet invariant.
+ *
+ * Ce zéro est donc un RÉSULTAT, pas un trou dans la matrice. Il est écrit ici pour que le
+ * prochain lecteur ne refasse pas la mesure, et pour qu'il sache que l'absence est vérifiée.
+ */
+export const SURFACES_SANS_ANNONCE = ["tarifs.html", "pricing.html"] as const;
