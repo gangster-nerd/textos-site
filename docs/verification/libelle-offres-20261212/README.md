@@ -118,4 +118,9 @@ qu'il ne dit rien.
   de Marc, et un `CPO_INVALIDATED` doit la précéder.
 - **L'accroche n'est pas touchée** : deux décisions de Marc la ferment — les trois moteurs, et le
   verbe « Soyez cité ».
+  > *Ajouté le 19/12, sans rien retirer de la ligne ci-dessus.* La première de ces deux décisions a
+  > été rouverte par Marc (« Corriger le titre ») : les trois moteurs ont quitté le `<h1>` de
+  > l'accueil. La seconde tient — le verbe « Soyez cité » est resté, et c'est cette ligne-ci qui
+  > l'a établi. Ce reçu demeure exact pour son lot du 12/12 ; la note existe pour qu'il ne se lise
+  > pas comme un état courant.
 - **L'indexation, l'annexe et les CGV ne sont pas touchées.**

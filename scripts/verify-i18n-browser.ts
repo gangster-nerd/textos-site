@@ -91,7 +91,7 @@ const CAS: readonly Cas[] = [
  * de la page, pour que « elle répond » ne se confonde pas avec « elle a servi un squelette vide ».
  */
 const PAGES: ReadonlyArray<{ chemin: string; attendu: string; contient: string }> = [
-  { chemin: "/", attendu: "fr", contient: "Soyez cité par" },
+  { chemin: "/", attendu: "fr", contient: "Soyez cité dans les réponses des IA." },
   { chemin: "/legal", attendu: "fr", contient: "Documents légaux" },
   { chemin: "/legal/cgv", attendu: "fr", contient: "Conditions générales" },
   { chemin: "/en", attendu: "en", contient: "Measure how AI answer engines" },
