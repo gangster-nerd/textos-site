@@ -90,3 +90,20 @@ export function comparerFraicheur(
     ecartJours: jours(epingle.snapshotCommittedAt, plusFrais.snapshotCommittedAt),
   };
 }
+
+/**
+ * L'ÉTIQUETTE D'UN ÉPINGLAGE, en une ligne : « d1b8b5055 · 2026-08-08 · v3 · 16 entités ».
+ *
+ * Elle existe pour qu'une ligne SORTIE de son rapport reste réfutable. Un verdict collé dans un
+ * message, cité dans une passation, lu six semaines plus tard, ne dit plus contre QUOI il a été
+ * calculé — et c'est exactement la faute du 20/12/2026 : des verdicts d'août présentés comme l'état
+ * du produit. La portée d'une mesure fait partie de la mesure, et l'omettre en affirme une fausse.
+ *
+ * Les deux rapports de `LIM` la partagent, pour qu'ils ne puissent pas nommer le même manifeste de
+ * deux façons. Un même objet désigné différemment dans deux rapports est un troisième objet.
+ */
+export function etiquetteEpinglage(
+  e: Pick<Epinglage, "snapshotCommit" | "snapshotCommittedAt" | "vocabulaire" | "entites">,
+): string {
+  return `${e.snapshotCommit.slice(0, 9)} · ${e.snapshotCommittedAt} · v${e.vocabulaire} · ${e.entites} entités`;
+}

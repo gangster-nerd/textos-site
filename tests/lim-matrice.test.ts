@@ -27,9 +27,12 @@
  * être vrai aujourd'hui.
  */
 
+import { execFileSync } from "node:child_process";
+
 import { describe, expect, test } from "vitest";
 
 import { ANNONCES, SURFACES_SANS_ANNONCE } from "@/lib/lim/annonces";
+import { etiquetteEpinglage } from "@/lib/lim/fraicheur";
 import { capacitesNonCouvertes, texteVisible, verifierAnnonces } from "@/lib/lim/verifier-annonces";
 import { loadPinnedManifest } from "@/lib/product-manifest/manifest-schema";
 
@@ -112,6 +115,26 @@ describe("C. les écarts sont nommés, pas tolérés en silence", () => {
     "l'accueil, mets cette liste à jour ET dis-le dans le message de commit. Si ce n'est pas " +
     "voulu, une promesse publique vient d'apparaître ou de disparaître sans décision.";
 
+  // LA PORTÉE DE CES LISTES, ÉPINGLÉE AVANT ELLES.
+  //
+  // Le 20/12/2026 j'ai présenté les verdicts ci-dessous comme l'état du produit. Ils étaient
+  // calculés contre un manifeste du 2026-08-08 dont j'avais vérifié la somme et l'intégrité, et
+  // jamais l'actualité. Contre l'épinglage du 2026-12-19 que ce dépôt porte déjà sur une branche
+  // d'import non fusionnée, SEPT des dix verdicts changent : `structured-generation` et
+  // `re-observation-plan` passent de REFUSÉE à autorisée sur `homepage`, et le « déposé dans votre
+  // WordPress » cesse d'être ORPHELINE — une capacité l'implémente et la publie.
+  //
+  // Ce témoin ne demande PAS que l'épinglage soit à jour : le réépinglage existe, poussé, et sa
+  // fusion est une décision de Marc. Il demande que les listes ne puissent pas rester en place en
+  // silence pendant que le manifeste sous elles change. Si ce cas rougit, les trois listes de ce
+  // groupe sont à recalculer AVANT d'être présentées à qui que ce soit.
+  test("ces listes valent contre UN épinglage, et c'est celui-ci", () => {
+    expect(manifest.snapshotCommit.slice(0, 9), "le manifeste épinglé a changé").toBe("d1b8b5055");
+    expect(manifest.snapshotCommittedAt, "la date du manifeste épinglé a changé").toBe("2026-08-08");
+    expect(manifest.entities.length, "le nombre d'entités du manifeste épinglé a changé").toBe(16);
+    expect(manifest.statusVocabularyVersion, "le vocabulaire du manifeste épinglé a changé").toBe(3);
+  });
+
   test("les annonces NON AUTORISÉES sont exactement celles que l'on connaît", () => {
     const refusees = resultats
       .filter((r) => r.verdict === "annoncee_et_non_autorisee")
@@ -168,5 +191,67 @@ describe("C. les écarts sont nommés, pas tolérés en silence", () => {
     const nonCouvertes = capacitesNonCouvertes({ annonces: ANNONCES, manifest });
     expect(nonCouvertes.length, "la matrice prétend couvrir toutes les capacités : vérifier").toBeGreaterThan(0);
     expect(nonCouvertes).toContain("quality-ledger");
+  });
+});
+
+// ── D. le rapport rendu ─────────────────────────────────────────────────────────────────────────
+
+describe("D. chaque verdict RENDU porte l'épinglage contre lequel il vaut", () => {
+  // On mesure ici le RAPPORT, pas les fonctions qui le nourrissent. Un verdict se cite seul :
+  // collé dans un message, repris dans une passation, relu six semaines plus tard. S'il ne porte
+  // pas sa date, il ne dit plus contre quoi il vaut, et il devient plus difficile à réfuter —
+  // c'est la partie coûteuse de la faute, pas l'erreur elle-même.
+  const etiquette = etiquetteEpinglage({
+    snapshotCommit: manifest.snapshotCommit,
+    snapshotCommittedAt: manifest.snapshotCommittedAt,
+    vocabulaire: manifest.statusVocabularyVersion,
+    entites: manifest.entities.length,
+  });
+
+  function rendu(): string {
+    try {
+      return execFileSync("node_modules/.bin/tsx", ["scripts/lim-matrice.ts"], {
+        cwd: process.cwd(),
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch (error) {
+      // La matrice sort en 1 tant qu'une annonce est en défaut : c'est son travail, pas une panne.
+      const e = error as { stdout?: string; stderr?: string; status?: number | null };
+      if (typeof e.stdout !== "string" || e.stdout.length === 0) {
+        throw new Error(`lim:matrice n'a rien rendu (code ${e.status}) : ${e.stderr ?? ""}`);
+      }
+      return e.stdout;
+    }
+  }
+
+  const sortie = rendu();
+  const lignes = sortie.split("\n");
+  // Les libellés sont RENDUS alignés sur neuf colonnes (`OK      `, `REFUSÉE `), donc le nombre
+  // d'espaces qui suit varie. Une première version exigeait deux espaces : elle ne reconnaissait
+  // qu'ORPHELINE, seul libellé long de neuf caractères. Le cas qui compte les verdicts l'a dit tout
+  // de suite — sans lui, le cas suivant aurait vérifié l'étiquette sur UNE ligne sur dix et serait
+  // passé au vert.
+  const VERDICT = /^ {2}(OK|REFUSÉE|ORPHELINE|PÉRIMÉE|SANS PAGE) +\S/u;
+
+  test("le rapport porte bien un verdict par annonce déclarée — sinon ce cas ne mesure rien", () => {
+    expect(lignes.filter((l) => VERDICT.test(l)).length).toBe(ANNONCES.length);
+  });
+
+  test("l'étiquette suit CHAQUE verdict, ORPHELINE comprise", () => {
+    // ORPHELINE n'a pas de ligne « manifeste : » — aucune capacité ne lui répond — et c'est
+    // justement le verdict qui a basculé entre les deux épinglages. L'étiquette doit donc tenir sur
+    // une ligne qui s'imprime toujours, pas sur celle que le manifeste alimente.
+    const sans: string[] = [];
+    lignes.forEach((ligne, i) => {
+      if (!VERDICT.test(ligne)) return;
+      if (!(lignes[i + 1] ?? "").includes(`contre   : ${etiquette}`)) sans.push(ligne.trim());
+    });
+    expect(sans, "des verdicts rendus ne disent pas contre quel épinglage ils valent").toEqual([]);
+  });
+
+  test("l'en-tête et le récapitulatif la portent aussi", () => {
+    expect(sortie).toContain(`épinglage : ${etiquette}`);
+    expect(sortie).toContain(`contre l'épinglage                 ${etiquette}`);
   });
 });

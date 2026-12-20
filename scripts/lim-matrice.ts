@@ -16,6 +16,7 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 
 import { ANNONCES } from "../lib/lim/annonces";
+import { etiquetteEpinglage } from "../lib/lim/fraicheur";
 import { capacitesNonCouvertes, verifierAnnonces, type ResultatAnnonce } from "../lib/lim/verifier-annonces";
 import { loadPinnedManifest, PINNED_MANIFEST_PATH } from "../lib/product-manifest/manifest-schema";
 
@@ -39,15 +40,31 @@ function main(): void {
   const manifest = loadPinnedManifest(process.cwd());
   const resultats = verifierAnnonces({ annonces: ANNONCES, manifest, racineExport: RACINE });
 
+  // L'ÉTIQUETTE DU MANIFESTE LU. Elle est calculée une fois et répétée SUR CHAQUE VERDICT, parce
+  // qu'un verdict se cite seul : le 20/12/2026 j'ai présenté dix verdicts calculés contre un
+  // manifeste du 2026-08-08 comme l'état du produit, et sept d'entre eux changeaient contre
+  // l'épinglage du 2026-12-19 que ce dépôt portait déjà sur une branche. Un verdict qui ne dit pas
+  // contre quoi il a été calculé est plus difficile à réfuter, et c'est la partie coûteuse.
+  const etiquette = etiquetteEpinglage({
+    snapshotCommit: manifest.snapshotCommit,
+    snapshotCommittedAt: manifest.snapshotCommittedAt,
+    vocabulaire: manifest.statusVocabularyVersion,
+    entites: manifest.entities.length,
+  });
+
   console.log(`MATRICE DE RÉFÉRENCE — annonces publiques confrontées au manifeste épinglé`);
   console.log(`  manifeste : ${PINNED_MANIFEST_PATH}`);
-  console.log(`  entités   : ${manifest.entities.length} · vocabulaire v${manifest.statusVocabularyVersion}`);
+  console.log(`  épinglage : ${etiquette}`);
   console.log(`  annonces  : ${ANNONCES.length} déclarées`);
+  console.log(`  NB — ces verdicts valent CONTRE CET ÉPINGLAGE. \`pnpm lim:fraicheur\` dit s'il est dépassé.`);
   console.log();
 
   for (const r of resultats) {
     const a = r.annonce;
     console.log(`  ${LIBELLE[r.verdict]}  ${a.page}  [${a.locale}]  surface=${a.surface}`);
+    // Sur CHAQUE verdict, et non seulement là où le manifeste répond : ORPHELINE n'a pas de ligne
+    // « manifeste », et c'est précisément le verdict qui a basculé entre les deux épinglages.
+    console.log(`            contre   : ${etiquette}`);
     console.log(`            capacité : ${a.capabilityId ?? "(aucune au manifeste)"}`);
     if (r.publicationStatus !== null) {
       console.log(
@@ -66,6 +83,7 @@ function main(): void {
   const nonCouvertes = capacitesNonCouvertes({ annonces: ANNONCES, manifest });
 
   console.log("  ── récapitulatif ─────────────────────────────────────────────────────────────");
+  console.log(`  contre l'épinglage                 ${etiquette}`);
   console.log(`  annoncées et autorisées            ${resultats.length - refusees.length - orphelines.length - perimees.length - sansPage.length}`);
   console.log(`  annoncées et NON autorisées        ${refusees.length}`);
   console.log(`  annoncées sans capacité            ${orphelines.length}`);
@@ -85,10 +103,10 @@ function main(): void {
   //                         empêcherait de la livrer par incréments.
   const echecs = refusees.length + orphelines.length + perimees.length + sansPage.length;
   if (echecs > 0) {
-    console.error(`MATRICE : ${echecs} annonce(s) en défaut.`);
+    console.error(`MATRICE : ${echecs} annonce(s) en défaut, contre ${etiquette}.`);
     process.exit(1);
   }
-  console.log("MATRICE : aucune annonce en défaut.");
+  console.log(`MATRICE : aucune annonce en défaut, contre ${etiquette}.`);
 }
 
 main();
