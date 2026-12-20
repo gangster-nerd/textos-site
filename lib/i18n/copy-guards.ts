@@ -149,6 +149,80 @@ export function copyGuardHits(text: string, locale: ContentLocale): readonly Gua
   return hits;
 }
 
+/**
+ * LES NUANCES OBLIGATOIRES — l'inverse d'une exemption, et c'est délibéré.
+ *
+ * La copie commerciale DOIT dire que publier ne garantit pas une citation. Cette phrase contient
+ * « garanti », donc elle déclenche la garde `guarantee` sur sa propre surface. Une exemption
+ * ordinaire — « ignorer `garanti` sur l'accueil » — se périmerait en silence le jour où la nuance
+ * disparaîtrait de la page : la garde resterait levée et ne protégerait plus rien. Mesuré ici même
+ * le 20/12/2026, c'est la forme de faute la plus fréquente du dépôt — une exemption qui survit à la
+ * condition qui la justifiait ne mesure plus rien.
+ *
+ * Donc : la phrase est RETIRÉE du texte avant la comparaison, ET son absence est un DÉFAUT nommé.
+ * L'exemption et son motif tombent ensemble.
+ */
+export interface RequiredNuance {
+  /** La garde que cette phrase déclencherait sur sa propre surface. */
+  readonly guardId: string;
+  /** La phrase exacte attendue dans la copie servie. */
+  readonly phrase: string;
+  /** Pourquoi elle est obligatoire, en une phrase. */
+  readonly why: string;
+}
+
+export const REQUIRED_NUANCES: Readonly<Record<ContentLocale, readonly RequiredNuance[]>> = {
+  fr: [
+    {
+      guardId: "guarantee",
+      phrase: "ne garantit pas une citation",
+      why: "La copie commerciale doit démentir la promesse que son propre sujet suggère.",
+    },
+  ],
+  en: [
+    {
+      guardId: "guarantee",
+      phrase: "does not guarantee a citation",
+      why: "La copie commerciale doit démentir la promesse que son propre sujet suggère.",
+    },
+  ],
+};
+
+export interface CopyGuardReport {
+  /** Les gardes enfreintes, nuances obligatoires déduites. */
+  readonly hits: readonly GuardHit[];
+  /** Les nuances obligatoires ABSENTES de ce texte : un défaut, pas une tolérance. */
+  readonly missingNuances: readonly RequiredNuance[];
+}
+
+/**
+ * Le rapport complet pour une SURFACE COMMERCIALE : les gardes enfreintes une fois les nuances
+ * obligatoires retirées, et la liste de celles qui manquent.
+ *
+ * À n'appliquer QU'AUX SURFACES COMMERCIALES. Mesuré sur l'export le 20/12/2026 : appliquées à
+ * l'export entier, ces gardes touchent 21 pages sur 42 — « first » dans « the first step », « does
+ * not guarantee », « revenue » dans une explication, et la garantie LÉGALE des CGV, qui est une
+ * obligation et non un overclaim. Une garde qui rougit sur la moitié des pages pour des emplois
+ * licites se fait désarmer, ce qui est pire qu'une garde absente. Le périmètre est donc une
+ * décision éditoriale, non tranchée, et ce module ne la tranche pas : il sert ce qu'on lui donne.
+ */
+export function copyGuardReport(text: string, locale: ContentLocale): CopyGuardReport {
+  const nuances = REQUIRED_NUANCES[locale] ?? [];
+  const missingNuances: RequiredNuance[] = [];
+  let haystack = fold(text);
+  for (const n of nuances) {
+    const folded = fold(n.phrase);
+    if (haystack.includes(folded)) haystack = haystack.split(folded).join(" ");
+    else missingNuances.push(n);
+  }
+  const hits: GuardHit[] = [];
+  for (const guard of guardsFor(locale)) {
+    const m = foldedOf(guard.pattern).exec(haystack);
+    if (m) hits.push({ guardId: guard.id, matched: m[0], reason: guard.reason });
+  }
+  return { hits, missingNuances };
+}
+
 /** Les langues déclarées qui n'ont AUCUNE garde : le test de complétude les nomme. */
 export function localesWithoutGuards(): readonly string[] {
   return CONTENT_LOCALES.filter((l) => (COPY_GUARDS[l] ?? []).length === 0);

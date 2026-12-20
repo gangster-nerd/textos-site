@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 
 import { CAPABILITY_REGISTRY, isMarketableOn, type CapabilityId } from "@/lib/capability-registry";
+import { copyGuardReport } from "@/lib/i18n/copy-guards";
 import { FR_CAPABILITY_LABELS } from "@/lib/i18n/fr-homepage";
 import { resolvePageFile } from "@/lib/routes/page-file";
 
@@ -34,12 +35,25 @@ describe("page d'accueil française", () => {
     expect(accueil).not.toMatch(/disponible (le|dès|en) /i);
   });
 
-  test("aucune garantie, aucune comparaison, aucun superlatif", () => {
-    // « ne garantit pas une citation » est la nuance obligatoire ; toute autre garantie est interdite.
-    const text = accueil.replace(/^\s*\/\/.*$/gm, "").replace(/ne garantit pas/g, "");
-    for (const forbidden of [/garanti/i, /meilleur/i, /premier/i, /n°\s?1/i, /peec|profound|getmint/i, /toutes les réponses/i]) {
-      expect(text).not.toMatch(forbidden);
-    }
+  // LA LISTE N'EST PLUS RECOPIÉE ICI. Elle l'était — six motifs écrits à la main — pendant que
+  // `lib/i18n/copy-guards.ts` déclarait les mêmes règles sans que rien ne les applique. Deux
+  // déclarations concurrentes de la même règle, et elles avaient DIVERGÉ : la copie manuelle portait
+  // `/n°\s?1/i` là où la déclaration porte `/n°\s?1|nº\s?1|no\.\s?1|#\s?1/i`. « nº 1 » — avec
+  // l'ordinal masculin U+00BA, celui des claviers espagnols et de bien des copier-coller — passait
+  // ici sans être vu. La copie manuelle ne repliait pas non plus les accents, donc
+  // `/toutes les réponses/i` était contournable par un texte collé en forme décomposée.
+  //
+  // Ce test garde son sujet — le TEXTE SOURCE de la page — et prend sa liste à la déclaration.
+  test("aucune garantie, aucune comparaison, aucun superlatif, selon la déclaration unique", () => {
+    const { hits, missingNuances } = copyGuardReport(accueil.replace(/^\s*\/\/.*$/gm, ""), "fr");
+    expect(
+      hits.map((h) => `${h.guardId} : « ${h.matched} »`),
+      "la source de l'accueil enfreint une garde de copie déclarée",
+    ).toEqual([]);
+    expect(
+      missingNuances.map((n) => n.phrase),
+      "une nuance obligatoire a disparu de la source de l'accueil",
+    ).toEqual([]);
   });
 
   // ── LA DÉCLARATION DE LANGUE N'EST PLUS VÉRIFIÉE ICI ──────────────────────────────────────
