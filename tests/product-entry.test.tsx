@@ -7,6 +7,7 @@ import { describe, expect, test } from "vitest";
 import { ProductEntryCta } from "@/components/conversion/ProductEntryCta";
 import { selfServeCtaGate } from "@/lib/commit-to-content/publishability";
 import { FORBIDDEN_CONVERSION_PHRASES } from "@/lib/conversion/measurement-request-copy";
+import { CONTENT_LOCALES } from "@/lib/i18n/locales";
 import { decideProductEntry, parseProductEntryUrl, PRODUCT_ENTRY_COPY } from "@/lib/conversion/product-entry";
 import { loadPinnedManifest } from "@/lib/product-manifest/manifest-schema";
 
@@ -72,9 +73,9 @@ describe("entrée self-serve — copy et rendu", () => {
   });
 
   test("`none` ne rend rien ; `render` rend un seul lien, vers la décision", () => {
-    expect(renderToStaticMarkup(<ProductEntryCta decision={{ kind: "none", reason: "entry_url_missing" }} />)).toBe("");
+    expect(renderToStaticMarkup(<ProductEntryCta locale="fr" decision={{ kind: "none", reason: "entry_url_missing" }} />)).toBe("");
     const decision = decideProductEntry(BASE);
-    const html = renderToStaticMarkup(<ProductEntryCta decision={decision} />);
+    const html = renderToStaticMarkup(<ProductEntryCta locale="fr" decision={decision} />);
     expect(html).toContain("data-product-entry");
     expect((html.match(/<a /g) ?? []).length).toBe(1);
     expect(html).toContain(`href="${(decision as { href: string }).href.replace(/&/g, "&amp;")}"`);

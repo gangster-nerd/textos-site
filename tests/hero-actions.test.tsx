@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 import { HeroActions } from "@/components/conversion/HeroActions";
 import { decideProductEntry, PRODUCT_ENTRY_HERO_LABEL } from "@/lib/conversion/product-entry";
 import { FORBIDDEN_CONVERSION_PHRASES } from "@/lib/conversion/measurement-request-copy";
+import { CONTENT_LOCALES } from "@/lib/i18n/locales";
 
 const BASE = {
   mode: "live" as const,
@@ -30,13 +31,15 @@ describe("haut de page et en-tête", () => {
 
   test("sans aucune décision, le haut de page ne rend rien", () => {
     const none = decideProductEntry({ ...BASE, entryUrl: undefined });
-    expect(renderToStaticMarkup(<HeroActions productEntry={none} assisted={null} />)).toBe("");
+    expect(renderToStaticMarkup(<HeroActions locale="fr" productEntry={none} assisted={null} />)).toBe("");
   });
 
-  test("les deux voies, chacune instrumentée sans donnée personnelle", () => {
+  // PARAMÉTRÉ SUR LES DEUX LOCALES depuis le 20/12 : le libellé du haut de page a désormais une
+  // dimension de langue, et un test qui n'en vérifierait qu'une laisserait l'autre sans témoin.
+  test.each([...CONTENT_LOCALES])("[%s] les deux voies, chacune instrumentée sans donnée personnelle", (locale) => {
     const entry = decideProductEntry({ ...BASE, intent: "measure", position: "contextual", contentId: "textos-homepage" });
-    const html = renderToStaticMarkup(<HeroActions productEntry={entry} assisted={ASSISTED} />);
-    expect(html).toContain(PRODUCT_ENTRY_HERO_LABEL);
+    const html = renderToStaticMarkup(<HeroActions locale={locale} productEntry={entry} assisted={ASSISTED} />);
+    expect(html).toContain(PRODUCT_ENTRY_HERO_LABEL[locale]);
     expect(html).toContain("intent=measure");
     expect(html).toContain('href="/request-measurement"');
     expect(html.match(/data-cta-position="hero"/g)).toHaveLength(2);
@@ -44,9 +47,19 @@ describe("haut de page et en-tête", () => {
     for (const phrase of FORBIDDEN_CONVERSION_PHRASES) expect(html.toLowerCase()).not.toContain(phrase.toLowerCase());
   });
 
+  test("les deux langues rendent des libellés DIFFÉRENTS — sinon le paramètre ne sert à rien", () => {
+    const entry = decideProductEntry({ ...BASE, intent: "measure" });
+    const fr = renderToStaticMarkup(<HeroActions locale="fr" productEntry={entry} assisted={null} />);
+    const en = renderToStaticMarkup(<HeroActions locale="en" productEntry={entry} assisted={null} />);
+    expect(fr).not.toBe(en);
+    expect(fr).toContain(PRODUCT_ENTRY_HERO_LABEL.fr);
+    expect(en).toContain(PRODUCT_ENTRY_HERO_LABEL.en);
+    expect(fr).not.toContain(PRODUCT_ENTRY_HERO_LABEL.en);
+  });
+
   test("demande accompagnée seule : rendue comme action principale", () => {
     const none = decideProductEntry({ ...BASE, mode: "off" });
-    const html = renderToStaticMarkup(<HeroActions productEntry={none} assisted={ASSISTED} />);
+    const html = renderToStaticMarkup(<HeroActions locale="fr" productEntry={none} assisted={ASSISTED} />);
     expect(html).toContain('class="content-cta__action"');
     expect(html).not.toContain("auth/start");
   });

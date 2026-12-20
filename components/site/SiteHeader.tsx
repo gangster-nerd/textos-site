@@ -39,9 +39,13 @@ export function SiteHeader({ locale }: { locale: ContentLocale }) {
           <Link href="/insights" lang={foreign}>Insights</Link>
           <Link href="/methodology/authority-presence" lang={foreign}>Methodology</Link>
           <Link href="/faq" lang={foreign}>FAQ</Link>
+          {/* Le libellé de connexion est désormais dans la langue du document (`CTA`, 20/12) : il ne
+              porte donc plus de `lang` étranger. La DESTINATION, elle, est le produit, dont la
+              langue n'est pas celle du site — c'est `ACQ10-12`, et ce n'est pas tranché. Ce lot ne
+              le préjuge pas : il met le libellé dans la langue de la page, rien de plus. */}
           {signIn.kind === "render" && (
-            <a href={signIn.href} rel="noopener" lang={foreign} data-cta-variant="product_sign_in" data-cta-position="header">
-              {PRODUCT_SIGN_IN_LABEL}
+            <a href={signIn.href} rel="noopener" data-cta-variant="product_sign_in" data-cta-position="header">
+              {PRODUCT_SIGN_IN_LABEL[locale]}
             </a>
           )}
         </nav>

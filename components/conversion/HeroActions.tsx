@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { PRODUCT_ENTRY_COPY_VERSION, PRODUCT_ENTRY_HERO_LABEL, PRODUCT_ENTRY_VARIANT, type ProductEntryDecision } from "@/lib/conversion/product-entry";
+import type { ContentLocale } from "@/lib/i18n/locales";
 
 /**
  * Actions du haut de page d'accueil — RENDU SEUL, à partir de décisions déjà prises :
@@ -13,7 +14,9 @@ import { PRODUCT_ENTRY_COPY_VERSION, PRODUCT_ENTRY_HERO_LABEL, PRODUCT_ENTRY_VAR
 export function HeroActions({
   productEntry,
   assisted,
+  locale,
 }: {
+  locale: ContentLocale;
   productEntry: ProductEntryDecision;
   assisted: { readonly variant: string; readonly version: number; readonly href: string; readonly label: string } | null;
 }) {
@@ -30,7 +33,7 @@ export function HeroActions({
           data-cta-version={PRODUCT_ENTRY_COPY_VERSION}
           data-cta-position="hero"
         >
-          {PRODUCT_ENTRY_HERO_LABEL}
+          {PRODUCT_ENTRY_HERO_LABEL[locale]}
         </a>
       )}
       {assisted !== null && (
