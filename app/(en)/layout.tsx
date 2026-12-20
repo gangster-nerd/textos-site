@@ -9,8 +9,11 @@ export const metadata: Metadata = rootMetadata("en");
 
 /**
  * Racine documentaire ANGLAISE. Sert toutes les autres pages publiées — `/en`, `/faq`, `/insights`,
- * `/methodology`, `/privacy`, `/request-measurement`, `/authors`, `/reference-preview`, et la
- * page 404.
+ * `/methodology`, `/privacy`, `/request-measurement`, `/authors`, et la page 404.
+ *
+ * `/reference-preview` figurait dans cette liste jusqu'au 20/12/2026. La route servait les trois
+ * fixtures de conformité SURFACE_PASS comme pages publiques ; Marc a décidé qu'elles ne sont
+ * plus exportées, et `tests/fixtures-hors-export.test.ts` le tient.
  *
  * `(en)` est un groupe de routes : il n'apparaît dans AUCUNE URL. Les pages gardent
  * exactement l'adresse qu'elles avaient au SHA 6c3add64 — ce lot ne change pas une seule URL
