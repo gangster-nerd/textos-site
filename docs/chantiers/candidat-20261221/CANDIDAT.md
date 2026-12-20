@@ -1,0 +1,161 @@
+# Candidat consolidé privé — 21/12/2026
+
+Mandat de Marc, §4 : *« constituer un candidat consolidé privé… actualiser les manifestes
+nécessaires… déployer une Preview privée protégée »*, avec ses limites : *« ne pas fusionner dans
+une branche déclenchant automatiquement une publication publique ; maintenir les protections et
+l'interdiction d'indexation »*.
+
+```
+branche   candidat/consolide-20261221
+base      5e25246  (origin/main, INCHANGÉ)
+contenu   14 lots  —  les 13 de l'assemblage + l'import et son recalcul
+manifeste 87510cea8 · 2026-12-19 · v4 · 40 entités   (au lieu de d1b8b5055 · 08/08 · v3 · 16)
+```
+
+---
+
+## 1. La Preview privée, et sa protection MESURÉE
+
+```
+https://textos-site-hmt01rgrs-marcprp-5751s-projects.vercel.app     READY · 3b4ef6384
+
+  /            HTTP 302  →  « Protected by Vercel Authentication »
+  /robots.txt  HTTP 302  →  idem
+  /tarifs      HTTP 302  →  idem
+```
+
+**Aucun contenu n'est servi sans authentification.** La protection n'a pas été ajoutée par moi :
+le projet porte `ssoProtection: { deploymentType: "preview" }`, donc **toute** Preview l'exige, et
+je n'ai modifié aucun réglage. La branche de production reste `main`, que ce candidat ne touche pas.
+
+**Et l'interdiction d'indexation tient** : `robots.txt` de l'export sert `User-Agent: * / Disallow: /`.
+À noter, parce que c'est la vraie forme de la protection : 31 des 39 pages portent un `noindex` de
+page ; les 8 autres sont protégées par `robots.txt` et par l'authentification, pas par leur propre
+balise.
+
+---
+
+## 2. CE QUE L'ACTUALISATION DU MANIFESTE OUVRE — à lire avant tout le reste
+
+C'est la conséquence la plus lourde du candidat, et elle n'est pas un effet de bord d'un import de
+vocabulaire.
+
+```
+                             août (d1b8b5055)   décembre (87510cea8)
+self-serve-onboarding        ABSENTE            public_marketable · homepage|faq
+authenticated-product-entry  ABSENTE            public_marketable · homepage|faq
+ui-measurement-launch        ABSENTE            public_marketable · homepage|faq
+
+selfServeCtaGate.eligible    false              TRUE
+```
+
+L'en-tête de `lib/conversion/product-entry.ts` dit de cette condition :
+
+> « C'est la décision de publication de Marc, **côté produit** ; le site ne peut pas la prendre à
+> sa place. »
+
+**Le produit l'a prise.** La première des trois conditions de l'entrée commerciale est désormais
+ouverte.
+
+### Rien de nouveau n'est servi pour autant, et c'est mesuré
+
+Les trois conditions sont cumulatives. La deuxième — `PRODUCT_ENTRY_URL` — n'est pas configurée.
+Mesuré sur l'export du candidat : **aucune** des quatre pages commerciales (`/`, `/en`, `/tarifs`,
+`/pricing`) ne porte `data-product-entry` ni aucun libellé d'entrée.
+
+**Mais la nature de ce qui protège la vitrine a changé.** Elle était protégée par la déclaration du
+produit ; elle ne l'est plus que par une variable d'environnement non posée. `tests/product-entry.test.tsx`
+porte désormais un témoin qui rougit si `PRODUCT_ENTRY_URL` est posée — c'est le verrou qui reste.
+
+---
+
+## 3. Les sept bancs hérités : cinq recalculés, deux hors de ma main
+
+Ils épinglaient les faits du manifeste d'août. **Ils sont antérieurs à ce lot** — mesuré sur
+`origin/site/vocabulaire-v4` seul : sept avant, sept après.
+
+### Recalculés (5)
+
+| banc | ce qu'il disait | ce qu'il dit |
+|---|---|---|
+| `product-entry` | la porte self-serve est fermée | elle est ouverte **côté produit**, et rien n'est servi sans `PRODUCT_ENTRY_URL` |
+| `CTC-5` | les trois restent `internal_only` | `truth-check` oui ; les deux autres sont `public_beta`, et **jamais** `public_marketable` |
+| `CTC-6` ×2 | — | **ils étaient mal bâtis**, voir ci-dessous |
+| `CTC-7` | — | idem |
+
+**CTC-6 et CTC-7 n'étaient pas périmés, ils étaient mal bâtis.** Ils éprouvaient la logique de la
+porte en la lisant par accident sur l'état du manifeste : « capacités requises absentes » était une
+propriété du manifeste d'août, pas une hypothèse du cas. CTC-7 ajoutait même des entités
+synthétiques à une liste contenant désormais les mêmes identifiants, et `selfServeCtaGate` trouvait
+les **vraies** en premier. Les deux construisent maintenant leur socle en retirant ces
+identifiants : ils éprouvent un comportement, et ne se repérimeront pas au prochain épinglage.
+
+### NON faits, et ce ne sont pas des recalculs de banc (2)
+
+`tests/product-manifest.test.ts` porte deux invariants que l'actualisation du manifeste rompt. Les
+réparer demande **deux actes de déclaration**, pas deux mises à jour de valeurs attendues.
+
+**a. Déclarer 24 capacités au registre du site.**
+
+```
+capability_absent_from_registry   24
+publication_kind_divergence        6   site plus restrictif que produit
+site_more_restrictive_surfaces     6   site plus restrictif que produit
+```
+
+Les 24 : `action-proposal`, `authenticated-product-entry`, `bounded-autonomy-mandates`,
+`business-approved-query-panel`, `commit-to-content`, `competitor-source`, `customer-cli`,
+`editorial-quality-gate`, `governed-demand-intake`, `governed-headless-delivery`,
+`mcp-distribution`, `organization-invitation`, `page-update`, `performance-checks`,
+`publication-observation`, `question-performance`, `self-serve-onboarding`,
+`site-derived-site-expressions`, `ui-measurement-launch`, `workspace-action-lifecycle`,
+`workspace-budget-policy`, `workspace-scoped-wordpress-draft`, `workspace-system-health`,
+`writer-fabric`.
+
+Le registre du site dit **ce que le site sait du produit et ce qu'il s'autorise à en dire** :
+`isMarketable` et `selfServeCtaGate` le lisent. Écrire 24 entrées, c'est prendre 24 décisions sur
+ce que la vitrine peut affirmer. **Je ne les prends pas.**
+
+Les 12 divergences, elles, vont toutes dans le sens **sûr** : le site déclare `internal_only` et
+aucune surface là où le produit déclare `public_beta` avec surfaces. Elles sont de sévérité
+`report`, pas bloquantes, et la conservatisme est du bon côté.
+
+**b. Réépingler la provenance de 17 documents de contenu.**
+
+Le contrat exige que chaque document routé porte `productSnapshotSha === manifest.snapshotCommit`.
+Dix-sept documents portent encore `d1b8b5055`. **Changer ce champ n'est pas une synchronisation :
+c'est affirmer que les preuves de chaque document résolvent contre le produit de décembre.** Je ne
+l'ai pas vérifié document par document, donc je ne l'affirme pas. `checkProvenance` sait trancher —
+mais c'est un travail à faire, pas un `sed`.
+
+---
+
+## 4. Ce qui reste décision, et que je n'ai pas prise
+
+- **Les trois décisions éditoriales de `content:verify`** : `product_proof`, `faq`, `methodology`.
+  « NO_CHANGE accepté » est une réponse recevable **si c'est la vraie**. Préparées, pas prises.
+- **Les deux bundles périmés** (`authoritative-a0efa14`, `candidate-3cfae58`) épinglent encore
+  `d1b8b5055`. Même nature que §3.b.
+- **`ACQ10-02` reste ouvert.** Le candidat satisfait `ACQ10-07` — un chemin vers le produit existe
+  depuis les pages de tarifs — mais `entry-handoff@1` ne transporte pas l'offre :
+  `planId 0 · offer 0 · amount 0 · price 0 · interval 0 · currency 0`. Un « Choisir cette offre »
+  qui perdrait l'offre en chemin serait la simulation qu'`ACQ10-05` interdit.
+- **Les cinq `[[CONTACT-À-DÉFINIR]]`** servis dans les CGV, et les trois autres points du dossier de
+  publication (`docs/chantiers/publication-20261220/DOSSIER.md` §4).
+
+---
+
+## 5. État des portes sur le candidat
+
+```
+tsc --noEmit    0
+vitest run      83 / 84 fichiers · 1505 tests · 2 rouges, nommés au §3
+build preview   OK · 39 pages
+robots.txt      User-Agent: *  /  Disallow: /
+Preview         READY · 302 sur toutes les routes testées sans authentification
+main            5e25246 — INCHANGÉ
+```
+
+**Les deux rouges sont dans le candidat, et je ne les cache pas.** Ils ne viennent pas de ce lot ;
+ils viennent de l'actualisation du manifeste que le mandat demande, et ils nomment deux actes de
+déclaration qui appartiennent à Marc, pas à moi.
