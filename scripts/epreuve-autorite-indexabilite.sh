@@ -18,6 +18,16 @@
 # les deux conceptions rendent le même écran. Aucune indexation réelle n'est ouverte.
 #
 # Codes de sortie lus HORS PIPE : `cmd | tail` rend le code de `tail`.
+#
+# ET LUS HORS `set -e`, ce qui manquait — trouvé le 20/12/2026. Le banc écrivait
+#     construire; CODE=$?
+# et `construire` est une fonction qui rend le code de `pnpm build`. Sous `set -e`, une fonction
+# qui rend non-zéro en position de commande simple TUE le script : la ligne `CODE=$?` et le garde
+# `[ "$CODE" -eq 0 ] || { echo "ÉCHEC : construction impossible"; ... }` qui la suit n'ont JAMAIS
+# pu s'exécuter. Le message d'échec de construction était du code mort, et le banc mourait muet.
+# MESURÉ : la première construction réellement en échec de ce banc n'a affiché que l'en-tête de
+# l'acte 0 et la ligne de nettoyage du trap. Écrit désormais `CODE=0; construire || CODE=$?`,
+# où l'échec est en position de condition et ne déclenche pas `set -e`.
 set -euo pipefail
 export PATH=/opt/node24/bin:$PATH
 
@@ -69,8 +79,23 @@ echo "════ ACTE 0 — aucune page n'hérite du canonical de l'accueil �
 # EXACTEMENT le résultat attendu. L'assertion serait passée au vert sans rien mesurer. Le banc
 # fabrique désormais son brouillon, comme il fabrique déjà les documents des actes 1 et 2 : une
 # épreuve ne doit pas dépendre d'une page dont l'existence est une anomalie.
-npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie --brouillon > /dev/null 2>&1
-construire; CODE=$?
+if ! npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie --brouillon > /tmp/epreuve-fabrique.log 2>&1; then
+  echo "   ÉCHEC : la fabrication du brouillon a échoué"; tail -5 /tmp/epreuve-fabrique.log; exit 1
+fi
+# CET ACTE SEUL CONSTRUIT EN MODE APERÇU, et c'est la découverte du 20/12 qui l'impose.
+#
+# UN BROUILLON N'EST JAMAIS EXPORTÉ EN MODE PRODUCTION : c'est tout l'objet de
+# `lib/config/preview-visibility.ts`, un axe de visibilité POSITIF où rien n'est déduit de
+# l'absence d'indexation. Mesuré : le brouillon fabriqué n'apparaît pas dans un export verrou
+# ouvert sans `CONTENT_PREVIEW_MODE`, et l'acte l'a dit lui-même.
+#
+# POURQUOI L'ANCIEN CAS, LUI, Y APPARAISSAIT. `app/(en)/reference-preview/[slug]/page.tsx` ne
+# consultait PAS cet axe — vérifié à `5e25246` : aucune mention de `previewVisibility` ni de
+# `showDraftContent`, là où les trois routes d'insights le consultent. La route exportait ses
+# entrées inconditionnellement. Le brouillon `quality-ledger-observation` était donc servi en
+# production parce que cette route contournait l'axe, pendant que les douze brouillons du corpus
+# étaient correctement cachés. Le retrait décidé par Marc supprime le contournement avec la route.
+CODE=0; env CONTENT_PREVIEW_MODE=true "${VERROU[@]}" pnpm build > /tmp/epreuve-autorite-build.log 2>&1 || CODE=$?
 [ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; exit 1; }
 test -f "$PAGE" || { echo "   ÉCHEC : le brouillon fabriqué n'est pas exporté — l'acte 0 ne mesure rien"; exit 1; }
 
@@ -109,7 +134,7 @@ echo "   ✓ aucune page n'usurpe l'accueil"
 echo
 echo "════ ACTE 1 — LAISSER PASSER TROP : publié + index, provenance non certifiée ════"
 npx tsx scripts/epreuve/fabriquer-document-indexable.ts --non-certifie > /dev/null 2>&1
-construire; CODE=$?
+CODE=0; construire || CODE=$?
 [ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; tail -5 /tmp/epreuve-autorite-build.log; exit 1; }
 test -f "$PAGE" || { echo "   ÉCHEC : la page d'épreuve n'est pas exportée"; exit 1; }
 
@@ -131,7 +156,7 @@ case "$R_POLE" in noindex*) echo "   ✓ le pôle thématique refuse l'indexatio
 echo
 echo "════ ACTE 2 — REFUSER TROP : le même document, provenance CERTIFIÉE ════"
 npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie > /dev/null 2>&1
-construire; CODE=$?
+CODE=0; construire || CODE=$?
 [ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; tail -5 /tmp/epreuve-autorite-build.log; exit 1; }
 test -f "$PAGE" || { echo "   ÉCHEC : la page n'est pas exportée"; exit 1; }
 
@@ -164,7 +189,7 @@ echo "════ ACTE 2 bis — L'ARTICLE NÉ DE L'API : listé ET non indexab
 # acte éditorial, et une page publiée qui disparaît de la navigation est une faute pire
 # qu'une page non indexée.
 npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie --sans-markdown > /dev/null 2>&1
-construire; CODE=$?
+CODE=0; construire || CODE=$?
 [ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; tail -5 /tmp/epreuve-autorite-build.log; exit 1; }
 
 test -f "$PAGE" || { echo "   ÉCHEC : la page d'un article PUBLIÉ n'est pas exportée"; exit 1; }
@@ -208,7 +233,7 @@ echo "════ ACTE 2 ter — NOINDEX VOLONTAIRE sur un document par ailleur
 # Et la page reste PUBLIÉE : elle garde donc `follow` et son canonical. Un `noindex` voulu
 # n'est pas un retrait du site, c'est un refus d'indexation.
 npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie --intention-noindex > /dev/null 2>&1
-construire; CODE=$?
+CODE=0; construire || CODE=$?
 [ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; tail -5 /tmp/epreuve-autorite-build.log; exit 1; }
 test -f "$PAGE" || { echo "   ÉCHEC : la page n'est pas exportée"; exit 1; }
 
@@ -237,7 +262,7 @@ echo "════ ACTE 2 quater — VERROU GLOBAL FERMÉ sur un document pleine
 # celui de l'acte 2, inchangé et pleinement éligible ; seule la configuration change.
 # C'est la configuration de PRODUCTION d'aujourd'hui.
 npx tsx scripts/epreuve/fabriquer-document-indexable.ts --certifie > /dev/null 2>&1
-construire_verrou_ferme; CODE=$?
+CODE=0; construire_verrou_ferme || CODE=$?
 [ "$CODE" -eq 0 ] || { echo "   ÉCHEC : construction impossible (code $CODE)"; tail -5 /tmp/epreuve-autorite-build.log; exit 1; }
 test -f "$PAGE" || { echo "   ÉCHEC : la page d'un article publié n'est pas exportée"; exit 1; }
 

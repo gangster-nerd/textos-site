@@ -120,10 +120,20 @@ function main(): void {
     (d.seo as { indexingIntent: string }).indexingIntent = "noindex";
   }
   if (brouillon) {
-    // UNE seule chose change par rapport au document pleinement éligible : l'acte éditorial.
-    // Les quatre portes et la provenance restent en règle, pour que le refus du canonical soit
-    // attribuable à la PUBLICATION seule et à rien d'autre.
+    // L'ACTE ÉDITORIAL CHANGE, ET L'INTENTION AVEC — PARCE QUE LE CONTRAT L'EXIGE, pas par
+    // commodité. `content-document.ts:571` refuse `indexingIntent=index` à tout document non
+    // publié : « indexingIntent=index requires publicationStatus=published ». MESURÉ : fabriquer
+    // un brouillon en gardant `index` fait ÉCHOUER LA CONSTRUCTION, pas l'autorité. Les douze
+    // brouillons du corpus réel déclarent tous `noindex`, et c'est la seule combinaison
+    // qu'un brouillon puisse porter.
+    //
+    // CE QUE L'ACTE 0 MESURE MALGRÉ CELA. Le canonical ne suit PAS l'intention, il suit la
+    // publication — mesuré le 19/12 sur les trois fixtures, verrou ouvert : les deux
+    // PUBLIÉES en `noindex` gardaient leur canonical, la seule en BROUILLON n'en avait aucun.
+    // Le refus du canonical reste donc attribuable à la publication, et l'intention ne le
+    // confond pas.
     (d.truth as { publicationStatus: string }).publicationStatus = "draft";
+    (d.seo as { indexingIntent: string }).indexingIntent = "noindex";
   }
   writeFileSync(path.join(CORPUS, FICHIER), `${JSON.stringify(d, null, 2)}\n`);
 
