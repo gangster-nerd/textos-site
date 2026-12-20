@@ -25,21 +25,76 @@
 import { buildCtaAttributionHref, type CtaAttributionPosition } from "@/lib/content-surface-engine/conversion/build-cta-attribution";
 import type { SelfServeGateOutput } from "@/lib/commit-to-content/publishability";
 
+import type { ContentLocale } from "@/lib/i18n/locales";
+
 import type { ConversionMode } from "./conversion-config";
 
 export const PRODUCT_ENTRY_VARIANT = "product_entry";
 export const PRODUCT_ENTRY_COPY_VERSION = 1;
 export const PRODUCT_ENTRY_PATH = "/auth/start";
 
-/** Copy publique — aucune promesse de délai, de gratuité ni de résultat (FORBIDDEN_CONVERSION_PHRASES). */
-export const PRODUCT_ENTRY_COPY = {
-  title: "Run your first measurement in TextOS",
-  body:
-    "Sign in with your email, describe your brand and approve the questions to observe. TextOS then measures how answer engines cite you on that panel.",
-  primaryLabel: "Go to TextOS",
-  disclaimer:
-    "Nothing is measured before you approve the question panel. Results are observations on that panel, not a ranking.",
-} as const;
+export interface ProductEntryCopy {
+  readonly title: string;
+  readonly body: string;
+  readonly primaryLabel: string;
+  readonly disclaimer: string;
+}
+
+/**
+ * COPY PUBLIQUE DE L'ENTRÉE PRODUIT, PAR LANGUE — ajouté le 20/12/2026, décision de Marc (`CTA`) :
+ * « réconcilier langue, destination et promesse des appels à l'action ».
+ *
+ * CINQ PROFILS SUR SIX ONT RELEVÉ L'ANGLAIS DES CTA, indépendamment. La cause n'était pas un oubli
+ * d'appel : c'était un objet UNIQUE, anglais, sans dimension de locale — la page française ne
+ * pouvait donc pas servir autre chose. Le défaut était structurel, pas rédactionnel.
+ *
+ * AUCUNE PROMESSE DE PLUS QUE L'ANGLAIS. La version française ne traduit pas « first » : voir la
+ * note ci-dessous. Tout le reste est la même phrase, dans l'autre langue — aucune affirmation
+ * neuve n'entre par la traduction, ce qui serait une décision commerciale et non un portage.
+ *
+ * UNE ASYMÉTRIE ASSUMÉE : l'anglais dit « your first measurement », le français ne dit pas
+ * « première ». Elle n'est pas une négligence, elle est le résultat d'une mesure.
+ *
+ * « Lancez votre première mesure » déclenche `superlative-first` de `lib/i18n/copy-guards.ts` —
+ * son matcher normalise les accents, donc « première » y est lu « premier ». J'ai alors passé
+ * l'anglais DÉJÀ LIVRÉ à la même garde : « Run your first measurement » la déclenche AUSSI.
+ *
+ * Deux lectures, et aucune n'est à moi :
+ *   — soit la garde sur-détecte, et son exclusion (`first sentence|lines|step`) doit accueillir
+ *     « first measurement », qui est l'ordinal de l'UTILISATEUR et non une antériorité de marché ;
+ *   — soit la copie doit éviter ce mot, et l'anglais aussi.
+ *
+ * La copie anglaise reste donc INCHANGÉE — la modifier pour satisfaire une garde serait trancher
+ * cette question à la place de Marc — et le français, qui s'écrit aujourd'hui, prend la
+ * formulation qui ne la pose pas. Le constat est reporté, pas corrigé.
+ *
+ * (Et la garde n'est appliquée à AUCUNE de ces deux chaînes par un test : `copy-guards.ts` n'est
+ * importé que par `tests/copy-guards.test.ts`, qui l'éprouve sur des chaînes littérales.
+ * `tests/accueil-fr.test.ts:40` recopie à la main une partie des mêmes motifs pour l'accueil
+ * français seul. Deux déclarations d'une même règle, et elles ne sont pas d'accord sur une
+ * chaîne livrée. C'est un dossier à part, remonté à Marc.)
+ */
+export const PRODUCT_ENTRY_COPY: Readonly<Record<ContentLocale, ProductEntryCopy>> = {
+  en: {
+    // INCHANGÉE, mot pour mot, depuis la version livrée. Ce lot porte une dimension de locale, pas
+    // une réécriture de la copie anglaise : la modifier serait une décision commerciale qui
+    // appartient à Marc, et elle n'a pas été demandée.
+    title: "Run your first measurement in TextOS",
+    body:
+      "Sign in with your email, describe your brand and approve the questions to observe. TextOS then measures how answer engines cite you on that panel.",
+    primaryLabel: "Go to TextOS",
+    disclaimer:
+      "Nothing is measured before you approve the question panel. Results are observations on that panel, not a ranking.",
+  },
+  fr: {
+    title: "Lancez une mesure dans TextOS",
+    body:
+      "Connectez-vous avec votre adresse, décrivez votre marque et approuvez les questions à observer. TextOS mesure ensuite comment les IA citent votre marque sur ce panel.",
+    primaryLabel: "Aller à TextOS",
+    disclaimer:
+      "Rien n'est mesuré avant que vous approuviez le panel de questions. Les résultats sont des observations sur ce panel, pas un classement.",
+  },
+};
 
 export type ProductEntryRefusal =
   | "conversion_off"
@@ -71,8 +126,14 @@ export function parseProductEntryUrl(raw: string | undefined | null): URL | null
 export type ProductEntryIntent = "measure" | "sign_in";
 
 /** Libellés des placements secondaires (haut de page, en-tête) — même porte, aucune promesse de plus. */
-export const PRODUCT_ENTRY_HERO_LABEL = "Run a measurement";
-export const PRODUCT_SIGN_IN_LABEL = "Sign in";
+export const PRODUCT_ENTRY_HERO_LABEL: Readonly<Record<ContentLocale, string>> = {
+  en: "Run a measurement",
+  fr: "Lancer une mesure",
+};
+export const PRODUCT_SIGN_IN_LABEL: Readonly<Record<ContentLocale, string>> = {
+  en: "Sign in",
+  fr: "Se connecter",
+};
 
 export function decideProductEntry(input: {
   readonly mode: ConversionMode;

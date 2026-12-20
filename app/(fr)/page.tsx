@@ -129,7 +129,7 @@ export default function Accueil() {
           TextOS mesure où votre marque est absente, présente ou citée, propose la page à créer ou à
           améliorer, et rédige un brouillon sourcé. Vous l&rsquo;approuvez. Puis TextOS remesure.
         </p>
-        <HeroActions productEntry={heroEntry} assisted={assisted} />
+        <HeroActions locale="fr" productEntry={heroEntry} assisted={assisted} />
       </section>
 
       <ul className="measures" aria-label="Les trois temps de TextOS">
@@ -244,7 +244,7 @@ export default function Accueil() {
       </div>
 
       <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" />
-      <ProductEntryCta decision={productEntry} />
+      <ProductEntryCta decision={productEntry} locale="fr" />
 
       <p style={{ marginTop: "var(--space-8)" }}>
         <Link href="/faq">Questions sur la façon dont TextOS mesure (en anglais) &rarr;</Link>

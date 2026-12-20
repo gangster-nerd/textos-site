@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { TarifsSurface } from "@/components/site/TarifsSurface";
+import { productEntryForHomepage } from "@/lib/conversion/product-entry-context";
 import { alternateLanguagesFor } from "@/lib/i18n/alternates";
 import { siteConfig } from "@/lib/config/site";
 import { TARIFS_FR } from "@/lib/i18n/tarifs-copy";
@@ -23,5 +24,8 @@ export const metadata: Metadata = {
 };
 
 export default function TarifsPage() {
-  return <TarifsSurface copy={TARIFS_FR} locale="fr" currentUrl="/tarifs" />;
+  // La décision d'entrée produit est PRISE ICI et passée déjà faite — la surface ne la prend
+  // pas. Même porte que les deux accueils : `productEntryForHomepage` lit les trois conditions
+  // et rend `none` tant qu'elles ne sont pas toutes remplies.
+  return <TarifsSurface copy={TARIFS_FR} locale="fr" currentUrl="/tarifs" productEntry={productEntryForHomepage()} />;
 }

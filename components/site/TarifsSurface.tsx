@@ -1,4 +1,6 @@
 import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
+import { ProductEntryCta } from "@/components/conversion/ProductEntryCta";
+import type { ProductEntryDecision } from "@/lib/conversion/product-entry";
 import {
   OFFRES,
   OPTION_CLIENT_SUPPLEMENTAIRE,
@@ -16,11 +18,32 @@ import type { TarifsCopy } from "@/lib/i18n/tarifs-copy";
 // TRAVERS un contrat. Un acheteur anglophone, dont l'accueil fait le double du français en
 // contenu, n'avait pour route vers un prix qu'un document français.
 //
-// CE QUE CETTE PAGE N'A PAS, ET C'EST VOULU : aucun bouton, aucun formulaire, aucun lien de
-// souscription. MESURÉ : `/request-measurement` déclare lui-même « This form is not accepting
-// submissions yet. No request can be recorded at this time. », porte zéro `<form>` et zéro champ,
-// et n'est lié que depuis `/privacy`. Il n'y a donc aucun parcours à ouvrir, et un bouton vers une
-// souscription qui ne peut pas aboutir serait pire que pas de bouton.
+// CE QUE CETTE PAGE N'AVAIT PAS, ET POURQUOI ÇA CHANGE LE 20/12/2026.
+//
+// Elle ne portait aucun bouton, aucun formulaire, aucun lien de souscription, et c'était mesuré :
+// `/request-measurement` déclare lui-même « This form is not accepting submissions yet. No request
+// can be recorded at this time. », porte zéro `<form>` et zéro champ, et n'est lié que depuis
+// `/privacy`. REMESURÉ LE 20/12 : c'est toujours vrai, au caractère près. Il n'y a donc toujours
+// aucune souscription à ouvrir, et un bouton vers un parcours qui ne peut pas aboutir reste pire
+// que pas de bouton — c'est aussi ce qu'interdit `ACQ10-05` : « supprimer toute simulation
+// présentée comme une demande opérationnelle ».
+//
+// CE QUI EST AJOUTÉ N'EST DONC PAS UN BOUTON D'ACHAT : c'est l'ENTRÉE PRODUIT, la même porte que
+// les deux accueils, reçue déjà décidée. Décision de Marc du 20/12 — `ACQ10-07` : « chemin
+// effectif vers l'essai », dont mon volet est la porte depuis les tarifs. Six profils sur six
+// avaient relevé que cette page porte les prix et AUCUNE action.
+//
+// ELLE NE REND RIEN AUJOURD'HUI, ET C'EST LE COMPORTEMENT JUSTE. `decideProductEntry` exige trois
+// conditions ; `selfServeCtaGate` refuse par `self_serve_not_published` sur le manifeste épinglé
+// par `main`. La page sert donc toujours zéro `<button>`. Ce lot ne fabrique pas une porte : il
+// fait en sorte qu'il y en ait une LE JOUR OÙ le produit s'ouvre, au lieu que cette page soit
+// encore la seule sans entrée ce jour-là.
+//
+// CE QU'IL NE FAIT PAS, ET QUI EST `ACQ10-02` : porter l'offre, le montant, la périodicité et la
+// devise jusqu'à un checkout. Le contrat de passage actuel (`entry-handoff@1`) ne transporte
+// qu'une intention fermée et son attribution ; l'étendre est une décision de contrat entre deux
+// dépôts, pas une modification de cette page. Un bouton « Choisir cette offre » qui perdrait
+// l'offre en chemin serait exactement la simulation qu'`ACQ10-05` interdit.
 //
 // Les montants viennent de `lib/config/tarifs.ts`, seule donnée de prix du dépôt, et
 // `tests/tarifs-une-seule-source.test.ts` rougit si elle diverge de l'annexe. L'autorité de
@@ -36,12 +59,15 @@ export function TarifsSurface({
   copy,
   locale,
   currentUrl,
+  productEntry,
   hrefAnnexe = "/legal/offres-et-tarifs",
 }: {
   copy: TarifsCopy;
   locale: ContentLocale;
   /** L'URL servie de CETTE page, telle que `LOCALISED_DOCUMENTS` la déclare. */
   currentUrl: string;
+  /** Décision déjà PRISE par `productEntryForHomepage` : la page ne la prend pas. */
+  productEntry: ProductEntryDecision;
   hrefAnnexe?: string;
 }) {
   return (
@@ -134,6 +160,10 @@ export function TarifsSurface({
             {copy.lienAnnexe}
           </a>
         </p>
+
+        {/* L'entrée produit vient APRÈS les prix et l'annexe : on ne propose pas d'entrer avant
+            d'avoir dit ce que ça coûte et où est le contrat. `none` ne rend rien. */}
+        <ProductEntryCta decision={productEntry} locale={locale} />
       </article>
     </main>
   );

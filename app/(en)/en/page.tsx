@@ -141,7 +141,7 @@ export default function Home() {
           matter, and &mdash; as shown below &mdash; turns a worthwhile gap into an
           evidence-backed draft that you review and publish.
         </p>
-        <HeroActions productEntry={heroEntry} assisted={assisted} />
+        <HeroActions locale="en" productEntry={heroEntry} assisted={assisted} />
       </section>
 
       <ValueStory />
@@ -222,7 +222,7 @@ export default function Home() {
 
       {/* Variante RÉSOLUE, jamais celle demandée : la page rend une décision, elle ne la prend pas. */}
       <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" />
-      <ProductEntryCta decision={productEntry} />
+      <ProductEntryCta decision={productEntry} locale="en" />
 
       <p style={{ marginTop: "var(--space-8)" }}>
         <Link href="/faq">Questions about how TextOS measures &rarr;</Link>
