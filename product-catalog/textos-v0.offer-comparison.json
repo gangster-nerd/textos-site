@@ -1,0 +1,109 @@
+[
+  {
+    "kind": "discovery",
+    "planId": "free",
+    "durationDays": null,
+    "cardRequired": false,
+    "quotas": [
+      {
+        "featureId": "api_invocations",
+        "included": 100,
+        "regime": "monthly"
+      },
+      {
+        "featureId": "api_keys",
+        "included": 2,
+        "regime": "allowance"
+      },
+      {
+        "featureId": "delivered_contents",
+        "included": 1,
+        "regime": "once"
+      },
+      {
+        "featureId": "tracking_units",
+        "included": 150,
+        "regime": "monthly"
+      },
+      {
+        "featureId": "workspaces",
+        "included": 1,
+        "regime": "allowance"
+      }
+    ],
+    "exit": {
+      "kind": "none"
+    }
+  },
+  {
+    "kind": "trial",
+    "planId": "pro",
+    "durationDays": 14,
+    "cardRequired": false,
+    "quotas": [
+      {
+        "featureId": "api_invocations",
+        "included": 10000,
+        "regime": "monthly"
+      },
+      {
+        "featureId": "api_keys",
+        "included": 10,
+        "regime": "allowance"
+      },
+      {
+        "featureId": "delivered_contents",
+        "included": 3,
+        "regime": "once_for_trial"
+      },
+      {
+        "featureId": "tracking_units",
+        "included": 500,
+        "regime": "once_for_trial"
+      },
+      {
+        "featureId": "workspaces",
+        "included": 3,
+        "regime": "allowance"
+      }
+    ],
+    "exit": {
+      "kind": "reverts_to",
+      "planId": "free"
+    }
+  },
+  {
+    "kind": "paid",
+    "planId": "pro",
+    "durationDays": null,
+    "cardRequired": true,
+    "quotas": [
+      {
+        "featureId": "api_invocations",
+        "included": 10000,
+        "regime": "monthly"
+      },
+      {
+        "featureId": "api_keys",
+        "included": 10,
+        "regime": "allowance"
+      },
+      {
+        "featureId": "delivered_contents",
+        "included": 20,
+        "regime": "monthly"
+      },
+      {
+        "featureId": "tracking_units",
+        "included": 5000,
+        "regime": "monthly"
+      },
+      {
+        "featureId": "workspaces",
+        "included": 3,
+        "regime": "allowance"
+      }
+    ],
+    "exit": null
+  }
+]
