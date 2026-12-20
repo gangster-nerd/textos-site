@@ -79,9 +79,62 @@ export default function InsightsIndex() {
       <header>
         <p className="kicker">Insights</p>
         <h1>How we think about authority observation</h1>
+        {/* LA PHRASE CONDITIONNELLE A ÉTÉ RETIRÉE LE 20/12/2026, et elle était fausse DEUX FOIS.
+            Elle affirmait : « Every article names the product SHA and source paths it was
+            written against. » Les deux moitiés sont fausses, mais PAS POUR LA MÊME RAISON :
+
+              productSha      ABSENT DES DOUZE ARTICLES, et la mesure tient à TROIS NIVEAUX,
+                              parce qu'un seul aurait menti :
+
+                                frontmatter .md   `lib/content/content-schema.ts`, qui le
+                                                  valide, ne connaît PAS `sourceSha` — zéro
+                                                  occurrence. Il connaît `sourcePaths`,
+                                                  `sourceSemantics`, `sourceDigests`.
+                                corpus géré      aucun des douze documents ne le porte.
+                                rapport A3R      `content/managed-corpus/A3R-REPORT.json`
+                                                  porte DOUZE emplacements `sourceSha`, un
+                                                  par article (`rows[0]`…`rows[11]`), et les
+                                                  douze valent `null`. Et
+                                                  `contracts/content-document@1.schema.json`
+                                                  les motive : `"pattern": "^[0-9a-f]{40}$"`,
+                                                  soit un SHA git exactement.
+
+                              DONC LA PLACE EST PRÉVUE, NOMMÉE PAR ARTICLE, ET JAMAIS REMPLIE.
+                              La phrase ne promettait pas un champ inexistant : elle promettait
+                              un champ qui attend d'être alimenté. Ce n'est pas faute de
+                              matière, c'est faute de raccordement — et ça change ce qu'il
+                              faudrait pour la rendre vraie un jour.
+
+                              (J'ai écrit successivement « aucun champ de ce nom dans le
+                              contrat », puis « ABSENT PARTOUT », puis « aucun rapport avec
+                              les articles ». Les trois étaient des relevés réels rapportés
+                              sans leur périmètre. « Absent des douze articles » est le seul
+                              des quatre énoncés qui se vérifie sans deviner où j'ai regardé.)
+
+              sourcePaths     PRÉSENT, ET JAMAIS RENDU. Les douze `content/insights/*.md` le
+                              portent (`sourcePaths: - AGENTS.md`, avec ses `sourceDigests`), et
+                              `lib/content/content-schema.ts:129` le définit. Mais AUCUN
+                              composant ne l'affiche : hors ce commentaire, sa seule autre
+                              occurrence dans `app/`, `components/` et `lib/` est sa définition
+                              au schéma.
+
+            ET « NAMES » EST LE VERBE DE LA PHRASE. Un article qui PORTE ses chemins de source
+            dans son frontmatter ne les NOMME à personne. La promesse est faite au lecteur, donc
+            elle se mesure sur ce qui atteint le lecteur — pas sur ce qui dort dans un en-tête.
+
+            POURQUOI C'ÉTAIT UN PIÈGE ET NON UN MENSONGE. `visible.length > 0` : les douze
+            documents sont `draft`, donc invisibles en production, donc la phrase ne s'affichait
+            pas. Vérifié sur `textos-site.vercel.app/insights` le 20/12 : HTTP 200, zéro
+            occurrence. Elle attendait le premier article publié pour devenir fausse devant un
+            visiteur — une affirmation armée, qui ne coûte rien tant que sa condition est fausse.
+
+            Une condition d'affichage n'atténue pas une affirmation : elle en diffère la date.
+            La phrase part ; la porter vraiment demanderait un champ de plus au schéma, douze
+            fichiers et la question de savoir quel SHA un article de septembre devrait nommer.
+            C'est une décision de produit, pas une correction. */}
         <p className="lede">
           Product principles, architecture decisions, engineering notes and directions we
-          are exploring. {visible.length > 0 && "Every article names the product SHA and source paths it was written against."}
+          are exploring.
         </p>
       </header>
 
