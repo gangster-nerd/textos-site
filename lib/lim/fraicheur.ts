@@ -19,13 +19,31 @@
 // seul écart serait un chiffre habillé en mesure — exactement ce que ce dépôt passe deux jours à
 // retirer.
 //
-// ET « DISTANCE AU TRONC » NE MARCHE PAS NON PLUS. Mesuré dans le clone produit :
-//   origin/main   91b6180b9   2026-10-01   n'a pas bougé depuis octobre
-//   le tip du jour            2026-12-20   N'EST PAS un ancêtre de main
-//   944 refs, les plus récentes datées du jour, toutes des branches
-// Le développement ne se fait pas sur `main`. Deux sessions ont mesuré « 5755 commits de retard »
-// et « 1 commit de retard » sur ce même fichier, et les deux chiffres sont faux pour la même
-// raison : ils comparent à une référence qui n'est pas le tronc.
+// ET « DISTANCE AU TRONC » N'EST PAS MESURABLE ICI. J'ai d'abord écrit, dans ce même en-tête, que
+// deux chiffres avancés sur ce fichier — « 5755 commits de retard » et « 1 commit de retard » —
+// étaient faux parce qu'ils comparaient à `main`, que la doctrine produit (`AGENTS.md` N2) récuse
+// au profit de la branche d'intégration `cert/textos-v1-e2e-20261023`. **Cette explication était
+// fausse, et je l'ai corrigée après avoir vérifié l'instrument au lieu de la mesure.**
+//
+// Le clone produit est SUPERFICIEL : `.git/shallow` y porte 20 points de greffe, et l'historique de
+// la branche d'intégration est coupé à dix-neuf racines artificielles datées du 17/11 au 10/12.
+// Mesuré le 20/12/2026 dans ce clone :
+//
+//   git rev-parse --is-shallow-repository                      true
+//   racines atteignables depuis l'épinglage d'août             1 — réelle, 2026-06-24
+//   racines atteignables depuis la branche d'intégration      19 — TOUTES des greffes
+//   rev-list --count d1b8b5055..branche d'intégration       2386 = le total atteignable du tip
+//
+// La dernière ligne est le signe : git ne voit AUCUN historique commun entre les deux. Donc
+// « d1b8b5055 est-il un ancêtre du tronc » n'a pas de réponse dans ce clone — la base de fusion,
+// s'il y en a une, est au-delà des greffes. Le `NON` que rend `--is-ancestor` est un artefact de
+// troncature, pas un fait, et aucun des deux chiffres ne désigne une distance. Le mien valait
+// `d1b8b5055..origin/main`, c'est-à-dire 1, sur un historique coupé ET contre une référence
+// récusée ; je n'ai retrouvé aucun calcul rendant 5755.
+//
+// LA LEÇON, et c'est la même qu'au-dessus d'un cran : j'ai réfuté un chiffre par la bonne
+// conclusion et la mauvaise raison. Une réfutation exacte pour un motif faux ressemble en tout
+// point à une réfutation juste, et elle se propage pareillement.
 //
 // CE QUE CETTE GARDE COMPARE DONC : le manifeste épinglé contre LE PLUS FRAIS DES ÉPINGLAGES QUE
 // CE DÉPÔT PORTE. Aucun nombre arbitraire, aucune référence extérieure, et elle attrape exactement

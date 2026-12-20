@@ -21,10 +21,12 @@
  * réépinglage ; ce dépôt porte DEUX épinglages, séparés de 133 jours. Un intervalle n'est pas une
  * cadence, et un seuil tiré d'un seul écart serait un chiffre habillé en mesure.
  *
- * « DISTANCE AU TRONC » NE MARCHE PAS NON PLUS : dans le clone produit, `origin/main` n'a pas bougé
- * depuis octobre et le tip du jour n'en est pas un ancêtre. Deux sessions ont mesuré « 5755 commits
- * de retard » et « 1 commit de retard » sur ce même fichier ; les deux chiffres sont faux pour la
- * même raison — ils comparent à une référence qui n'est pas le tronc.
+ * « DISTANCE AU TRONC » N'EST PAS MESURABLE : le clone produit est SUPERFICIEL — 20 points de
+ * greffe dans `.git/shallow`, et dix-neuf racines artificielles sur la branche d'intégration. Git
+ * n'y voit aucun historique commun entre l'épinglage d'août et le tip, donc « est-ce un ancêtre »
+ * n'y a pas de réponse et le `NON` de `--is-ancestor` est un artefact de troncature. L'en-tête de
+ * `lib/lim/fraicheur.ts` porte le relevé, et la correction de ma première explication, qui tenait
+ * la faute pour un choix de référence alors qu'elle était dans l'instrument.
  *
  * ÉPREUVE DE RETRAIT, mesurée : `pnpm lim:fraicheur` sort en 1 et NOMME l'épinglage plus frais, sa
  * date, son vocabulaire et ses 24 entités de plus.
