@@ -195,6 +195,36 @@ export function findCapability(id: string): CapabilityDeclaration | undefined {
  * à faire en homepage ni dans un CTA. Toute voie de publication doit donc passer par
  * `isMarketableOn` ou `allowsSurface`, jamais par ce prédicat seul.
  */
+/**
+ * QUEL STATUT AUTORISE DE REVENDIQUER UNE SURFACE — table TOTALE, et c'est tout le point.
+ *
+ * Avant le 19/12/2026, cette règle était une énumération de trois statuts dans un `if`. Elle a été
+ * SILENCIEUSEMENT DÉPASSÉE le jour où le produit a publié son vocabulaire v4 : j'ai ajouté
+ * `public_beta` à `PUBLICATION_STATUSES`, `tsc` est passé à 0, et le statut neuf a échappé à
+ * l'interdiction sans qu'aucun signal ne le dise. Mesuré en le faisant, pas supposé.
+ *
+ * `satisfies Record<PublicationStatus, boolean>` rend la table TOTALE : le prochain statut ajouté
+ * au vocabulaire sera une ERREUR DE COMPILATION ici, et non un silence. Une énumération qu'un
+ * vocabulaire peut dépasser n'est pas une garde, c'est une liste.
+ *
+ * REVENDIQUER N'EST PAS COMMERCIALISER. `isMarketable` et `selfServeCtaGate` testent l'ÉGALITÉ avec
+ * `public_marketable` : aucun autre statut ne vend, quoi que dise cette table. Elle ne gouverne que
+ * le droit d'APPARAÎTRE sur une surface — une capacité peut être expliquée sans être vendue.
+ *
+ * `public_beta` autorise donc une surface, et c'est le manifeste du produit qui le dit : ses
+ * 22 entités `public_beta` déclarent TOUTES `homepage` dans `allowedSurfaces`. L'interdire ici
+ * contredirait la déclaration du produit ; la vendre serait une promesse que l'égalité refuse.
+ */
+const AUTORISE_UNE_SURFACE = {
+  internal_only: false,
+  candidate: true,
+  public_beta: true,
+  public_marketable: true,
+  risky: false,
+  unsupported: false,
+  forbidden: false,
+} as const satisfies Record<PublicationStatus, boolean>;
+
 export const isMarketable = (declaration: CapabilityDeclaration): boolean =>
   declaration.publicationStatus === "public_marketable";
 
@@ -236,12 +266,7 @@ for (const id of ALL_IDS) {
   }
   // Une surface revendiquée sous un statut qui n'autorise rien serait une contradiction interne :
   // le gate l'accepterait alors que la politique éditoriale l'interdit.
-  if (
-    declaration.claimedSurfaces.length > 0 &&
-    (declaration.publicationStatus === "internal_only" ||
-      declaration.publicationStatus === "unsupported" ||
-      declaration.publicationStatus === "forbidden")
-  ) {
+  if (declaration.claimedSurfaces.length > 0 && !AUTORISE_UNE_SURFACE[declaration.publicationStatus]) {
     throw new Error(
       `Capacité "${id}" : publicationStatus "${declaration.publicationStatus}" n'autorise aucune surface, mais ${declaration.claimedSurfaces.length} sont revendiquées.`
     );
