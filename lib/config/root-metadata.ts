@@ -18,6 +18,12 @@ const OPEN_GRAPH_LOCALE: Readonly<Record<ContentLocale, string>> = {
  * sans `og:locale` : les trois `reference-preview/*`, qui composent le leur, et `404.html`, qui
  * vit hors de tout groupe de locale.
  *
+ * NOTE DU 20/12/2026, sans rien retirer de la mesure ci-dessus : les trois `reference-preview/*`
+ * ne sont plus exportées (décision de Marc). Le relevé reste exact à sa date ; le défaut qu'il
+ * décrit, lui, ne disparaît pas avec ces pages — toute page qui déclare son propre `openGraph`
+ * perd `locale`, et c'est `tests/locale-tree.test.tsx` F, qui vérifie TOUTES les pages
+ * exportées, qui continue de l'attraper.
+ *
  * `tests/locale-tree.test.tsx` F vérifie désormais TOUTES les pages exportées, pas seulement
  * celles de la table : c'est la seule forme qui attrape la prochaine page à composer son propre
  * `openGraph`.
@@ -85,6 +91,12 @@ export function rootMetadata(locale: ContentLocale): Metadata {
     // RENONCE a se declarer canonique n'en emettait pas zero : elle heritait de celui de
     // l'accueil. `reference-preview/quality-ledger-observation` - un brouillon - se declarait
     // ainsi etre la page d'accueil. Omettre doit vouloir dire ABSENT.
+    //
+    // NOTE DU 20/12/2026 : `reference-preview/quality-ledger-observation` n'est plus exporte
+    // (decision de Marc). Les deux relevés ci-dessus restent exacts a leur date et ne sont pas
+    // reecrits. Le cas discriminant qu'ils nommaient a ete REPORTE sur un brouillon fabrique :
+    // `scripts/epreuve-autorite-indexabilite.sh` acte 0, mode `--brouillon`. Sans ce report,
+    // l'assertion passait au vert sur un fichier absent, c'est-a-dire sans rien mesurer.
     //
     // Le commentaire d'origine enoncait deja la regle juste : « une valeur inconnue se declare
     // absente, jamais par une valeur fausse ». La ligne qu'il surmontait faisait l'inverse.

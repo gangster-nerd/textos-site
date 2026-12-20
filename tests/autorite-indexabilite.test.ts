@@ -21,6 +21,7 @@ import {
 } from "@/lib/content-surface-engine/site-integration/indexability-authority";
 import { evaluateInsightGates } from "@/lib/content-surface-engine/site-integration/insight-indexable";
 import { loadManagedCorpus } from "@/lib/content-surface-engine/conformance/corpus-loader";
+import { listPreviewEntries } from "@/lib/content-surface-engine/site-integration";
 import {
   textosArticleReferencePolicy,
   textosMinimalReferencePolicy,
@@ -253,58 +254,77 @@ describe("E — contrat de forme, DÉRIVÉ du graphe d'imports", () => {
   });
 });
 
-describe("F — /reference-preview : l'émission fausse qui était EN PRODUCTION", () => {
-  // Témoin NON VIDE, et c'est la condition de ce branchement. Les trois pages de la route
-  // ne se valent pas :
+describe("F — l'émission fausse qui était EN PRODUCTION", () => {
+  // CE TÉMOIN A CHANGÉ D'OBJET LE 20/12, et pas d'affirmation.
   //
+  // Il lisait `out/reference-preview/*.html` et exigeait que l'export soit non vide, pour ne pas
+  // passer au vert sur un répertoire absent. Marc a décidé le 20/12 que ces pages ne sont plus
+  // exportées — la question que la version précédente de ce commentaire lui laissait
+  // explicitement : « qu'elles soient servies publiquement est une question distincte, qui
+  // appartient à Marc : ce test ne la tranche pas, il tient la directive. »
+  //
+  // Sans export, l'ancienne forme ne pouvait que mourir ou mentir. Elle est donc REPORTÉE SUR
+  // L'AUTORITÉ ELLE-MÊME, qui est ce que le correctif du 08/12 a réparé. C'est plus fort que la
+  // lecture du HTML : l'autorité rend ses MOTIFS nommés, là où `<meta name="robots">` ne rend
+  // qu'un résultat. Une page `noindex` pour la mauvaise raison était indiscernable d'une page
+  // `noindex` pour la bonne.
+  //
+  // LE CAS DISCRIMINANT, inchangé. Les trois fixtures ne se valent pas :
   //   no-affirmation-without-evidence  product_article · intent=index · published
   //                                    → l'ancien chemin émettait « index, follow »
-  //                                    MESURÉ EN LIGNE : HTTP 200, meta robots index, follow
+  //                                    MESURÉ EN LIGNE le 19/12 avant retrait : HTTP 200
   //   quality-ledger-observation       intent=noindex → juste par accident
   //   2026-09-13-rates-v1              intent=noindex → juste par accident
+  // Seule la première distingue les deux chemins. `originApproved: true` neutralise la porte
+  // d'origine DANS L'APPEL : sans cela, un refus pour origine non approuvée ressemblerait
+  // exactement au refus qu'on veut mesurer.
   //
-  // Seule la première distingue les deux chemins. Une garde qui n'exigerait que « aucune
-  // page n'émet index » sans nommer ce cas passerait aussi sur les deux autres, c'est-à-dire
-  // en ne mesurant rien. Retirer le branchement doit faire rougir CE cas, seul.
-  //
-  // Et ce sont des fixtures de conformité (`preview-catalog.ts` : « the three SURFACE_PASS
-  // fixtures »). Qu'elles soient servies publiquement est une question distincte, qui
-  // appartient à Marc : ce test ne la tranche pas, il tient la directive.
+  // ÉPREUVE DE RETRAIT, mesurée le 20/12 : avec `originApproved: true`, le cas discriminant rend
+  // `indexable=false` et les motifs `content-pass-failed · fidelity-pass-failed`. Faire renvoyer
+  // `indexable: true` à l'autorité fait rougir la deuxième assertion, et la troisième nomme le
+  // motif manquant.
 
-  const OUT = path.join(process.cwd(), "out", "reference-preview");
-  const CAS_DISCRIMINANT = "no-affirmation-without-evidence.html";
+  const CAS_DISCRIMINANT = "no-affirmation-without-evidence";
 
-  function exigeExport(): void {
-    expect(
-      existsSync(OUT),
-      "out/reference-preview est absent : cette garantie porte sur l'EXPORT et elle n'a RIEN mesuré. " +
-        "Construire d'abord (`pnpm build`).",
-    ).toBe(true);
+  function verdictDe(slug: string) {
+    const entree = listPreviewEntries().find((e) => e.slug === slug);
+    expect(entree, `${slug} absent du catalogue : ce témoin ne mesure plus rien`).toBeDefined();
+    const document = entree!.document;
+    return decideIndexability({
+      document,
+      locale: document.identity.language as never,
+      policy:
+        document.identity.contentType === "product_article"
+          ? textosArticleReferencePolicy
+          : textosMinimalReferencePolicy,
+      // La porte d'origine est neutralisée : on mesure les portes de CONTENU, pas le verrou.
+      originApproved: true,
+    });
   }
 
-  const robotsDe = (fichier: string): string => {
-    const html = readFileSync(path.join(OUT, fichier), "utf8");
-    return /<meta name="robots" content="([^"]*)"/.exec(html)?.[1] ?? "(aucune directive)";
-  };
-
-  it("le cas discriminant est exporté — sinon ce test ne mesure rien", () => {
-    exigeExport();
-    expect(
-      existsSync(path.join(OUT, CAS_DISCRIMINANT)),
-      `${CAS_DISCRIMINANT} absent de l'export : le seul cas qui distingue les deux chemins`,
-    ).toBe(true);
+  it("le cas discriminant est toujours au catalogue — sinon ce test ne mesure rien", () => {
+    expect(listPreviewEntries().map((e) => e.slug)).toContain(CAS_DISCRIMINANT);
   });
 
-  it("le cas discriminant refuse l'indexation", () => {
-    exigeExport();
-    expect(robotsDe(CAS_DISCRIMINANT)).toMatch(/^noindex/);
+  it("le cas discriminant est refusé alors même que l'origine est approuvée", () => {
+    const v = verdictDe(CAS_DISCRIMINANT);
+    expect(v.indexable).toBe(false);
+    expect(robotsFromVerdict(v).index).toBe(false);
   });
 
-  it("et aucune page de la route n'émet index", () => {
-    exigeExport();
-    const fautives = readdirSync(OUT)
-      .filter((f) => f.endsWith(".html"))
-      .filter((f) => !robotsDe(f).startsWith("noindex"));
-    expect(fautives, `pages s'annonçant indexables : ${fautives.join(", ")}`).toEqual([]);
+  it("et le refus est NOMMÉ par les portes de contenu, pas par le verrou d'origine", () => {
+    const v = verdictDe(CAS_DISCRIMINANT);
+    expect(v.refusals).toContain("content-pass-failed");
+    expect(v.refusals).toContain("fidelity-pass-failed");
+    expect(v.refusals, "un refus d'origine ici signerait une mesure du verrou, pas des portes").not.toContain(
+      "origin-not-approved",
+    );
+  });
+
+  it("et aucune fixture du catalogue n'est jugée indexable", () => {
+    const fautives = listPreviewEntries()
+      .map((e) => e.slug)
+      .filter((slug) => verdictDe(slug).indexable);
+    expect(fautives, `fixtures jugées indexables : ${fautives.join(", ")}`).toEqual([]);
   });
 });
