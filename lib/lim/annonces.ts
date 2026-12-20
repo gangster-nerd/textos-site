@@ -1,0 +1,127 @@
+// LA MATRICE DE RÉFÉRENCE — troisième colonne : OÙ une capacité est ANNONCÉE.
+//
+// Décision de Marc du 20/12/2026 (`LIM`) : « La vérité commerciale doit être établie à partir des
+// capacités réellement disponibles et des engagements applicables. […] Une seule matrice de
+// référence, maintenue à jour et vérifiable. »
+//
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// POURQUOI CE MODULE EXISTE, ET CE QU'IL NE REFAIT PAS.
+//
+// `lib/product-manifest/drift.ts` confronte DÉJÀ deux déclarations — le registre de ce dépôt et le
+// manifeste du produit — par capacité, sur les surfaces, avec son asymétrie bloquant / rapporté.
+// `verify:product-manifest` l'exécute. Ce module ne le réimplémente pas et ne le contredit pas.
+//
+// IL AJOUTE LA DIMENSION QUI MANQUAIT, et son absence a un coût mesuré. Le 20/12, l'accueil
+// français promet au présent quatre choses que le manifeste épinglé classe `internal_only`, dont
+// un dépôt WordPress qui n'a AUCUNE entité :
+//
+//   « propose la page à créer ou à améliorer »   → opportunity-brief        internal_only
+//   « rédige un brouillon sourcé »               → structured-generation    internal_only
+//   « déposé dans votre WordPress »              → aucune capacité
+//   « Puis TextOS remesure »                     → re-observation-plan      internal_only
+//
+// Et `verify:product-manifest` est VERT sur cet écart. Il l'est à juste titre : il compare des
+// claims DÉCLARÉES, et cette prose n'en déclare aucune. Personne ne mentait ; la prose n'était
+// simplement reliée à rien.
+//
+// Une annonce déclarée ici devient donc vérifiable par deux bouts :
+//   1. la phrase est-elle TOUJOURS servie ? (sinon la déclaration est périmée, pas la page)
+//   2. la capacité qu'elle annonce autorise-t-elle CETTE surface, dans le manifeste épinglé ?
+//
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// CE QUE CE MODULE N'EST PAS.
+//
+// Ce n'est pas une autorisation. Déclarer une annonce ne la rend pas licite : `verifierAnnonces`
+// peut très bien rendre une annonce DÉCLARÉE et REFUSÉE, et c'est le cas le plus utile — il rend
+// l'écart lisible au lieu de le laisser dans une prose que rien ne relie.
+//
+// Ce n'est pas exhaustif tant que `annoncesManquantes` n'est pas vide. Une matrice incomplète qui
+// se présente comme complète serait pire que pas de matrice : ce module expose donc ce qu'il NE
+// couvre pas, et le banc exige que le compte soit connu plutôt que nul.
+
+import type { PublicSurface } from "@/lib/product-manifest/status-axes";
+import type { ContentLocale } from "@/lib/i18n/locales";
+
+export interface Annonce {
+  /** La capacité annoncée, telle que le manifeste la nomme. `null` = rien ne la porte. */
+  readonly capabilityId: string | null;
+  /** La surface publique, au vocabulaire du manifeste. */
+  readonly surface: PublicSurface;
+  /** Le fichier EXPORTÉ où la phrase est servie, relatif à `out/`. */
+  readonly page: string;
+  /** La langue du document qui la sert. */
+  readonly locale: ContentLocale;
+  /**
+   * Un fragment EXACT de la phrase servie, choisi pour ne pas survivre à sa disparition. Il est
+   * cherché dans le texte visible, scripts exclus : un fragment qui ne vivrait que dans la charge
+   * du routeur attesterait un rendu que personne ne lit.
+   */
+  readonly fragment: string;
+  /** Ce que la phrase promet, en une ligne, pour qui relira sans la page sous les yeux. */
+  readonly promesse: string;
+}
+
+/**
+ * LES ANNONCES DÉCLARÉES. Chacune a été MESURÉE sur l'export du 20/12/2026 avant d'être écrite
+ * ici : aucun fragment n'est supposé.
+ */
+export const ANNONCES: readonly Annonce[] = [
+  {
+    capabilityId: "observe-authority-presence",
+    surface: "homepage",
+    page: "index.html",
+    locale: "fr",
+    fragment: "TextOS mesure où votre marque est absente, présente ou citée",
+    promesse: "la mesure de présence d'autorité, question par question.",
+  },
+  {
+    capabilityId: "opportunity-brief",
+    surface: "homepage",
+    page: "index.html",
+    locale: "fr",
+    fragment: "propose la page à créer ou à améliorer",
+    promesse: "le produit désigne l'écart qui vaut la peine d'être comblé.",
+  },
+  {
+    capabilityId: "structured-generation",
+    surface: "homepage",
+    page: "index.html",
+    locale: "fr",
+    fragment: "rédige un brouillon sourcé",
+    promesse: "le produit rédige un brouillon adossé aux preuves.",
+  },
+  {
+    // AUCUNE ENTITÉ au manifeste épinglé : ni `internal_only`, ni `candidate`, ni `forbidden`.
+    // Absente. C'est le cas que la matrice existe pour rendre visible.
+    capabilityId: null,
+    surface: "homepage",
+    page: "index.html",
+    locale: "fr",
+    fragment: "déposé dans votre WordPress",
+    promesse: "le brouillon arrive dans le WordPress du client.",
+  },
+  {
+    capabilityId: "re-observation-plan",
+    surface: "homepage",
+    page: "index.html",
+    locale: "fr",
+    fragment: "TextOS remesure",
+    promesse: "la même question est remesurée après action.",
+  },
+  {
+    capabilityId: "observe-authority-presence",
+    surface: "homepage",
+    page: "en.html",
+    locale: "en",
+    fragment: "Measure how AI answer engines cite your brand",
+    promesse: "la mesure de présence d'autorité, en anglais.",
+  },
+  {
+    capabilityId: "structured-generation",
+    surface: "homepage",
+    page: "en.html",
+    locale: "en",
+    fragment: "evidence-backed draft that you review and publish",
+    promesse: "un brouillon adossé aux preuves, relu et publié par le client.",
+  },
+];

@@ -30,7 +30,8 @@
     "textos:read-five": "NODE_USE_ENV_PROXY=1 tsx scripts/textos-api/read-five.ts",
     "empreintes:relever": "tsx scripts/empreintes-pages.ts relever",
     "empreintes:comparer": "tsx scripts/empreintes-pages.ts comparer",
-    "empreintes:verifier": "tsx scripts/empreintes-pages.ts verifier"
+    "empreintes:verifier": "tsx scripts/empreintes-pages.ts verifier",
+    "lim:matrice": "tsx scripts/lim-matrice.ts"
   },
   "dependencies": {
     "@types/mdast": "^4.0.4",

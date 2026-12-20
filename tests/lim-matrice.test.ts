@@ -1,0 +1,142 @@
+/**
+ * LA MATRICE DE RÉFÉRENCE — décision de Marc du 20/12/2026 (`LIM`).
+ *
+ * « Une seule matrice de référence, maintenue à jour et vérifiable. »
+ *
+ * CE QUE CE BANC ATTESTE, et pourquoi il n'exige PAS que la matrice soit verte :
+ *
+ *  A. L'INSTRUMENT, avant son sujet. Trois cas synthétiques : une annonce servie et autorisée, un
+ *     fragment absent de la page, une capacité absente du manifeste. Sans ce groupe, les suivants
+ *     passeraient pour la mauvaise raison — un vérificateur qui rendrait toujours le même verdict
+ *     serait vert partout.
+ *  B. LA MATRICE MESURE ENCORE. Aucune déclaration périmée, aucune page absente. C'est la seule
+ *     chose que ce banc EXIGE, et c'est la bonne : une matrice dont les fragments ont pourri
+ *     cesse de mesurer sans le dire, et on s'y fie quand même. Elle est alors pire qu'absente.
+ *  C. L'ÉTAT CONNU DES ÉCARTS. Les annonces refusées et orphelines sont NOMMÉES ici. Ce banc ne
+ *     demande pas qu'il n'y en ait aucune — l'accueil promet quatre capacités `internal_only` et
+ *     un dépôt WordPress sans entité, et corriger cette prose est une décision de Marc, pas un
+ *     correctif. Il demande que la LISTE ne change pas sans qu'on le sache.
+ *
+ * DONC CE BANC ROUGIT QUAND L'ACCUEIL EST CORRIGÉ. C'est voulu, et c'est écrit dans son message
+ * d'échec : le jour où Marc tranche, la liste change et quelqu'un doit la remettre à jour. Un banc
+ * qui tolérerait silencieusement l'évolution de cette liste ne surveillerait rien.
+ *
+ * CE BANC N'EST PAS `pnpm lim:matrice`. Le script RAPPORTE et sort en 1 sur les écarts, parce
+ * qu'un rapport qui ne peut pas échouer n'est pas une vérification ; il n'est donc PAS câblé dans
+ * `ci:local` tant que les écarts ne sont pas tranchés. Ce banc, lui, tient l'invariant qui doit
+ * être vrai aujourd'hui.
+ */
+
+import { describe, expect, test } from "vitest";
+
+import { ANNONCES } from "@/lib/lim/annonces";
+import { capacitesNonCouvertes, texteVisible, verifierAnnonces } from "@/lib/lim/verifier-annonces";
+import { loadPinnedManifest } from "@/lib/product-manifest/manifest-schema";
+
+const manifest = loadPinnedManifest(process.cwd());
+const resultats = verifierAnnonces({ annonces: ANNONCES, manifest, racineExport: `${process.cwd()}/out` });
+
+// ── A. l'instrument ─────────────────────────────────────────────────────────────────────────────
+
+describe("A. le vérificateur, avant ce qu'il vérifie", () => {
+  test("le texte visible exclut les scripts", () => {
+    const html = '<p>visible</p><script>{"x":"cachée"}</script><p>aussi</p>';
+    expect(texteVisible(html)).toBe("visible aussi");
+  });
+
+  test("il décode les entités que la copie utilise réellement", () => {
+    expect(texteVisible("<p>l&rsquo;écart</p>")).toBe("l\u2019écart");
+    expect(texteVisible("<p>a &mdash; b</p>")).toBe("a \u2014 b");
+  });
+
+  test("les trois verdicts se distinguent", () => {
+    const base = { surface: "homepage", page: "index.html", locale: "fr", promesse: "p" } as const;
+    const rendus = verifierAnnonces({
+      annonces: [
+        { ...base, capabilityId: "observe-authority-presence", fragment: "TextOS mesure" },
+        { ...base, capabilityId: "observe-authority-presence", fragment: "ZZZ phrase qui n'existe pas ZZZ" },
+        { ...base, capabilityId: null, fragment: "TextOS mesure" },
+      ],
+      manifest,
+      racineExport: `${process.cwd()}/out`,
+    }).map((r) => r.verdict);
+    expect(rendus).toEqual(["annoncee_et_autorisee", "declaration_perimee", "annoncee_sans_capacite"]);
+  });
+
+  test("une page absente de l'export se dit, au lieu de passer", () => {
+    const [r] = verifierAnnonces({
+      annonces: [
+        {
+          capabilityId: "observe-authority-presence",
+          surface: "homepage",
+          page: "page-qui-nexiste-pas.html",
+          locale: "fr",
+          fragment: "peu importe",
+          promesse: "p",
+        },
+      ],
+      manifest,
+      racineExport: `${process.cwd()}/out`,
+    });
+    expect(r.verdict).toBe("page_absente");
+  });
+});
+
+// ── B. la matrice mesure encore ─────────────────────────────────────────────────────────────────
+
+describe("B. aucune déclaration n'a pourri", () => {
+  test("l'export existe et porte des pages — sinon ce banc ne mesure rien", () => {
+    expect(resultats.length, "aucune annonce déclarée").toBeGreaterThan(0);
+    expect(
+      resultats.filter((r) => r.verdict === "page_absente").map((r) => r.annonce.page),
+      "pages déclarées absentes de l'export : construire d'abord (`pnpm build`)",
+    ).toEqual([]);
+  });
+
+  test("chaque fragment déclaré est TOUJOURS servi", () => {
+    const perimees = resultats
+      .filter((r) => r.verdict === "declaration_perimee")
+      .map((r) => `${r.annonce.page} « ${r.annonce.fragment} »`);
+    expect(
+      perimees,
+      `déclarations périmées : la phrase a changé sur la page, la matrice ne la mesure plus.\n${perimees.join("\n")}`,
+    ).toEqual([]);
+  });
+});
+
+// ── C. l'état connu des écarts ──────────────────────────────────────────────────────────────────
+
+describe("C. les écarts sont nommés, pas tolérés en silence", () => {
+  const MESSAGE =
+    "La liste des annonces en défaut a changé. Si c'est parce que Marc a tranché la prose de " +
+    "l'accueil, mets cette liste à jour ET dis-le dans le message de commit. Si ce n'est pas " +
+    "voulu, une promesse publique vient d'apparaître ou de disparaître sans décision.";
+
+  test("les annonces NON AUTORISÉES sont exactement celles que l'on connaît", () => {
+    const refusees = resultats
+      .filter((r) => r.verdict === "annoncee_et_non_autorisee")
+      .map((r) => `${r.annonce.page}:${r.annonce.capabilityId}`)
+      .sort();
+    expect(refusees, MESSAGE).toEqual([
+      "en.html:structured-generation",
+      "index.html:opportunity-brief",
+      "index.html:re-observation-plan",
+      "index.html:structured-generation",
+    ]);
+  });
+
+  test("les annonces ORPHELINES sont exactement celles que l'on connaît", () => {
+    const orphelines = resultats
+      .filter((r) => r.verdict === "annoncee_sans_capacite")
+      .map((r) => `${r.annonce.page} « ${r.annonce.fragment} »`)
+      .sort();
+    expect(orphelines, MESSAGE).toEqual(['index.html « déposé dans votre WordPress »']);
+  });
+
+  test("et la matrice dit ce qu'elle ne couvre PAS", () => {
+    // Une matrice incomplète qui se présenterait comme complète serait pire que pas de matrice.
+    const nonCouvertes = capacitesNonCouvertes({ annonces: ANNONCES, manifest });
+    expect(nonCouvertes.length, "la matrice prétend couvrir toutes les capacités : vérifier").toBeGreaterThan(0);
+    expect(nonCouvertes).toContain("quality-ledger");
+  });
+});
