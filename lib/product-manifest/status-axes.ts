@@ -20,6 +20,12 @@ export const IMPLEMENTATION_STATUSES = [
 export const PUBLICATION_STATUSES = [
   "internal_only",
   "candidate",
+  // Vocabulaire v4, importé le 19/12/2026 avec le manifeste `87510cea8`. Le produit l'emploie pour
+  // 22 de ses 40 entités, et TOUTES déclarent `homepage` dans `allowedSurfaces` : le produit dit
+  // donc qu'elles peuvent être MONTRÉES. Ce qu'il ne dit pas, et que ce dépôt ne déduit pas, c'est
+  // qu'elles puissent être VENDUES — `isMarketable` et `selfServeCtaGate` testent l'ÉGALITÉ avec
+  // `public_marketable`, donc `public_beta` ne les franchit pas, sans qu'aucune règle l'énonce.
+  "public_beta",
   "public_marketable",
   "risky",
   "unsupported",
@@ -44,7 +50,7 @@ export type PublicSurface = (typeof PUBLIC_SURFACES)[number];
 export type ManifestEntityKind = (typeof ENTITY_KINDS)[number];
 
 export const SUPPORTED_SCHEMA_VERSION = 2;
-export const SUPPORTED_VOCABULARY_VERSION = 3;
+export const SUPPORTED_VOCABULARY_VERSION = 4;
 
 /**
  * Avancement technique — ordre total, il décrit une progression réelle. Sert UNIQUEMENT à détecter

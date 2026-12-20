@@ -1,0 +1,33 @@
+---
+surface: faq
+truthLevel: AUTHORITATIVE_MAIN
+sourceProductRef: 87510cea86cc0a747c9c58669066003abe5d4654
+declarationDigest: 883eee62c1c3ad747c50e656c5473daa3c0bdb6dc8263c477dc74d25a07b126e
+pinnedManifestSha: 87510cea86cc0a747c9c58669066003abe5d4654
+publishabilityStatus: REQUIRES_HUMAN_REVIEW
+bundleId: authoritative-87510ce
+---
+# FAQ — mise à jour
+
+Points candidats à revoir dans les bornes autoritatives :
+
+- Formulation de la mesure (Direct/Indirect/Total).
+- Distinction observation vs prédiction.
+- Ce que TextOS ne fait pas encore publiquement (opportunity brief, truth check → internal_only).
+
+## Provenance
+
+- Source ref: `87510cea86cc0a747c9c58669066003abe5d4654` (AUTHORITATIVE_MAIN)
+- Statut: **REQUIRES_HUMAN_REVIEW**
+- Raison: Squelette candidat émis dans les bornes commercialisables actuelles. PO doit approuver la rédaction éditoriale.
+
+## Bornes éditoriales actuelles
+
+- Ne revendiquer que les capacités `public_marketable` du manifeste épinglé.
+- Ne pas introduire de terme prohibé (voir `copy-safety-rules.spec.md`).
+- Aucun résultat client réel ni valeur simulée présentée comme réelle.
+- Les figures documentaires doivent rester visuellement identifiables comme telles.
+
+## Rédaction
+
+> Squelette à compléter par l'opérateur local (agent Claude Code). Ne pas éditer en CI.

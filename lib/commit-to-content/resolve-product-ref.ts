@@ -29,7 +29,12 @@ const DECLARATION_PATH = "src/manifest/capability-declaration.ts";
 // une nouvelle ref autoritative. Toute ref hors whitelist échoue en UNRECOGNIZED_SOURCE_REF
 // (fail-closed) — même si la déclaration de capacité y est byte-identique au manifeste
 // épinglé.
-export const AUTHORITATIVE_MAIN_SHA = "a0efa146a8691938b624c156d99f4663f6f92218";
+// Promu le 19/12/2026 : `87510cea8` est le commit du TRONC produit qui porte la réouverture
+// self-serve, gelé à 21:45:28 UTC. Ce lot déclare donc cette ref vérité produit du site, ce qui
+// est le geste sans lequel la régénération du manifeste et la Preview de réception validées par
+// Marc ne peuvent pas exister. La ref précédente, `a0efa146…`, reste lisible dans l'historique et
+// dans le bundle `authoritative-a0efa14` qu'elle a produit.
+export const AUTHORITATIVE_MAIN_SHA = "87510cea86cc0a747c9c58669066003abe5d4654";
 export const R2_CANDIDATE_SHA = "3cfae5830fed3f10fd35ed77e699a183162b6cbe";
 
 function productRepoPath(): string {
