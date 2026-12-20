@@ -61,9 +61,21 @@ la tête de sa branche est exactement la réserve opposée à `main` ; la reprod
 la rapporte aurait été une ironie coûteuse.** Les deux premiers restent sur le disque et ne doivent
 pas être cités.
 
-Ce reçu-ci porte la tête **au moment où le code et le dossier sont complets**. Si le dossier est
-modifié ensuite, il faudra en reprendre un — et ce n'est pas une formalité : c'est la seule chose
-qui distingue « un reçu existe » de « un reçu existe pour cet état-là ».
+**Ce reçu porte `1343aef`, et la tête est plus loin.** Chaque relecture a enrichi ce dossier, donc
+déplacé la tête. Plutôt que de courir après, voici ce qui est vérifiable et ne périmera pas :
+
+```
+git diff --name-only 1343aef HEAD
+  docs/chantiers/publication-20261220/DOSSIER.md
+fichiers hors docs/ : 0
+```
+
+**Tous les commits postérieurs au reçu ne touchent que ce fichier.** Le code assemblé — les treize
+lots — est octet pour octet celui que le reçu atteste. C'est vérifiable en une commande, et c'est
+plus solide qu'un reçu de plus qui serait périmé par la phrase suivante.
+
+Le reçu **définitif** sera celui de l'assemblage que Marc aura désigné. À ce moment-là, et à aucun
+autre, il devra porter exactement la tête.
 
 ### Ce que le reçu atteste
 
