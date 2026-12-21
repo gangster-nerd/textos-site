@@ -15,6 +15,7 @@ import path from "node:path";
 import { verifyEditorialCandidates } from "@/lib/commit-to-content/editorial-verifier";
 import { selfServeCtaGate } from "@/lib/commit-to-content/publishability";
 import { loadPinnedManifest } from "@/lib/product-manifest/manifest-schema";
+import { epinglePerimee } from "@/lib/commit-to-content/pin-courante";
 import type { ContentBundle } from "@/lib/commit-to-content/types";
 
 function siteRoot(): string {
@@ -64,9 +65,15 @@ function main() {
     if (bundle.capabilityDelta.declarationDiverged && bundle.overallStatus !== "BLOCKED") {
       failures.push(`${name}: declarationDiverged=true impose overallStatus=BLOCKED (invariant 3).`);
     }
-    if (bundle.provenance.pinnedManifestSha !== pinnedSha) {
+    // Le domaine de ce contrôle vit dans `pin-courante.ts`, avec sa raison : il ne s'applique
+    // qu'au bundle de la ref COURANTE, parce que `pinnedManifestSha` est un fait historique et
+    // que l'épingle, elle, bouge. Appliqué à tous, il rougissait à chaque déplacement d'épingle.
+    if (epinglePerimee(
+      { sourceRefSha: bundle.provenance.sourceRef.sha, pinnedManifestSha: bundle.provenance.pinnedManifestSha },
+      pinnedSha,
+    )) {
       failures.push(
-        `${name}: pinnedManifestSha=${bundle.provenance.pinnedManifestSha} ≠ IMPORT.md=${pinnedSha}. Ré-synchroniser ce bundle.`,
+        `${name}: bundle À LA REF COURANTE avec pinnedManifestSha=${bundle.provenance.pinnedManifestSha} ≠ IMPORT.md=${pinnedSha}. Ré-synchroniser ce bundle.`,
       );
     }
 
