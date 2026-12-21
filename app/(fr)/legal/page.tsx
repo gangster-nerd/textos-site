@@ -29,7 +29,26 @@ export default function LegalIndexPage() {
             offre, et seul ce qui y figure est dû.
           </li>
           <li>
-            <Link href="/privacy">Politique de confidentialité</Link>
+            {/* CE DOCUMENT EST ANGLAIS, ET L'INDEX FRANÇAIS LE DISAIT EN FRANÇAIS SANS LE DIRE.
+                Mesuré le 21/12/2026 sur l'export : `/privacy` sert `<html lang="en">` et un titre
+                « Privacy ». Cet index, lui, est `lang="fr"` et annonçait « Politique de
+                confidentialité » SANS marqueur de langue — le seul lien du site vers une
+                destination étrangère qui ne la déclarait pas. L'en-tête marque `/insights` et
+                `/faq` en `lang="en"` ; le pied anglais marque `/legal` et l'annexe en `lang="fr"` ;
+                le pied de CETTE page marque déjà `/privacy` en `lang="en"`. L'index était la seule
+                exception, et c'est la pire : un lecteur francophone y cliquait un intitulé français
+                pour atterrir sur un document anglais, sans avertissement.
+
+                La correction suit la pratique établie du dépôt, elle n'en invente aucune : on porte
+                le titre PROPRE du document et on déclare sa langue. Aucune copie nouvelle — c'est
+                exactement ce que le pied de page fait déjà deux lignes plus bas.
+
+                CE QU'ELLE NE FAIT PAS : traduire la politique. Il n'existe aucune version
+                française, et en écrire une serait de la rédaction contractuelle. */}
+            <Link href="/privacy" lang="en">
+              Privacy
+            </Link>{" "}
+            — en anglais
           </li>
         </ul>
 
