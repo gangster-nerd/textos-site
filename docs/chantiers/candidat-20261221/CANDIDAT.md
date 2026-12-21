@@ -80,7 +80,8 @@ gardes de copie. Détail au §4.
 ## 1. La Preview privée, et sa protection MESURÉE
 
 ```
-https://textos-site-jrv886dhh-marcprp-5751s-projects.vercel.app     READY · 829c791
+déploiement Vercel `jrv886dhh`     READY · commit `829c791`
+(l'URL n'est pas écrite ici : elle porte l'identifiant de compte, et ce dépôt est public)
 
   /            HTTP 302  →  « Protected by Vercel Authentication »
   /robots.txt  HTTP 302  →  idem
