@@ -161,6 +161,32 @@ const DECLARATIONS = {
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CE QUE CETTE INSCRIPTION NE TRANCHE PAS — ajouté le 21/12/2026 après classification.
+  // Le mandat de nuit demande que chacune des vingt-quatre soit QUALIFIÉE A/B/C/D/E, et
+  // n'autorise à régulariser que les cas A. Mesuré contre le manifeste épinglé :
+  //
+  //   A  existante et autorisée, enregistrement manquant      16   ← régularisées ici
+  //   C  expérimentale ou incomplète                           8   ← inscrites MAIS en attente
+  //   B  existante mais partiellement démontrée                0   (une candidate, voir plus bas)
+  //   D  nouvelle, nécessitant une décision produit            0   les 24 ont une décision tracée
+  //   E  référence obsolète, incorrecte ou redondante          0   les 329 chemins de preuve
+  //                                                                résolvent à la ref épinglée
+  //
+  // LES HUIT CAS C SONT INSCRITS, PAS RÉGULARISÉS, et chacun le dit à son entrée. L'inscription
+  // est vraie — le site ne revendique réellement aucune surface pour elles — mais elle a eu pour
+  // effet de faire passer une porte de certification, ce que le mandat interdit comme motif.
+  // Les qualifier ici rend ce motif visible au lieu de le laisser caché : c'est la lettre de
+  // « les autres restent explicitement qualifiés et soumis à arbitrage ».
+  //
+  // CONSÉQUENCE À DIRE AVEC LE CANDIDAT : si l'arbitrage retire ces huit, le gate redevient
+  // rouge. Le candidat vitrine n'est donc pas vert, il est vert SOUS CONDITION, et la condition
+  // est cet arbitrage.
+  //
+  // CANDIDATE À B, NON TRANCHÉE : `site-derived-site-expressions` est la seule des vingt-quatre
+  // dont la preuve tient à UN chemin unique (les autres en portent de 2 à 75). Une preuve suffit
+  // peut-être à démontrer une capacité étroite — décréter un seuil serait inventer la règle qu'on
+  // prétend appliquer. Portée à l'arbitrage sans recommandation.
+
   // ── Inscrites le 21/12/2026 : VINGT-QUATRE entités que le produit déclare et que ce registre
   // ignorait. `capability_absent_from_registry` est un ANGLE MORT — le site ne sait pas que la
   // chose existe. Une inscription `internal_only` + `claimedSurfaces: []` est autre chose : le
@@ -281,48 +307,96 @@ const DECLARATIONS = {
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CAS C — expérimentale ou incomplète. Classée le 21/12/2026 par le
+  // `implementationStatus` que le PRODUIT lui donne au manifeste épinglé :
+  // `wip_committed_tested`. Ce n'est pas un jugement du site, c'est le mot du produit.
+  // Son inscription ici ne vaut PAS régularisation : le mandat du 21/12 n'autorise
+  // à régulariser que les cas A. Elle dit seulement que le site CONNAÎT cette entité
+  // et n'en revendique aucune surface. EN ATTENTE D'ARBITRAGE.
   "action-proposal": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CAS C — expérimentale ou incomplète. Classée le 21/12/2026 par le
+  // `implementationStatus` que le PRODUIT lui donne au manifeste épinglé :
+  // `wip_committed_tested`. Ce n'est pas un jugement du site, c'est le mot du produit.
+  // Son inscription ici ne vaut PAS régularisation : le mandat du 21/12 n'autorise
+  // à régulariser que les cas A. Elle dit seulement que le site CONNAÎT cette entité
+  // et n'en revendique aucune surface. EN ATTENTE D'ARBITRAGE.
   "commit-to-content": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CAS C — expérimentale ou incomplète. Classée le 21/12/2026 par le
+  // `implementationStatus` que le PRODUIT lui donne au manifeste épinglé :
+  // `wip_committed_tested`. Ce n'est pas un jugement du site, c'est le mot du produit.
+  // Son inscription ici ne vaut PAS régularisation : le mandat du 21/12 n'autorise
+  // à régulariser que les cas A. Elle dit seulement que le site CONNAÎT cette entité
+  // et n'en revendique aucune surface. EN ATTENTE D'ARBITRAGE.
   "competitor-source": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CAS C — expérimentale ou incomplète. Classée le 21/12/2026 par le
+  // `implementationStatus` que le PRODUIT lui donne au manifeste épinglé :
+  // `wip_committed_tested`. Ce n'est pas un jugement du site, c'est le mot du produit.
+  // Son inscription ici ne vaut PAS régularisation : le mandat du 21/12 n'autorise
+  // à régulariser que les cas A. Elle dit seulement que le site CONNAÎT cette entité
+  // et n'en revendique aucune surface. EN ATTENTE D'ARBITRAGE.
   "organization-invitation": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CAS C — expérimentale ou incomplète. Classée le 21/12/2026 par le
+  // `implementationStatus` que le PRODUIT lui donne au manifeste épinglé :
+  // `wip_committed_tested`. Ce n'est pas un jugement du site, c'est le mot du produit.
+  // Son inscription ici ne vaut PAS régularisation : le mandat du 21/12 n'autorise
+  // à régulariser que les cas A. Elle dit seulement que le site CONNAÎT cette entité
+  // et n'en revendique aucune surface. EN ATTENTE D'ARBITRAGE.
   "page-update": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CAS C — expérimentale ou incomplète. Classée le 21/12/2026 par le
+  // `implementationStatus` que le PRODUIT lui donne au manifeste épinglé :
+  // `wip_committed_tested`. Ce n'est pas un jugement du site, c'est le mot du produit.
+  // Son inscription ici ne vaut PAS régularisation : le mandat du 21/12 n'autorise
+  // à régulariser que les cas A. Elle dit seulement que le site CONNAÎT cette entité
+  // et n'en revendique aucune surface. EN ATTENTE D'ARBITRAGE.
   "performance-checks": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CAS C — expérimentale ou incomplète. Classée le 21/12/2026 par le
+  // `implementationStatus` que le PRODUIT lui donne au manifeste épinglé :
+  // `wip_committed_tested`. Ce n'est pas un jugement du site, c'est le mot du produit.
+  // Son inscription ici ne vaut PAS régularisation : le mandat du 21/12 n'autorise
+  // à régulariser que les cas A. Elle dit seulement que le site CONNAÎT cette entité
+  // et n'en revendique aucune surface. EN ATTENTE D'ARBITRAGE.
   "publication-observation": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // CAS C — expérimentale ou incomplète. Classée le 21/12/2026 par le
+  // `implementationStatus` que le PRODUIT lui donne au manifeste épinglé :
+  // `wip_committed_tested`. Ce n'est pas un jugement du site, c'est le mot du produit.
+  // Son inscription ici ne vaut PAS régularisation : le mandat du 21/12 n'autorise
+  // à régulariser que les cas A. Elle dit seulement que le site CONNAÎT cette entité
+  // et n'en revendique aucune surface. EN ATTENTE D'ARBITRAGE.
   "question-performance": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
