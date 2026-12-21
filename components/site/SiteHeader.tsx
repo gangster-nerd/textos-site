@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { PRODUCT_SIGN_IN_LABEL } from "@/lib/conversion/product-entry";
+import { destinationsPubliques } from "@/lib/i18n/destinations-publiques";
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
 import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
 import type { ContentLocale } from "@/lib/i18n/locales";
@@ -61,10 +62,15 @@ export function SiteHeader({ locale }: { locale: ContentLocale }) {
           TextOS
         </Link>
         <nav className="site-header__nav" aria-label={LAYOUT_STRINGS[locale].mainNavLabel}>
-          <Link href={TARIFS_PAR_LOCALE[locale].href}>{TARIFS_PAR_LOCALE[locale].libelle}</Link>
-          <Link href="/insights" lang={foreign}>Insights</Link>
-          <Link href="/methodology/authority-presence" lang={foreign}>Methodology</Link>
-          <Link href="/faq" lang={foreign}>FAQ</Link>
+          {/* Les quatre destinations viennent de `destinationsPubliques` depuis le 21/12 : elles
+              étaient écrites en dur ici, et `/request-measurement` en avait besoin pour que sa
+              porte sans compte mène quelque part (`ACQ10-05`). Les recopier là-bas aurait créé la
+              seconde déclaration du même fait. L'en-tête rend exactement ce qu'il rendait. */}
+          {destinationsPubliques(locale).map((d) => (
+            <Link key={d.href} href={d.href} lang={d.lang}>
+              {d.libelle}
+            </Link>
+          ))}
           {/* Le libellé de connexion est désormais dans la langue du document (`CTA`, 20/12) : il ne
               porte donc plus de `lang` étranger. La DESTINATION, elle, est le produit, dont la
               langue n'est pas celle du site — c'est `ACQ10-12`, et ce n'est pas tranché. Ce lot ne
