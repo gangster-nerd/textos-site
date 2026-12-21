@@ -133,6 +133,27 @@ export function chargerCatalogueProduit(racine: string = process.cwd()): readonl
   });
 }
 
+/**
+ * LES OFFRES QU'UNE ENTRÉE PUBLIQUE PEUT NOMMER — les abonnements, et eux seuls.
+ *
+ * Le catalogue porte douze entrées, dont cinq `addOn` : deux options « Client supplémentaire » et
+ * les trois recharges prépayées. Ce sont aussi des `planId`, et ils n'ont **aucun objet dans une
+ * entrée produit** : on ne « choisit » pas une recharge comme on choisit une offre, on l'achète en
+ * supplément d'un abonnement qu'on a déjà.
+ *
+ * DÉRIVÉ, JAMAIS RECOPIÉ. La lane A1 a relevé de son côté, dans le code produit, les sept
+ * identifiants qu'une entrée peut porter : `free`, `essentiel`, `essentiel_annuel`, `pro`,
+ * `pro_annuel`, `agence`, `agence_annuel`. Vérifié le 21/12/2026 : ce sont EXACTEMENT les entrées
+ * du catalogue épinglé dont `addOn` est faux. Les deux relevés concordent — donc cette fonction
+ * n'a pas besoin de la liste d'A1, et une divergence future se verra au banc au lieu de dormir
+ * dans deux déclarations du même fait.
+ */
+export function planIdsEligiblesEntree(
+  catalogue: readonly EntreeCatalogue[],
+): readonly string[] {
+  return catalogue.filter((e) => !e.addOn).map((e) => e.id).sort();
+}
+
 export function entreeDuCatalogue(
   catalogue: readonly EntreeCatalogue[],
   id: string,
