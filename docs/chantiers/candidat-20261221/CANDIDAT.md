@@ -222,6 +222,14 @@ mais c'est un travail à faire, pas un `sed`.
 Un registre tenu ailleurs classe cinq dossiers « développé non intégré » ou « signalé ». Voici leur
 état réel **dans ce candidat**, chacun avec le geste qui l'établit — l'export servi, pas le code.
 
+> **LA PORTÉE DE CE TABLEAU, avant ses verdicts.** « Porté » veut dire *porté par le candidat*, pas
+> *servi au public*. **`main` n'en sert aucun** : il est à `5e25246`, inchangé depuis le 13/12, et
+> rien de ce candidat n'y est fusionné. Un dossier porté ici est **développé**, pas **livré**.
+>
+> La distinction n'est pas une précaution de style. Sans elle, ce tableau dirait que cinq griefs
+> sont à moitié réglés en production, alors qu'ils le sont **dans une branche que personne n'a
+> encore décidé de publier.** Un relevé sans sa portée en affirme un autre.
+
 | dossier | état au candidat | ce qui l'établit |
 |---|---|---|
 | `NAV` | **porté** | la nav servie des deux accueils |
