@@ -8,16 +8,40 @@ l'interdiction d'indexation »*.
 ```
 branche   candidat/consolide-20261221
 base      5e25246  (origin/main, INCHANGÉ)
-contenu   16 lots  —  les 13 de l'assemblage, l'import (2 branches), son recalcul, le contact
-          raccordé.  Compté comme « branches site/ en avance sur main et contenues ici ».
-manifeste 87510cea8 · 2026-12-19 · v4 · 40 entités   (au lieu de d1b8b5055 · 08/08 · v3 · 16)
+contenu   18 lots, LISTÉS ci-dessous plutôt que comptés
 ```
+
+### Les dix-huit lots, nommés
+
+```
+catalogue-epingle              insights-promesse-exacte     nav-entree-commerciale
+cgv-19-4-langue                lim-matrice                  phrase-tarifs-fr
+contact-raccorde               manifeste-87510cea-20261219  request-measurement
+cta-locale                     matrice-contre-87510cea      tarifs-entree-produit
+fixtures-hors-export           modalites-epinglees          vocabulaire-v4
+garde-un-seul-moteur           gardes-copie-une-declaration h1-accueil-fr
+```
+
+**La liste, et non le nombre.** J'ai écrit « 14 lots », puis « 15 », puis « 16 » dans cette
+page au fil des ajouts, en additionnant de tête. Un nombre se périme à chaque fusion sans que
+personne ne le voie ; une liste se vérifie en une commande :
+
+```
+for b in <branches origin/site/*> ; do
+  [ $(git rev-list --count origin/main..$b) -gt 0 ] && git merge-base --is-ancestor $b HEAD \
+    && echo $b
+done
+```
+
+`manifeste-87510cea-20261219` y figure sans avoir été fusionné séparément : il arrive par
+`vocabulaire-v4`. C'est une raison de plus de lister plutôt que de compter — une addition à la
+main l'aurait compté en trop ou l'aurait oublié.
 
 ---
 
 ## SI VOUS NE LISEZ QU'UNE PAGE
 
-**Ce que c'est.** Seize correctifs de la vitrine, assemblés sur une branche, déployés en Preview
+**Ce que c'est.** Dix-huit correctifs de la vitrine, assemblés sur une branche, déployés en Preview
 privée protégée. `main` n'est pas touché. Rien n'est publié. Le tout est prêt à recevoir une
 décision de publication, pas à la remplacer.
 
@@ -134,10 +158,17 @@ Ils épinglaient les faits du manifeste d'août. **Ils sont antérieurs à ce lo
 | `CTC-6` ×2 | — | **ils étaient mal bâtis**, voir ci-dessous |
 | `CTC-7` | — | idem |
 
-Un dernier lot a rejoint le candidat après coup : **`site/contact-raccorde`** (`ACQ10-04`). Il
-raccorde les cinq emplois du canal de contact du contrat à une seule valeur commitée, **sans la
-choisir** — elle reste `null`, et le marqueur `[[CONTACT-À-DÉFINIR]]` reste donc servi. Dossier :
-`docs/chantiers/contact-contrat-20261221/DOSSIER.md`.
+Deux lots ont rejoint le candidat après coup :
+
+- **`site/contact-raccorde`** (`ACQ10-04`) raccorde les cinq emplois du canal de contact du contrat
+  à une seule valeur commitée, **sans la choisir** — elle reste `null`, et le marqueur
+  `[[CONTACT-À-DÉFINIR]]` reste donc servi.
+  Dossier : `docs/chantiers/contact-contrat-20261221/DOSSIER.md`.
+- **`site/modalites-epinglees`** (`MODALITES`) épingle la projection des offres produite par la lane
+  Facturation : quotas, périodicités, durées et sorties des trois colonnes Découverte / Essai /
+  Payant. **Aucune page, aucune copie commerciale** — l'autorité est posée avant la surface, pour
+  qu'une surface écrite d'abord n'ait pas déjà choisi ses nombres.
+  Provenance : `product-catalog/MODALITES-IMPORT.md`.
 
 **CTC-6 et CTC-7 n'étaient pas périmés, ils étaient mal bâtis.** Ils éprouvaient la logique de la
 porte en la lisant par accident sur l'état du manifeste : « capacités requises absentes » était une
@@ -205,7 +236,7 @@ mais c'est un travail à faire, pas un `sed`.
 
 ```
 tsc --noEmit    0
-vitest run      84 / 85 fichiers · 1511 tests · 2 rouges, nommés au §3
+vitest run      85 / 86 fichiers · 1521 tests · 2 rouges, nommés au §3
 build preview   OK
 robots.txt      User-Agent: *  /  Disallow: /
 Preview         READY · 302 sur toutes les routes testées sans authentification
