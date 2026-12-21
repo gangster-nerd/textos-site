@@ -161,6 +161,156 @@ const DECLARATIONS = {
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
+  // ── Inscrites le 21/12/2026 : VINGT ET UNE entités que le produit déclare et que ce registre
+  // ignorait. `capability_absent_from_registry` est un ANGLE MORT — le site ne sait pas que la
+  // chose existe. Une inscription `internal_only` + `claimedSurfaces: []` est autre chose : le
+  // site sait, et ne revendique rien. C'est la distinction que `product-manifest.test.ts:257`
+  // énonce : « l'inscription ne doit accorder AUCUNE surface : c'est tout l'intérêt ».
+  //
+  // CINQ d'entre elles sont `internal_only` au produit, sans aucune surface autorisée : les
+  // inscrire ainsi REPRODUIT le produit, sans choix d'aucune sorte.
+  //
+  // SEIZE sont `public_beta` au produit, avec cinq surfaces autorisées. Les inscrire
+  // `internal_only` + [] est plus restrictif que ce que le produit permet — mais ce n'est PAS une
+  // asymétrie nouvelle : c'est exactement la configuration des six capacités Act
+  // (`grounded-truth-check`, `structured-generation`, `brief-fulfillment-check`,
+  // `controlled-preview`, `generation-handoff`, `re-observation-plan`), toutes `public_beta` au
+  // produit avec les mêmes cinq surfaces, et dont le test PRESCRIT la forme `internal_only` + [].
+  // Le dépôt a donc déjà tranché cette forme six fois ; ce lot l'applique vingt et une fois de plus.
+  //
+  // CE QUE CE LOT NE FAIT PAS. Trois entités restent hors du registre, délibérément :
+  // `authenticated-product-entry`, `self-serve-onboarding`, `ui-measurement-launch`. Le produit
+  // les dit `implemented · public_marketable` sur [homepage, faq] : c'est le chemin d'acquisition.
+  // Les inscrire `internal_only` serait choisir de ne pas le commercialiser — une décision de
+  // Marc, pas un geste de tenue de registre. Elles restent donc un angle mort DÉCLARÉ, et le
+  // rouge qu'elles laissent porte son nom.
+  "bounded-autonomy-mandates": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "business-approved-query-panel": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "customer-cli": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "editorial-quality-gate": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "governed-demand-intake": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "governed-headless-delivery": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "mcp-distribution": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "site-derived-site-expressions": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "workspace-action-lifecycle": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "workspace-budget-policy": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "workspace-scoped-wordpress-draft": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "workspace-system-health": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "writer-fabric": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "action-proposal": {
+    kind: "capability",
+    implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "commit-to-content": {
+    kind: "capability",
+    implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "competitor-source": {
+    kind: "capability",
+    implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "organization-invitation": {
+    kind: "capability",
+    implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "page-update": {
+    kind: "capability",
+    implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "performance-checks": {
+    kind: "capability",
+    implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "publication-observation": {
+    kind: "capability",
+    implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "question-performance": {
+    kind: "capability",
+    implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+
   "authority-score": {
     kind: "prohibited_concept",
     implementationStatus: null,
