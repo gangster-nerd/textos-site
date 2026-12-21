@@ -1,5 +1,6 @@
 import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
 import { ProductEntryCta } from "@/components/conversion/ProductEntryCta";
+import { ModalitesSurface } from "@/components/site/ModalitesSurface";
 import type { ProductEntryDecision } from "@/lib/conversion/product-entry";
 import {
   OFFRES,
@@ -161,8 +162,15 @@ export function TarifsSurface({
           </a>
         </p>
 
-        {/* L'entrée produit vient APRÈS les prix et l'annexe : on ne propose pas d'entrer avant
-            d'avoir dit ce que ça coûte et où est le contrat. `none` ne rend rien. */}
+        {/* LES MODALITÉS VIENNENT AVANT L'ENTRÉE PRODUIT, et c'est tout le sens de
+            `MODALITES` : « intelligibles AVANT engagement », « accessible avant
+            consommation ». Les mettre après le bouton d'entrée les mettrait après la
+            décision qu'elles éclairent. */}
+        <ModalitesSurface locale={locale} />
+
+        {/* L'entrée produit vient APRÈS les prix, l'annexe et les modalités : on ne propose
+            pas d'entrer avant d'avoir dit ce que ça coûte, où est le contrat et ce qui est
+            compris. `none` ne rend rien. */}
         <ProductEntryCta decision={productEntry} locale={locale} />
       </article>
     </main>
