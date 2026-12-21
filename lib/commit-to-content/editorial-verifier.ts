@@ -42,7 +42,11 @@ const SELF_SERVE_TOKENS = [
 ];
 
 // Correspondance entre la surface éditoriale du bundle et la surface publique du registre.
-const EDITORIAL_TO_PUBLIC_SURFACE: Record<string, PublicSurface> = {
+// EXPORTÉE pour que les bancs lisent CETTE table plutôt que d'en recopier une. Une mesure faite
+// contre une copie de cette correspondance a déjà produit un faux verdict : interroger le
+// manifeste avec « methodology », qui n'est pas un mot de `PUBLIC_SURFACES`, rend une absence de
+// toutes les listes, indiscernable d'un refus. Le banc doit donc dépendre de la vraie table.
+export const EDITORIAL_TO_PUBLIC_SURFACE: Record<string, PublicSurface> = {
   // homepage → sales_copy : la homepage porte des claims sales_copy (cta-registry.ts). Les
   // claims capacitaires (observe-authority-presence) sont testés sur `homepage`.
   homepage: "sales_copy",

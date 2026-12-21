@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-21T10:12:09.211Z",
+  "generatedAt": "2026-12-21T21:02:09.352Z",
   "generatorVersion": "commit-to-content@v1",
   "pinnedManifestChecksum": "4cb9f14655f0a815adf78e2f7dc4997be5d66ede1a8741c620bf24e5d1726765",
   "pinnedManifestSha": "87510cea86cc0a747c9c58669066003abe5d4654",
-  "siteHead": "e33ed0072fd2748a0a105a0e4b332a033757c377",
+  "siteHead": "3f27a547553abbb5b403a2afe637c14739466246",
   "sourceRef": {
     "declarationDigest": "883eee62c1c3ad747c50e656c5473daa3c0bdb6dc8263c477dc74d25a07b126e",
     "matchesPinnedManifest": true,
