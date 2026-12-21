@@ -10,6 +10,31 @@
   "editorialCandidates": [
     {
       "basisCapabilityIds": [
+        "direct-share-of-model",
+        "indirect-mention-share",
+        "total-authority-presence",
+        "quality-ledger"
+      ],
+      "basisClaimIds": [
+        "m2-direct-share-of-model",
+        "m3-indirect-mention-share",
+        "m4-total-is-a-union",
+        "m5-not-observable-is-not-zero",
+        "m6-quality-ledger-contextualises"
+      ],
+      "classification": "CONTENT_COVERAGE_GAP",
+      "disclosureAuthority": "IMPLICIT_MANIFEST_MARKETABLE",
+      "humanReviewRequired": true,
+      "language": "en",
+      "path": "editorial/faq.md",
+      "proposedPublishability": "REQUIRES_HUMAN_REVIEW",
+      "sha256": "de507d488e36af1dfd6702ec177f9c641412b8d499aafaadb640763f747f19c3",
+      "sourceProductRef": "87510cea86cc0a747c9c58669066003abe5d4654",
+      "surface": "faq",
+      "truthLevel": "AUTHORITATIVE_MAIN"
+    },
+    {
+      "basisCapabilityIds": [
         "observe-authority-presence"
       ],
       "basisClaimIds": [
@@ -578,11 +603,11 @@
     }
   ],
   "provenance": {
-    "generatedAt": "2026-12-19T23:11:47.476Z",
+    "generatedAt": "2026-12-21T10:12:09.211Z",
     "generatorVersion": "commit-to-content@v1",
     "pinnedManifestChecksum": "4cb9f14655f0a815adf78e2f7dc4997be5d66ede1a8741c620bf24e5d1726765",
     "pinnedManifestSha": "87510cea86cc0a747c9c58669066003abe5d4654",
-    "siteHead": "754318719b57388310dfa0d6a4410f8e2e5fcdeb",
+    "siteHead": "e33ed0072fd2748a0a105a0e4b332a033757c377",
     "sourceRef": {
       "declarationDigest": "883eee62c1c3ad747c50e656c5473daa3c0bdb6dc8263c477dc74d25a07b126e",
       "matchesPinnedManifest": true,
