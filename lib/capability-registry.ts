@@ -161,7 +161,7 @@ const DECLARATIONS = {
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
-  // ── Inscrites le 21/12/2026 : VINGT ET UNE entités que le produit déclare et que ce registre
+  // ── Inscrites le 21/12/2026 : VINGT-QUATRE entités que le produit déclare et que ce registre
   // ignorait. `capability_absent_from_registry` est un ANGLE MORT — le site ne sait pas que la
   // chose existe. Une inscription `internal_only` + `claimedSurfaces: []` est autre chose : le
   // site sait, et ne revendique rien. C'est la distinction que `product-manifest.test.ts:257`
@@ -178,12 +178,31 @@ const DECLARATIONS = {
   // produit avec les mêmes cinq surfaces, et dont le test PRESCRIT la forme `internal_only` + [].
   // Le dépôt a donc déjà tranché cette forme six fois ; ce lot l'applique vingt et une fois de plus.
   //
-  // CE QUE CE LOT NE FAIT PAS. Trois entités restent hors du registre, délibérément :
-  // `authenticated-product-entry`, `self-serve-onboarding`, `ui-measurement-launch`. Le produit
-  // les dit `implemented · public_marketable` sur [homepage, faq] : c'est le chemin d'acquisition.
-  // Les inscrire `internal_only` serait choisir de ne pas le commercialiser — une décision de
-  // Marc, pas un geste de tenue de registre. Elles restent donc un angle mort DÉCLARÉ, et le
-  // rouge qu'elles laissent porte son nom.
+  // LES TROIS DERNIÈRES — le chemin d'acquisition — et pourquoi les inscrire ne décide RIEN.
+  // `authenticated-product-entry`, `self-serve-onboarding`, `ui-measurement-launch` sont
+  // `implemented · public_marketable` sur [homepage, faq] au produit. Les inscrire
+  // `internal_only` + [] a d'abord semblé revenir à choisir de ne pas les commercialiser. Mesuré
+  // le 21/12/2026, ce n'est pas le cas, et le vérifier était le geste :
+  //
+  //   - `selfServeCtaGate` (publishability.ts:197-209) lit le MANIFEST ÉPINGLÉ, pas ce registre :
+  //     `manifest.entities.find(...)`. L'éligibilité du CTA self-serve ne dépend donc d'aucune
+  //     ligne écrite ici. C'est la décision de publication de Marc, côté produit, et le site ne
+  //     peut pas la prendre à sa place — ni l'annuler par une inscription.
+  //   - AUCUN document de `content/` et AUCUNE entrée du registre de CTA n'invoque ces trois
+  //     identifiants. Les deux gardes qui lisent CE registre (`content-gates.ts`,
+  //     `cta-resolver.ts`) ne sont donc jamais exercées sur eux.
+  //   - `content-gates.ts:38` jette sur une capacité ABSENTE (« Capacité inconnue du registre »).
+  //     Une capacité inscrite sans surface jette aussi, mais en disant laquelle manque.
+  //     L'inscription resserre la garde et améliore son message ; elle n'ouvre rien.
+  //
+  // Inscrire ces trois-là rend donc le registre EXACT sur ce que le site fait aujourd'hui — il ne
+  // les revendique pas — sans trancher ce qu'il fera. La question « le site doit-il annoncer
+  // l'entrée produit et l'inscription self-serve sur l'accueil ? » reste entière, tournée vers
+  // l'avant, et elle appartient à Marc.
+  //
+  // Et elle a un coût concret, que l'épreuve de retrait a révélé : les déclarer
+  // `public_marketable` exigera de LEUR DONNER UN LIBELLÉ PUBLIC, sans quoi ce fichier refuse de
+  // se charger (ligne 411). Décider de les revendiquer, c'est décider sous quels mots.
   "bounded-autonomy-mandates": {
     kind: "capability",
     implementationStatus: "implemented",
@@ -307,6 +326,25 @@ const DECLARATIONS = {
   "question-performance": {
     kind: "capability",
     implementationStatus: "wip_committed_tested",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+
+  "authenticated-product-entry": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "self-serve-onboarding": {
+    kind: "capability",
+    implementationStatus: "implemented",
+    publicationStatus: "internal_only",
+    claimedSurfaces: [],
+  },
+  "ui-measurement-launch": {
+    kind: "capability",
+    implementationStatus: "implemented",
     publicationStatus: "internal_only",
     claimedSurfaces: [],
   },
