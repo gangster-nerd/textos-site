@@ -1,0 +1,154 @@
+/**
+ * LES LIBELLÉS DE L'ÉCRAN DES MODALITÉS — et rien d'autre.
+ *
+ * `MODALITES` : rendre « les quotas commerciaux intelligibles AVANT engagement », avec
+ * EXCLUSIVEMENT les conditions effectivement établies et AUCUNE obligation commerciale nouvelle.
+ *
+ * ─── CE FICHIER NE PORTE AUCUN NOMBRE ──────────────────────────────────────────────────────────
+ *
+ * Les quantités, les périodicités, la durée, la carte et les sorties viennent de
+ * `product-catalog/textos-v0.offer-comparison.json`, projection épinglée du produit
+ * (`306ec108c`), chargée et vérifiée par `lib/config/modalites-produit.ts`. Une surface qui
+ * choisirait un nombre créerait la seconde déclaration du même fait — la faute que ce dépôt retire
+ * depuis deux jours.
+ *
+ * ─── LE VOCABULAIRE FRANÇAIS VIENT DU CONTRAT, PAS DE MOI ──────────────────────────────────────
+ *
+ * `legal/offres-et-tarifs.md` nomme déjà les cinq compteurs — « Contenus livrés », « Espaces de
+ * mesure », « Clés API actives », « unités de suivi », « invocations de l'API » — et il explique
+ * déjà le régime d'allocation : « Les Espaces de mesure et les Clés API actives sont des
+ * allocations : elles ne se consomment pas ». Ces termes sont REPRIS. Inventer un vocabulaire
+ * parallèle à celui d'un document qui engage en créerait un second, et c'est le document qui
+ * ferait foi.
+ *
+ * L'anglais, lui, est nouveau : l'annexe est française et le dit elle-même.
+ *
+ * ─── TROIS COLONNES, ET LA TROISIÈME EST « PRO », PAS « PAYANT » ───────────────────────────────
+ *
+ * La projection donne `paid` avec `planId: "pro"`. L'écrire « abonnement payant » ferait croire que
+ * ces nombres valent pour Essentiel et Agence — ce que l'annexe dément : 5 contenus par mois pour
+ * Essentiel, 20 pour Pro, 50 pour Agence. **Une colonne mal nommée est un overclaim silencieux.**
+ */
+
+import type { ContentLocale } from "./locales";
+import type { GenreOffre, Regime } from "@/lib/config/modalites-produit";
+
+/**
+ * L'ORDRE DE LECTURE DES COMPTEURS — celui de l'annexe contractuelle, pas celui de la donnée.
+ *
+ * La projection les sérialise dans l'ordre ALPHABÉTIQUE de leurs identifiants anglais
+ * (`api_invocations` d'abord), ce qui n'est pas une intention produit mais un artefact de
+ * sérialisation. « La donnée décide » aurait été un bon principe s'il avait décidé quelque chose ;
+ * ici il met en tête le compteur qui intéresse le moins un prospect, et `MODALITES` demande des
+ * quotas INTELLIGIBLES.
+ *
+ * L'ordre retenu est donc celui du tableau de `legal/offres-et-tarifs.md` — suivi, contenus,
+ * espaces, clés — c'est-à-dire l'ordre qu'un document qui engage s'est déjà donné. Les invocations
+ * de l'API ferment la marche : l'annexe ne les met pas au tableau, elle les traite en prose comme
+ * une limite technique.
+ *
+ * Un compteur absent de cette liste est rendu quand même, à la fin : une surface qui tairait un
+ * quota parce qu'il est nouveau serait pire qu'une surface mal ordonnée.
+ */
+export const ORDRE_COMPTEURS: readonly string[] = [
+  "tracking_units",
+  "delivered_contents",
+  "workspaces",
+  "api_keys",
+  "api_invocations",
+];
+
+export interface ModalitesCopy {
+  readonly titre: string;
+  /** Une phrase, factuelle, qui dit ce que le tableau est. Elle ne vend rien. */
+  readonly chapeau: string;
+  readonly enTeteLigne: string;
+  readonly colonnes: Readonly<Record<GenreOffre, string>>;
+  /** Les cinq compteurs, par identifiant du produit. */
+  readonly compteurs: Readonly<Record<string, string>>;
+  /** Comment se lit chaque régime. Jamais déduit d'un libellé : lu dans la donnée. */
+  readonly regimes: Readonly<Record<Regime, string>>;
+  readonly ligneDuree: string;
+  readonly ligneCarte: string;
+  readonly ligneSortie: string;
+  readonly oui: string;
+  readonly non: string;
+  /** Ce qu'on affiche quand le produit ne l'a pas établi. Jamais « aucune ». */
+  readonly nonEtabli: string;
+  readonly jours: string;
+  /** La sortie de l'essai, dont la cible est lue dans la projection. */
+  readonly retombeSur: string;
+  readonly sansObjet: string;
+}
+
+const FR: ModalitesCopy = {
+  titre: "Ce que chaque offre comprend",
+  chapeau:
+    "Les quantités ci-dessous sont celles du catalogue du produit. Leur périodicité est indiquée à côté de chaque nombre.",
+  enTeteLigne: "Compteur",
+  colonnes: {
+    discovery: "Découverte",
+    trial: "Essai Pro",
+    paid: "Pro",
+  },
+  // Repris de `legal/offres-et-tarifs.md`, qui les définit et qui engage.
+  compteurs: {
+    workspaces: "Espaces de mesure",
+    tracking_units: "Unités de suivi",
+    delivered_contents: "Contenus livrés",
+    api_invocations: "Invocations de l'API et du serveur MCP",
+    api_keys: "Clés API actives",
+  },
+  regimes: {
+    monthly: "par mois",
+    // Le mot de l'annexe, et sa raison : « elles ne se consomment pas ».
+    allowance: "en simultané",
+    once: "une seule fois, sans renouvellement",
+    once_for_trial: "pour toute la durée de l'essai",
+  },
+  ligneDuree: "Durée",
+  ligneCarte: "Carte bancaire demandée",
+  ligneSortie: "À la fin",
+  oui: "Oui",
+  non: "Non",
+  nonEtabli: "Non établi à ce jour",
+  jours: "jours",
+  retombeSur: "Retour à l'offre",
+  sansObjet: "—",
+};
+
+const EN: ModalitesCopy = {
+  titre: "What each plan includes",
+  chapeau:
+    "The quantities below come from the product catalogue. Each number is shown with the period it applies to.",
+  enTeteLigne: "Counter",
+  colonnes: {
+    discovery: "Discovery",
+    trial: "Pro trial",
+    paid: "Pro",
+  },
+  compteurs: {
+    workspaces: "Measurement workspaces",
+    tracking_units: "Tracking units",
+    delivered_contents: "Delivered contents",
+    api_invocations: "API and MCP server calls",
+    api_keys: "Active API keys",
+  },
+  regimes: {
+    monthly: "per month",
+    allowance: "at a time",
+    once: "once, not renewed",
+    once_for_trial: "for the whole trial",
+  },
+  ligneDuree: "Duration",
+  ligneCarte: "Card required",
+  ligneSortie: "At the end",
+  oui: "Yes",
+  non: "No",
+  nonEtabli: "Not established yet",
+  jours: "days",
+  retombeSur: "Back to plan",
+  sansObjet: "—",
+};
+
+export const MODALITES_COPY: Readonly<Record<ContentLocale, ModalitesCopy>> = { fr: FR, en: EN };
