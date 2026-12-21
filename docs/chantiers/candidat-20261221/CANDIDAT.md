@@ -217,6 +217,84 @@ mais c'est un travail à faire, pas un `sed`.
 
 ---
 
+## 3 bis. Les cinq dossiers du périmètre V1, mesurés AU CANDIDAT
+
+Un registre tenu ailleurs classe cinq dossiers « développé non intégré » ou « signalé ». Voici leur
+état réel **dans ce candidat**, chacun avec le geste qui l'établit — l'export servi, pas le code.
+
+| dossier | état au candidat | ce qui l'établit |
+|---|---|---|
+| `NAV` | **porté** | la nav servie des deux accueils |
+| `CTA` | **porté** | aucun libellé anglais sur les pages françaises servies |
+| `ACQ10-11` | **partiel** | le contrat est atteignable depuis l'EN, mais en français seulement |
+| `ACQ10-12` | **partiel** | le chemin EN existe ; `/pricing` mélange deux langues |
+| `ACQ10-02` | **absent** | aucun marqueur d'achat dans les 39 pages |
+
+### `NAV` — porté. Le registre le classe « signalé », et c'est faux ici.
+
+```
+out/index.html   header servi :  TextOS · Tarifs · Insights · Methodology · FAQ
+                 liens        :  /  /tarifs  /insights  /methodology/…  /faq
+out/en.html      header servi :  TextOS · Pricing · Insights · Methodology · FAQ
+                 liens        :  /  /pricing  /insights  /methodology/…  /faq
+```
+
+L'entrée produit est dans la nav **servie**, dans les deux langues. Le grief — « la nav servie est
+Insights / Methodology / FAQ, aucune entrée produit » — était vrai de `main` et ne l'est plus ici.
+
+### `CTA` — porté.
+
+Huit libellés anglais du parcours cherchés dans le texte servi de `out/index.html` et
+`out/tarifs.html` : **aucun**. Le grief portait sur des libellés anglais servis sur le parcours
+français ; le lot `cta-locale` l'a fermé, et `tarifs-entree-produit` le maintient sur `/tarifs`.
+
+### `ACQ10-11` — partiel. Atteignable, pas traduit.
+
+```
+out/en.html → href="/legal" lang="fr">Documents légaux
+            → href="/legal/offres-et-tarifs" lang="fr">Offres et tarifs
+documents servis : out/legal.html · out/legal/cgv.html — FRANÇAIS uniquement
+```
+
+Le contrat **est** atteignable depuis la vitrine anglaise : le grief d'inaccessibilité est levé. Ce
+qui reste est une question de langue, pas de chemin — et l'attribut `lang="fr"` sur ces liens est
+correct : il annonce honnêtement qu'ils mènent à du français.
+
+### `ACQ10-12` — partiel. Le chemin existe, la langue n'est pas continue.
+
+```
+out/en.html   → /pricing          servie
+out/pricing.html, texte servi :
+  « Pricing … Plan Per month Per year  Découverte free —  Essentiel 89 € 890 €
+    Pro 249 € 2 490 €  Agence 690 € 6 900 €  …  Client supplémentaire 49 € per month · 490 € per year »
+```
+
+**Le chrome est anglais, les noms d'offres et d'options sont français.** Un parcours commercial
+anglais existe donc de bout en bout, mais il n'est pas continu en langue. Je n'ai rien traduit :
+renommer des offres sur une surface commerciale est une décision, pas une correction.
+
+### `ACQ10-02` — absent, et c'est mesuré sur dix marqueurs.
+
+```
+cherchés dans les 39 pages : data-product-entry · checkout · Acheter · Choisir cette offre ·
+  Souscrire · Subscribe · Buy · Choose this plan · Commencer · Get started
+trouvés : AUCUN
+```
+
+Cohérent avec ce qui est écrit au §2 et au §4 : l'entrée produit ne rend pas (`PRODUCT_ENTRY_URL`
+non configurée), et le contrat `entry-handoff@1` ne transporte de toute façon pas l'offre
+(`planId 0 · offer 0 · amount 0 · price 0 · interval 0 · currency 0`). **Le candidat ne porte rien
+de `ACQ10-02`, et ne le prétend pas.**
+
+### Une faute de mesure, corrigée avant d'être rapportée
+
+Mon premier relevé disait que l'accueil anglais **ne liait pas** `/pricing` — ce qui aurait classé
+`ACQ10-12` « absent ». C'était faux : j'affichais les liens triés et coupés aux neuf premiers, et
+`/pricing` arrive en dixième position alphabétique. **Un compte plafonné par la commande qui le
+produit n'est pas une mesure**, et celui-là aurait inversé un verdict.
+
+---
+
 ## 4. Ce qui reste décision, et que je n'ai pas prise
 
 - **Les trois décisions éditoriales de `content:verify`** : `product_proof`, `faq`, `methodology`.
