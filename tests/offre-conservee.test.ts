@@ -30,6 +30,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { chargerCatalogueProduit, planIdsEligiblesEntree } from "@/lib/config/catalogue-produit";
 import {
   ENTRY_HANDOFF_CARRIES_PLAN,
   ENTRY_HANDOFF_PLAN_PARAM,
@@ -101,7 +102,53 @@ describe("B. le mécanisme, éprouvé sans attendre le produit", () => {
   });
 });
 
-describe("C. les refus d'avant n'ont pas bougé", () => {
+describe("C. les offres qu'une entrée peut nommer — dérivées, pas recopiées", () => {
+  test("ce sont exactement les abonnements du catalogue épinglé", () => {
+    // Le catalogue porte douze entrées dont CINQ `addOn` : deux options « Client supplémentaire »
+    // et les trois recharges prépayées. Ce sont aussi des `planId`, et ils n'ont aucun objet dans
+    // une entrée produit — on n'« achète » pas une recharge sans abonnement.
+    expect(planIdsEligiblesEntree(chargerCatalogueProduit())).toEqual([
+      "agence",
+      "agence_annuel",
+      "essentiel",
+      "essentiel_annuel",
+      "free",
+      "pro",
+      "pro_annuel",
+    ]);
+  });
+
+  test("et ils concordent avec le relevé INDÉPENDANT de la lane produit", () => {
+    // A1 a relevé ces sept identifiants dans le code produit (`BILLING_PLANS`), sans voir mon
+    // catalogue épinglé. Les deux chemins donnent la même liste. Ce cas existe pour que la
+    // concordance soit VÉRIFIÉE et non supposée : le jour où l'une des deux bouge, il rougit au
+    // lieu de laisser deux déclarations diverger en silence.
+    const releveProduitA1 = [
+      "free",
+      "essentiel",
+      "essentiel_annuel",
+      "pro",
+      "pro_annuel",
+      "agence",
+      "agence_annuel",
+    ].sort();
+    expect(
+      planIdsEligiblesEntree(chargerCatalogueProduit()),
+      "le catalogue épinglé et le relevé produit ont divergé sur les offres éligibles",
+    ).toEqual(releveProduitA1);
+  });
+
+  test("une RECHARGE n'est jamais une offre d'entrée, même si le contrat portait l'offre", () => {
+    const d = decideProductEntry({
+      ...BASE,
+      knownPlanIds: planIdsEligiblesEntree(chargerCatalogueProduit()),
+      planId: "recharge_suivi",
+    });
+    expect(d.kind === "render" && d.planCarried, "une recharge a été retenue comme offre").toBe(false);
+  });
+});
+
+describe("D. les refus d'avant n'ont pas bougé", () => {
   test("une porte fermée reste fermée, offre ou pas", () => {
     for (const [nom, patch] of [
       ["conversion_off", { mode: "off" as const }],

@@ -157,9 +157,26 @@ export type ProductEntryIntent = "measure" | "sign_in";
  * déclare le porter. Aujourd'hui `ENTRY_HANDOFF_CARRIES_PLAN` vaut `false`, l'URL émise est
  * exactement celle d'avant, et `planCarried` vaut `false` pour que la surface le sache.
  *
- * LE JOUR OÙ LE PRODUIT LIRA L'OFFRE, trois choses changent ensemble et dans cet ordre : le produit
- * publie la lecture, `ENTRY_HANDOFF_PLAN_PARAM` reçoit le nom exact qu'il attend, et
- * `ENTRY_HANDOFF_CARRIES_PLAN` passe à `true`. Pas avant, et pas séparément.
+ * LE NOM EST FIGÉ, LE DRAPEAU RESTE FAUX — et la raison du produit est plus forte que la mienne.
+ *
+ * La lane A1 a publié son relevé le 21/12/2026 : la chaîne d'entrée lit NEUF paramètres — `intent`,
+ * `capability`, `source`, `contentId`, `clusterId`, `ctaVariant`, `ctaVersion`, `position`,
+ * `contentRevision` — et AUCUN d'offre, avec témoin positif (la même requête trouve 41 `plan` dans
+ * `billing/catalog.ts`, donc elle sait chercher). Le nom à employer le jour venu est `plan`, dérivé
+ * de `BILLING_PLANS` ; `offer`, `tier` et `subscription` n'existent nulle part.
+ *
+ * Et elle N'AJOUTE PAS la lecture, pour une raison que je n'avais pas :
+ *
+ *   « La porte d'organisation est fermée. Un prospect qui clique « Choisir Pro » n'ira ni aux
+ *     offres ni au paiement — il lira que l'accès est sur invitation. Tant qu'elle est fermée,
+ *     AUCUN comportement de réception ne tient sa promesse. »
+ *
+ * Je disais que le produit l'ignorerait en silence ; elle dit que même LU, il ne pourrait rien en
+ * faire d'honnête. Le drapeau reste donc `false`, et ce n'est plus seulement « le produit ne lit
+ * pas » : c'est « il n'y a rien d'honnête à faire de cette information aujourd'hui ».
+ *
+ * CE QUE LE PARAMÈTRE DÉCLENCHERA — pré-sélectionner, porter jusqu'au paiement, ou ignorer — est
+ * une décision produit qui appartient à Marc. Personne ne la prend ici.
  */
 export const ENTRY_HANDOFF_CARRIES_PLAN = false;
 
