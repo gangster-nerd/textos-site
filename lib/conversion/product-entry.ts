@@ -103,7 +103,19 @@ export type ProductEntryRefusal =
   | "entry_url_invalid";
 
 export type ProductEntryDecision =
-  | { readonly kind: "render"; readonly href: string }
+  | {
+      readonly kind: "render";
+      readonly href: string;
+      /**
+       * L'OFFRE EST-ELLE RÉELLEMENT TRANSPORTÉE JUSQU'AU PRODUIT ?
+       *
+       * `false` tant que le contrat ne la porte pas. Une surface qui veut écrire « Choisir cette
+       * offre » DOIT lire ce drapeau : un bouton qui nomme une offre et l'abandonne en chemin est
+       * la simulation qu'`ACQ10-05` interdit. Ce champ existe pour qu'on ne puisse pas l'écrire
+       * par distraction.
+       */
+      readonly planCarried: boolean;
+    }
   | { readonly kind: "none"; readonly reason: ProductEntryRefusal };
 
 /** URL de passage valide : https absolue, chemin exact du contrat, sans requête ni fragment ni identifiants. */
@@ -125,6 +137,39 @@ export function parseProductEntryUrl(raw: string | undefined | null): URL | null
 /** Intention fermée du contrat `entry-handoff@1` : `measure` → nouvel espace, `sign_in` → espaces existants. */
 export type ProductEntryIntent = "measure" | "sign_in";
 
+/**
+ * ─── LA CONSERVATION DE L'OFFRE CHOISIE — ce que le contrat porte, et ce qu'il ne porte pas ────
+ *
+ * `ACQ10-02` demande qu'un prospect qui choisit une offre sur la vitrine la retrouve à la
+ * connexion. MESURÉ le 21/12/2026 sur la branche d'intégration du produit, lue par l'API GitHub et
+ * NON dans le clone local, qui est superficiel :
+ *
+ *   app/auth/start/_lib/handoff.ts  —  params.get("intent")  ·  params.get("capability")
+ *   occurrences de `plan`, `offer`, `tier`, `subscription` : 0
+ *
+ * **Le produit ne lit aujourd'hui AUCUN paramètre d'offre.** Émettre `&plan=pro` ne conserverait
+ * donc rien : le produit l'ignorerait en silence, et le visiteur qui a cliqué « Choisir Pro »
+ * arriverait sans Pro. Ce serait pire que de ne rien émettre — une page affirmerait porter un choix
+ * qu'elle perd en chemin, ce qu'`ACQ10-05` interdit explicitement.
+ *
+ * CE QUE CE MODULE FAIT DONC. Il accepte un `planId`, le VALIDE contre le catalogue produit
+ * épinglé — on ne peut pas proposer une offre qui n'existe pas — et ne l'émet QUE si le contrat
+ * déclare le porter. Aujourd'hui `ENTRY_HANDOFF_CARRIES_PLAN` vaut `false`, l'URL émise est
+ * exactement celle d'avant, et `planCarried` vaut `false` pour que la surface le sache.
+ *
+ * LE JOUR OÙ LE PRODUIT LIRA L'OFFRE, trois choses changent ensemble et dans cet ordre : le produit
+ * publie la lecture, `ENTRY_HANDOFF_PLAN_PARAM` reçoit le nom exact qu'il attend, et
+ * `ENTRY_HANDOFF_CARRIES_PLAN` passe à `true`. Pas avant, et pas séparément.
+ */
+export const ENTRY_HANDOFF_CARRIES_PLAN = false;
+
+/**
+ * Le nom du paramètre, À CONFIRMER PAR LE PRODUIT. Il n'est pas émis tant que
+ * `ENTRY_HANDOFF_CARRIES_PLAN` est `false` : ce n'est donc pas une décision prise unilatéralement,
+ * c'est une proposition qui attend sa contrepartie.
+ */
+export const ENTRY_HANDOFF_PLAN_PARAM = "plan";
+
 /** Libellés des placements secondaires (haut de page, en-tête) — même porte, aucune promesse de plus. */
 export const PRODUCT_ENTRY_HERO_LABEL: Readonly<Record<ContentLocale, string>> = {
   en: "Run a measurement",
@@ -142,16 +187,36 @@ export function decideProductEntry(input: {
   readonly entryUrl: string | undefined | null;
   readonly contentId: string;
   readonly position: CtaAttributionPosition;
+  /**
+   * L'offre choisie sur la vitrine. Elle doit exister au catalogue produit épinglé : un
+   * identifiant inconnu est IGNORÉ plutôt que transmis, parce qu'une offre inventée serait une
+   * promesse de plus, pas une donnée de moins.
+   */
+  readonly planId?: string;
+  /** Les identifiants d'offres que le catalogue épinglé porte. Injectés pour rester éprouvable. */
+  readonly knownPlanIds?: readonly string[];
 }): ProductEntryDecision {
   if (input.mode === "off") return { kind: "none", reason: "conversion_off" };
   if (!input.gate.eligible) return { kind: "none", reason: "self_serve_not_published" };
   if (!input.entryUrl || input.entryUrl.trim() === "") return { kind: "none", reason: "entry_url_missing" };
   const url = parseProductEntryUrl(input.entryUrl);
   if (url === null) return { kind: "none", reason: "entry_url_invalid" };
+  // L'offre n'est retenue que si elle EXISTE au catalogue. Un identifiant inconnu ne voyage pas :
+  // il serait soit ignoré par le produit, soit — pire — accepté comme une offre qui n'existe pas.
+  const planConnu =
+    input.planId !== undefined &&
+    input.planId.trim() !== "" &&
+    (input.knownPlanIds ?? []).includes(input.planId);
+  const planCarried = ENTRY_HANDOFF_CARRIES_PLAN && planConnu;
+  const suffixePlan = planCarried
+    ? `&${ENTRY_HANDOFF_PLAN_PARAM}=${encodeURIComponent(input.planId!)}`
+    : "";
+
   return {
     kind: "render",
+    planCarried,
     href: buildCtaAttributionHref({
-      destination: `${url.origin}${PRODUCT_ENTRY_PATH}?intent=${input.intent ?? "measure"}`,
+      destination: `${url.origin}${PRODUCT_ENTRY_PATH}?intent=${input.intent ?? "measure"}${suffixePlan}`,
       contentId: input.contentId,
       ctaVariant: PRODUCT_ENTRY_VARIANT,
       ctaVersion: PRODUCT_ENTRY_COPY_VERSION,
