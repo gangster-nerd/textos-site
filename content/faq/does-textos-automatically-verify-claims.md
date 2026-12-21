@@ -7,7 +7,7 @@ editorialStatus: published
 indexingPolicy: noindex
 publishedAt: "2026-07-31"
 updatedAt: "2026-07-31"
-productSnapshotSha: "d1b8b50552e1b42768a6bd0c0515675e139780d3"
+productSnapshotSha: "87510cea86cc0a747c9c58669066003abe5d4654"
 evidenceRefs:
   - "claim-evidence-layer:answer-evidence-capture-v1"
   - "claim-evidence-layer:deterministic-claim-extraction-v1"

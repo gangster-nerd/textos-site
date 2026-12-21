@@ -24,7 +24,7 @@ topicIds:
 - authority-observation
 audience: reader-mixed
 funnelStage: awareness
-productSnapshotSha: d1b8b50552e1b42768a6bd0c0515675e139780d3
+productSnapshotSha: 87510cea86cc0a747c9c58669066003abe5d4654
 evidenceRefs:
 - observe-authority-presence:authority-presence-observation-v1
 - direct-share-of-model:direct-share-measurement-v1

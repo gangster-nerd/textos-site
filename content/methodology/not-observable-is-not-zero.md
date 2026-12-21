@@ -7,7 +7,7 @@ editorialStatus: published
 indexingPolicy: noindex
 publishedAt: "2026-08-04"
 updatedAt: "2026-08-04"
-productSnapshotSha: "d1b8b50552e1b42768a6bd0c0515675e139780d3"
+productSnapshotSha: "87510cea86cc0a747c9c58669066003abe5d4654"
 evidenceRefs:
   - "quality-ledger:quality-ledger-rates-v1"
   - "observe-authority-presence:observe-run-orchestration-v1"
