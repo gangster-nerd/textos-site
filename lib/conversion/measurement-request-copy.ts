@@ -32,6 +32,7 @@ export const MeasurementRequestCopySchema = z
         submitLabel: NonEmpty,
         errorMessage: NonEmpty,
         unavailableMessage: NonEmpty,
+        unavailableNextTitle: NonEmpty,
         addQuestionLabel: NonEmpty,
         removeQuestionLabel: NonEmpty,
         emptyQuestionError: NonEmpty,
@@ -76,6 +77,16 @@ const RAW = {
     // n'aboutit nulle part.
     unavailableMessage:
       "This form is not accepting submissions yet. No request can be recorded at this time.",
+    // `ACQ10-05` : « le seul chemin qui ne demande pas de compte ne mène nulle part ». Le corps de
+    // la page s'arrêtait sur la phrase ci-dessus ; ses seuls liens venaient de l'en-tête et du
+    // pied. UNE phrase est ajoutée, et une seule — purement navigationnelle. Elle ne promet ni
+    // réception, ni délai, ni réponse, ni mesure : elle dit ce qui est lisible aujourd'hui, et les
+    // destinations sont celles que l'en-tête porte déjà.
+    //
+    // Elle est vérifiée comme le reste : `FORBIDDEN_CONVERSION_PHRASES` s'applique à TOUTE la copy
+    // publique de conversion. Une phrase navigationnelle qui se mettrait à promettre une réponse
+    // tomberait sur la même liste que la confirmation.
+    unavailableNextTitle: "What you can read in the meantime, without an account:",
   },
   confirmation: {
     title: "Request received.",
