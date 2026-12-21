@@ -89,7 +89,11 @@ describe("C. avec JavaScript, rien n'a changé", () => {
 
   test("l'étape 1 est active et les autres non — l'état initial du minuteur", () => {
     const horsNoscript = page().replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
-    const actifs = [...horsNoscript.matchAll(/<li data-active="(true|false)">/g)].map((m) => m[1]);
+    // LE 21/12 : cette expression exigeait `>` IMMÉDIATEMENT après `data-active`. Quand
+    // `ACQ10-08` a ajouté `aria-current="step"` sur l'étape courante, elle a cessé de la
+    // reconnaître et n'a plus compté que trois `<li>` sur quatre — un banc qui lit la FORME du
+    // balisage au lieu de la propriété qu'il garde. La propriété, elle, n'a pas changé.
+    const actifs = [...horsNoscript.matchAll(/<li\b[^>]*\bdata-active="(true|false)"/g)].map((m) => m[1]);
     expect(actifs.length).toBe(VALUE_STORY_FRAMES.length);
     expect(actifs.filter((a) => a === "true").length).toBe(1);
     expect(actifs[0]).toBe("true");
@@ -102,9 +106,13 @@ describe("D. pourquoi le <noscript> est nécessaire : les étiquettes sont inert
       path.join(process.cwd(), "components", "product", "ValueStory.tsx"),
       "utf8",
     );
-    const ol = /<ol className="value-story__steps">([\s\S]*?)<\/ol>/.exec(src);
+    // Même correction, même cause : l'ancre exigeait que `<ol>` ne porte QUE sa classe. `ACQ10-08`
+    // lui a ajouté un nom accessible, et l'expression a rendu `null` — le message disait justement
+    // « la liste d'étapes a changé de forme : revérifier ce raisonnement », et c'est ce que j'ai
+    // fait : les étiquettes restent inertes, c'est la lecture qui était trop étroite.
+    const ol = /<ol\b[^>]*className="value-story__steps"[^>]*>([\s\S]*?)<\/ol>/.exec(src);
     expect(ol, "la liste d'étapes a changé de forme : revérifier ce raisonnement").not.toBeNull();
-    for (const interactif of ["<button", "<a ", "onClick", "onKeyDown", "role=\"button\""]) {
+    for (const interactif of ["<button", "<a ", "onClick", "onKeyDown", "role=\"button\"", "role=\"tab", "tabIndex"]) {
       expect(
         ol![1],
         `la liste d'étapes contient ${interactif} : si les étapes deviennent actionnables, la voie sans-JS doit être repensée, pas conservée telle quelle`,
