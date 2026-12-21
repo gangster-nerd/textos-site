@@ -87,9 +87,18 @@ export function ValueStory() {
             <div className="value-story__stage" aria-live="polite">
               <ValueStoryStage stepId={VALUE_STORY_FRAMES[step].id} />
             </div>
-            <ol className="value-story__steps">
+            {/* ACQ10-08 — ce que cette liste EST, dit au lieu d'être deviné. Quatre `<li>` ne sont
+                ni focalisables ni cliquables ; elles nommaient pourtant des états comme le
+                feraient des onglets. Le nom accessible dit que la scène les parcourt seule, et
+                `aria-current="step"` fait lire l'étape courante comme une progression, jamais
+                comme une sélection. Aucun `role` d'onglet n'est ajouté : il faudrait alors les
+                rendre réellement activables, ce que le grief demande précisément d'éviter. */}
+            <ol
+              className="value-story__steps"
+              aria-label="Steps this illustration moves through on its own"
+            >
               {VALUE_STORY_FRAMES.map((frame, i) => (
-                <li key={frame.id} data-active={i === step}>
+                <li key={frame.id} data-active={i === step} aria-current={i === step ? "step" : undefined}>
                   {frame.label}
                 </li>
               ))}

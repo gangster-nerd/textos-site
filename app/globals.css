@@ -959,14 +959,27 @@ article { overflow-wrap: break-word; }
   color: var(--color-text-muted);
   flex-wrap: wrap;
 }
+/* ACQ10-08 — CES QUATRE ÉTIQUETTES NE SONT PAS DES ONGLETS ET NE DOIVENT PLUS EN AVOIR L'AIR.
+   Elles portaient bordure, rayon et rembourrage — l'apparence d'un bouton — et l'étape
+   courante prenait `--color-action-primary` sur sa bordure, c'est-à-dire LE JETON D'ACTION
+   sur un élément qui n'en déclenche aucune. Quatre `<li>` ne sont ni focalisables ni
+   cliquables : la mise en forme promettait une interaction que le balisage ne porte pas.
+   Le critère du grief admet la solution la moins chère — « se lit clairement comme du texte
+   statique » — et c'est celle-ci : une séquence séparée par des chevrons, l'étape courante
+   distinguée par le POIDS et la couleur du TEXTE, jamais par un contour d'action.
+   Construire de vrais onglets pour satisfaire un grief qui demande d'arrêter de faire
+   croire qu'ils le sont aurait été le contresens exact. */
 .value-story__steps li {
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width-hairline) solid var(--color-border-default);
-  border-radius: var(--radius-sm);
+  padding: 0;
+}
+.value-story__steps li + li::before {
+  content: "\203A";
+  margin-right: var(--space-2);
+  color: var(--color-text-muted);
 }
 .value-story__steps li[data-active="true"] {
   color: var(--color-text-primary);
-  border-color: var(--color-action-primary);
+  font-weight: 600;
 }
 
 .value-story__disclaimer {
