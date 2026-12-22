@@ -72,7 +72,22 @@ describe("A. l'instrument : le document porte bien une version et un texte", () 
 
 describe("B. le texte servi et la version déclarée sont épinglés ENSEMBLE", () => {
   const VERSION_ATTENDUE = "**Version 2.0 — en vigueur le 21 novembre 2026**";
-  const EMPREINTE_ATTENDUE = "5be5171ce0b110e006cda2667c0dc389d96e010f16b00182ceebef6f585908d9";
+  // EMPREINTE MISE À JOUR LE 22/12/2026 — et c'est le banc qui l'a exigé, pas l'inverse.
+  //
+  // CE QUI A BOUGÉ : le TEXTE SERVI, pas la version déclarée. L'assemblage publiable revert
+  // `cc3416d`, qui avait réécrit l'article 19.4 le 20/12 — une réécriture de clause
+  // contractuelle, que la suspension du 21/12 réserve désormais à la session juridique.
+  // Après revert, `legal/cgv.md` est octet pour octet celui de `main`.
+  //
+  // POURQUOI CE BANC A ROUGI, ET POURQUOI C'EST JUSTE : revenir au texte de la production
+  // produit un texte DIFFÉRENT de celui de la candidate, sous la MÊME version déclarée.
+  // C'est exactement ce que ce banc existe pour rendre visible — « deux textes différents
+  // servis sous la même version, sans que personne ne puisse le voir » — et il l'a rendu
+  // visible même quand le changement est un RETOUR à ce que la production sert déjà.
+  //
+  // La version déclarée ne bouge pas : elle reste « Version 2.0 — en vigueur le 21 novembre
+  // 2026 », comme sur `main`. Seule l'empreinte suit le texte.
+  const EMPREINTE_ATTENDUE = "3b68b8005b30edb171dad54e412c6ac6cc05d75386a895775ccf8f7195836611";
 
   const MESSAGE =
     "Le contrat SERVI a changé. Si c'est voulu — nouvelle rédaction, contact posé, correction — " +
