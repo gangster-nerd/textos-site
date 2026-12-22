@@ -186,7 +186,7 @@ Aucune partie n'est responsable d'un manquement causé par un cas de force majeu
 
 19.3. **Notifications.** Les notifications sont faites par courriel : à l'adresse du compte pour le Client, à [[CONTACT-À-DÉFINIR]] pour TextOS.
 
-19.4. **Divers.** Le fait de ne pas se prévaloir d'une clause ne vaut pas renonciation. Si une clause est déclarée nulle, les autres restent applicables. Le contrat est rédigé en français. Seule la version française fait foi.
+19.4. **Divers.** Le fait de ne pas se prévaloir d'une clause ne vaut pas renonciation. Si une clause est déclarée nulle, les autres restent applicables. Le contrat est rédigé en français et traduit en anglais. En cas de divergence, la version française prévaut.
 
 19.5. **Sanctions et contrôle des exportations.** Le Client déclare qu'il n'est pas visé par des sanctions de l'Union européenne, des Nations unies, de la France, du Royaume-Uni ou des États-Unis, ni détenu ou contrôlé par une personne visée, et qu'il n'utilise pas le Service depuis un pays ou un territoire sous embargo ni à son profit. TextOS peut suspendre ou résilier le contrat sans délai et sans indemnité si cette déclaration devient inexacte ou si une règle de sanctions ou de contrôle des exportations lui interdit de poursuivre.
 
