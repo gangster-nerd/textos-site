@@ -74,13 +74,29 @@ export interface Recharge {
   readonly contenu: string;
   readonly prix: number;
   readonly validite: string;
+  /**
+   * LA DÉCOMPOSITION, pour la page ANGLAISE — et pourquoi `contenu` n'est pas remplacé.
+   *
+   * `contenu` et `validite` sont les mots de l'ANNEXE CONTRACTUELLE, verbatim : son § 5 écrit
+   * « 1 000 unités de suivi » et « 12 mois ». Les dériver d'une composition ferait dépendre le
+   * texte français d'un format, alors qu'il doit rester ce que le contrat dit. Ils ne bougent pas.
+   *
+   * `quantite` et `compteur` existent pour la seule page anglaise, qui servait jusqu'ici ces
+   * chaînes FRANÇAISES à un acheteur anglophone. L'étiquette anglaise n'est pas inventée : elle
+   * vient de `MODALITES_COPY.en.compteurs`, qui porte déjà « Tracking units » et
+   * « Delivered contents ». `tests/recharges-bilingues.test.ts` vérifie que la décomposition
+   * s'accorde avec la chaîne française — deux représentations d'un fait ne doivent pas dériver.
+   */
+  readonly quantite: number;
+  readonly compteur: "tracking_units" | "delivered_contents";
+  readonly validiteMois: number;
 }
 
 /** Annexe §5 — « Recharges prépayées ». */
 export const RECHARGES: readonly Recharge[] = [
-  { nom: "Suivi", contenu: "1 000 unités de suivi", prix: 39, validite: "12 mois" },
-  { nom: "Contenus", contenu: "5 contenus livrés", prix: 39, validite: "12 mois" },
-  { nom: "Pack Conquête", contenu: "25 contenus livrés", prix: 149, validite: "12 mois" },
+  { nom: "Suivi", contenu: "1 000 unités de suivi", quantite: 1000, compteur: "tracking_units", prix: 39, validite: "12 mois", validiteMois: 12 },
+  { nom: "Contenus", contenu: "5 contenus livrés", quantite: 5, compteur: "delivered_contents", prix: 39, validite: "12 mois", validiteMois: 12 },
+  { nom: "Pack Conquête", contenu: "25 contenus livrés", quantite: 25, compteur: "delivered_contents", prix: 149, validite: "12 mois", validiteMois: 12 },
 ];
 
 /** Annexe §4 — « Options ». Le prix annuel y est AFFICHÉ, ce qui démontre le facteur. */
