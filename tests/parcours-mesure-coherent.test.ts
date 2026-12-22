@@ -35,13 +35,17 @@ import path from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { MEASUREMENT_REQUEST_COPY } from "@/lib/conversion/measurement-request-copy";
+import { measurementRequestCopyFor } from "@/lib/conversion/measurement-request-copy";
 
 const RACINE = path.join(process.cwd(), "out");
 const FORMULAIRE = path.join(RACINE, "request-measurement.html");
 const CONFIRMATION = path.join(RACINE, "request-measurement", "received.html");
 
-const { form, confirmation } = MEASUREMENT_REQUEST_COPY;
+// Ce banc compare la copy au HTML RÉELLEMENT SERVI, et les deux routes comparées vivent dans
+// `app/(en)/`. Il lit donc la projection ANGLAISE — pas par défaut, mais parce que c'est la
+// langue des pages qu'il ouvre. Le jour où une route française existe, ce banc la comparera à
+// `measurementRequestCopyFor("fr")`, et l'écrire ainsi rend ce jour-là lisible.
+const { form, confirmation } = measurementRequestCopyFor("en");
 
 function lire(fichier: string): string {
   return readFileSync(fichier, "utf8");

@@ -117,6 +117,10 @@ export default async function Page({
           variant={doc.ctaResolution.resolvedVariant}
           contentId={doc.contentId}
           position="end"
+          // La langue vient du DOCUMENT, pas du groupe de routes : `content-schema.ts` la
+          // ferme déjà sur ["en","fr"], donc rien à convertir — et le jour où une doctrine
+          // paraît en français, son CTA la suit sans qu'on revienne ici.
+          locale={doc.frontmatter.language}
         />
 
         {/* Navigation LATÉRALE du cluster : les quatre pages se lisent ensemble, et n'en offrir

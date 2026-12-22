@@ -9,13 +9,18 @@ import {
   parseLandingAttribution,
   type LandingAttribution,
 } from "@/lib/conversion/landing-attribution";
-import type { MeasurementRequestCopy } from "@/lib/conversion/measurement-request-copy";
+import type { LocalisedMeasurementRequestCopy } from "@/lib/conversion/measurement-request-copy";
 
 type Props = {
   mode: ConversionMode;
   /** Endpoint du sous-traitant — non `null` en `live` seulement. */
   endpoint: string | null;
-  copy: MeasurementRequestCopy["form"];
+  /**
+   * La copy DÉJÀ PROJETÉE dans une langue, jamais la copy multilingue. Le formulaire ne choisit
+   * pas la langue : la page la choisit une fois et lui passe le résultat. S'il recevait l'objet
+   * multilingue, il aurait à indexer vingt fois, et chacune serait une occasion d'écrire `.en`.
+   */
+  copy: LocalisedMeasurementRequestCopy["form"];
   copyVersion: string;
 };
 

@@ -1,4 +1,5 @@
 import { getCtaVariant, type CtaVariantId } from "@/lib/conversion/cta-registry";
+import type { ContentLocale } from "@/lib/i18n/locales";
 
 type ContentCtaProps = {
   /**
@@ -8,6 +9,16 @@ type ContentCtaProps = {
   variant: CtaVariantId | null;
   contentId: string;
   position: "inline" | "end";
+  /**
+   * La langue de la PAGE qui porte ce bloc — OBLIGATOIRE, et sans valeur par défaut.
+   *
+   * Une valeur par défaut ferait servir l'anglais à toute page qui oublierait de la passer, et
+   * cet oubli ne se verrait nulle part : ni au typecheck, ni au build, ni dans un banc. C'est
+   * exactement le défaut que ce lot ferme. En la rendant obligatoire, une page nouvelle ne peut
+   * pas servir un bloc commercial dans une langue qui n'est pas la sienne — le compilateur le
+   * refuse avant qu'un visiteur ne le lise.
+   */
+  locale: ContentLocale;
 };
 
 // Primitive de conversion — RENDU SEUL.
@@ -18,7 +29,7 @@ type ContentCtaProps = {
 // le composant sur une autre route ou dans un autre template.
 //
 // Jamais de bouton grisé, jamais de « coming soon », jamais de lien mort : `null` ne rend rien.
-export function ContentCta({ variant, contentId, position }: ContentCtaProps) {
+export function ContentCta({ variant, contentId, position, locale }: ContentCtaProps) {
   if (variant === null) return null;
 
   const definition = getCtaVariant(variant);
@@ -41,13 +52,13 @@ export function ContentCta({ variant, contentId, position }: ContentCtaProps) {
       data-cta-variant={definition.id}
       data-cta-version={definition.version}
     >
-      <p className="content-cta__title">{definition.title}</p>
-      <p className="content-cta__body">{definition.body}</p>
+      <p className="content-cta__title">{definition.title[locale]}</p>
+      <p className="content-cta__body">{definition.body[locale]}</p>
       <a className="content-cta__action" href={definition.destination}>
-        {definition.primaryLabel}
+        {definition.primaryLabel[locale]}
       </a>
       {definition.disclaimer ? (
-        <p className="content-cta__disclaimer">{definition.disclaimer}</p>
+        <p className="content-cta__disclaimer">{definition.disclaimer[locale]}</p>
       ) : null}
     </aside>
   );

@@ -20,6 +20,7 @@
 // insights articles rendered CTAs pointing to a page that said "not accepting submissions".
 
 import type { CtaVariant } from "@/lib/conversion/cta-registry";
+import { contentLocaleDuTag } from "@/lib/i18n/locales";
 import { getCtaVariant } from "@/lib/conversion/cta-registry";
 import { ctaDeliveryViolations, type CtaDeliveryContext } from "@/lib/conversion/cta-resolver";
 import type { ResolvedContentSurface } from "../contract/resolved-content-surface";
@@ -91,14 +92,25 @@ export function resolveReferenceCta(input: ResolveReferenceCtaInput): ResolvedRe
   if (!variant.allowedSurfaces.includes("product_article")) return null;
   if (ctaDeliveryViolations(variant, input.delivery).length > 0) return null;
 
+  // LA LANGUE DU CTA EST CELLE DU DOCUMENT QUI LE PORTE, jamais une valeur par défaut : un bloc
+  // commercial dans une autre langue que sa page est exactement le défaut que ce lot ferme.
+  // `resolved.language` est une étiquette BCP 47 venue du document, donc du DEHORS, et
+  // `contentLocaleDuTag` est la seule porte d'entrée dans le type.
+  const locale = contentLocaleDuTag(resolved.language);
+  // AUCUN REPLI. Un document dans une langue que le site ne publie pas ne reçoit pas un CTA
+  // anglais « en attendant » : le contrat de cette fonction est déjà « null = aucun CTA rendu »,
+  // et c'est la réponse juste. Servir une proposition commerciale dans la mauvaise langue est
+  // pire que n'en servir aucune — et un repli silencieux est ce que `locales.ts` interdit.
+  if (locale === null) return null;
+
   return {
     intent,
     variantId: variant.id,
     version: variant.version,
-    title: variant.title,
-    body: variant.body,
-    primaryLabel: variant.primaryLabel,
+    title: variant.title[locale],
+    body: variant.body[locale],
+    primaryLabel: variant.primaryLabel[locale],
     destination: variant.destination,
-    disclaimer: variant.disclaimer ?? null,
+    disclaimer: variant.disclaimer?.[locale] ?? null,
   };
 }

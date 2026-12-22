@@ -22,6 +22,7 @@ import {
   FORBIDDEN_CONVERSION_PHRASES,
   MEASUREMENT_REQUEST_COPY,
   MeasurementRequestCopySchema,
+  tousLesTextesServis,
 } from "@/lib/conversion/measurement-request-copy";
 
 const ROOT = process.cwd();
@@ -128,34 +129,46 @@ describe("préconditions de livraison (S2.6)", () => {
 
 describe("copy de conversion — gouvernée, jamais promise au-delà du réel", () => {
   test("la confirmation ne contient aucune formulation interdite", () => {
-    const texts = [
-      MEASUREMENT_REQUEST_COPY.confirmation.title,
-      MEASUREMENT_REQUEST_COPY.confirmation.body,
-      ...Object.values(MEASUREMENT_REQUEST_COPY.form),
-    ].join(" ").toLowerCase();
+    // CE BANC EST PASSÉ TOUT PRÈS DE DEVENIR AVEUGLE. Il faisait
+    // `...Object.values(MEASUREMENT_REQUEST_COPY.form)` puis `.join(" ")`. Depuis que la copy
+    // porte deux langues, `Object.values` rend des OBJETS, et `join` les change en
+    // « [object Object] » : le contrôle serait resté VERT en ne lisant plus un seul texte.
+    //
+    // Et le typecheck ne l'aurait pas dit — `join` accepte n'importe quoi. C'est la forme la plus
+    // dangereuse : un banc vert qui ne mesure plus rien, et aucun signal nulle part.
+    //
+    // `tousLesTextesServis` lit chaque champ dans CHAQUE langue. Le contrôle couvre donc
+    // maintenant le français, qui sans cela aurait pu promettre ce que l'anglais refuse.
+    const texts = tousLesTextesServis().join(" ").toLowerCase();
 
     for (const phrase of FORBIDDEN_CONVERSION_PHRASES) {
       expect(texts, `formulation interdite : « ${phrase} »`).not.toContain(phrase);
     }
   });
 
-  test("la confirmation nie explicitement acceptation, engagement de réponse et livraison", () => {
-    expect(MEASUREMENT_REQUEST_COPY.confirmation.body).toContain(
-      "not an acceptance, a commitment to respond, or delivery of a measurement"
-    );
+  // LES TROIS DÉNÉGATIONS VALENT DANS CHAQUE LANGUE, et c'est le point de ce groupe. Une
+  // confirmation française qui dirait seulement « votre demande a bien été enregistrée »
+  // satisferait le schéma, la liste des formulations interdites et le contrôle anglais — et
+  // promettrait au visiteur français ce que le visiteur anglais se voit explicitement refuser.
+  test.each([
+    ["en", "not an acceptance, a commitment to respond, or delivery of a measurement"],
+    ["fr", "ni une acceptation, ni un engagement à répondre, ni la livraison d'une mesure"],
+  ] as const)("la confirmation %s nie acceptation, engagement de réponse et livraison", (locale, phrase) => {
+    expect(MEASUREMENT_REQUEST_COPY.confirmation.body[locale]).toContain(phrase);
   });
 
-  test("l'avertissement du champ libre est présent", () => {
-    expect(MEASUREMENT_REQUEST_COPY.form.warning).toBe(
-      "Do not include confidential, personal or sensitive information."
-    );
+  test.each([
+    ["en", "Do not include confidential, personal or sensitive information."],
+    ["fr", "N'indiquez aucune information confidentielle, personnelle ou sensible."],
+  ] as const)("l'avertissement du champ libre est présent en %s", (locale, attendu) => {
+    expect(MEASUREMENT_REQUEST_COPY.form.warning[locale]).toBe(attendu);
   });
 
   test("une copy vide est rejetée au chargement", () => {
     expect(
       MeasurementRequestCopySchema.safeParse({
         ...MEASUREMENT_REQUEST_COPY,
-        confirmation: { ...MEASUREMENT_REQUEST_COPY.confirmation, body: "  " },
+        confirmation: { ...MEASUREMENT_REQUEST_COPY.confirmation, body: { en: "  ", fr: "  " } },
       }).success
     ).toBe(false);
   });
@@ -246,13 +259,31 @@ describe("la copy ne peut pas venir d'ailleurs que du repo", () => {
     expect(src).toContain('type="hidden"');
   });
 
-  test("les mentions de démonstration sont exactement celles ratifiées", () => {
-    expect(DEMO_BANNER).toBe(
+  // LES DEUX LANGUES SONT RATIFIÉES, pas seulement l'anglais. Ce banc gardait le texte exact
+  // parce qu'une mention de simulation réécrite à la légère cesse d'avertir ; la version
+  // française est exposée au même risque, et elle s'adresse au visiteur qui, lui, ne lit pas
+  // l'autre. L'anglais est repris mot pour mot de la version ratifiée.
+  test("les mentions de démonstration sont exactement celles ratifiées, dans les deux langues", () => {
+    expect(DEMO_BANNER.en).toBe(
       "Demo environment — submissions are simulated and are not sent or stored. Use fictional information only."
     );
-    expect(DEMO_SUBMISSION_NOTICE).toBe(
+    expect(DEMO_BANNER.fr).toBe(
+      "Environnement de démonstration — les envois sont simulés : rien n'est transmis ni conservé. N'indiquez que des informations fictives."
+    );
+    expect(DEMO_SUBMISSION_NOTICE.en).toBe(
       "Demo submission simulated. No information was sent or stored."
     );
+    expect(DEMO_SUBMISSION_NOTICE.fr).toBe(
+      "Envoi simulé. Aucune information n'a été transmise ni conservée."
+    );
+  });
+
+  // ET AUCUNE DES DEUX N'EST UNE COPIE DE L'AUTRE. Sans cette ligne, recopier l'anglais dans la
+  // clé `fr` satisferait le banc ci-dessus le jour où quelqu'un met à jour les deux constantes
+  // ensemble — et le visiteur français recevrait un avertissement qu'il ne peut pas lire.
+  test("les deux langues de la divulgation sont distinctes", () => {
+    expect(DEMO_BANNER.fr).not.toBe(DEMO_BANNER.en);
+    expect(DEMO_SUBMISSION_NOTICE.fr).not.toBe(DEMO_SUBMISSION_NOTICE.en);
   });
 
   test("la confirmation principale est identique en démo et en production", () => {
@@ -319,7 +350,10 @@ describe("le disclosure de démonstration ne dépend jamais du paramètre d'URL"
       "@/components/conversion/DemoSubmissionNotice"
     );
     const { DemoDisclosure } = await import("@/components/conversion/DemoDisclosure");
-    return { notice: DemoSubmissionNotice(), banner: DemoDisclosure() };
+    // La langue est explicite ici aussi : ce banc mesure la PRÉSENCE du disclosure selon le mode,
+    // pas sa traduction — mais lui laisser une langue implicite ferait de ce banc le seul endroit
+    // du dépôt où un défaut de langue passerait inaperçu.
+    return { notice: DemoSubmissionNotice({ locale: "en" }), banner: DemoDisclosure({ locale: "en" }) };
   }
 
   afterEach(() => {

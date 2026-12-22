@@ -28,12 +28,13 @@ import { describe, expect, test } from "vitest";
 
 import {
   FORBIDDEN_CONVERSION_PHRASES,
-  MEASUREMENT_REQUEST_COPY,
+  measurementRequestCopyFor,
 } from "@/lib/conversion/measurement-request-copy";
 import { destinationsPubliques } from "@/lib/i18n/destinations-publiques";
 
 const PAGE = path.join(process.cwd(), "out/request-measurement.html");
-const { form } = MEASUREMENT_REQUEST_COPY;
+// La page comparée vit dans `app/(en)/` : c'est sa langue qui décide, pas un défaut.
+const { form } = measurementRequestCopyFor("en");
 
 function bloc(html: string): string {
   return /<nav[^>]*data-form-state="unavailable-next"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? "";

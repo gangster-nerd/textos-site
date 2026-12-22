@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { SURFACES } from "@/lib/claims-registry";
+import { CONTENT_LOCALES, type ContentLocale } from "@/lib/i18n/locales";
 
 export const CTA_VARIANT_IDS = [
   "measurement_request",
@@ -20,6 +21,28 @@ export const CTA_VARIANT_IDS = [
 
 export type CtaVariantId = (typeof CTA_VARIANT_IDS)[number];
 export type CtaStatus = "approved" | "disabled" | "retired";
+
+/**
+ * UN TEXTE SERVI AU VISITEUR PORTE TOUTES LES LANGUES DU SITE, OU LE BUILD ÉCHOUE.
+ *
+ * La forme est construite À PARTIR de `CONTENT_LOCALES`, jamais recopiée : le jour où une
+ * troisième langue entre dans la table, chaque variante du registre devient invalide tant que sa
+ * traduction manque. C'est la doctrine « fail closed » de `lib/i18n/locales.ts` appliquée ici —
+ * « une clé manquante doit échouer, jamais retomber silencieusement sur une autre langue ».
+ *
+ * `.strict()` ferme l'autre côté : une clé qui n'est pas une locale de la table est refusée, de
+ * sorte qu'une faute de frappe ne puisse pas se faire passer pour une traduction.
+ */
+const LocalisedTextSchema = z
+  .object(
+    Object.fromEntries(CONTENT_LOCALES.map((l) => [l, z.string()])) as Record<
+      ContentLocale,
+      z.ZodString
+    >,
+  )
+  .strict();
+
+export type LocalisedText = Readonly<Record<ContentLocale, string>>;
 
 export const CtaVariantSchema = z
   .object({
@@ -33,10 +56,10 @@ export const CtaVariantSchema = z
     // pas un type de contenu, alors qu'elle est bien une surface.
     allowedSurfaces: z.array(z.enum(SURFACES)).min(1),
     destination: z.string().min(1).nullable(),
-    title: z.string(),
-    body: z.string(),
-    primaryLabel: z.string(),
-    disclaimer: z.string().min(1).optional(),
+    title: LocalisedTextSchema,
+    body: LocalisedTextSchema,
+    primaryLabel: LocalisedTextSchema,
+    disclaimer: LocalisedTextSchema.optional(),
     claimIds: z.array(z.string().min(1)),
     version: z.number().int().positive(),
   })
@@ -52,13 +75,19 @@ export const CtaVariantSchema = z
         message: `CTA "${v.id}" est approved sans destination — aucune URL réelle n'existe.`,
       });
     }
+    // UNE VARIANTE APPROUVÉE EST NON VIDE DANS CHAQUE LANGUE, pas seulement dans l'une d'elles.
+    // Un titre anglais renseigné et son pendant français laissé vide passerait le schéma de forme
+    // — les deux clés existent — et servirait un bloc muet au visiteur français. La vérification
+    // porte donc sur la VALEUR par locale, parce que c'est elle qu'il lit.
     for (const field of ["title", "body", "primaryLabel"] as const) {
-      if (!v[field].trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: [field],
-          message: `CTA "${v.id}" est approved sans ${field}.`,
-        });
+      for (const locale of CONTENT_LOCALES) {
+        if (!v[field][locale].trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [field, locale],
+            message: `CTA "${v.id}" est approved sans ${field} en « ${locale} ».`,
+          });
+        }
       }
     }
   });
@@ -89,15 +118,33 @@ const RAW_CTA_VARIANTS = {
     // Destination INTERNE et gouvernée : la page de formulaire vit dans ce repo, pas chez le
     // sous-traitant.
     destination: "/request-measurement",
-    title: "See your brand measured",
-    body: "Request an authority-presence measurement on a versioned query panel for your brand.",
-    primaryLabel: "Request a measurement",
+    // L'ANGLAIS EST REPRIS MOT POUR MOT de la version livrée. Ce lot ajoute une dimension de
+    // langue, il ne réécrit aucune copie anglaise : la modifier serait une décision commerciale
+    // qui appartient à Marc, et elle n'a pas été demandée. Même règle que `PRODUCT_ENTRY_COPY`.
+    //
+    // Le français emploie la terminologie DÉJÀ ÉTABLIE sur la vitrine — « présence d'autorité »
+    // vient de `lib/i18n/fr-homepage.ts`, « panel de questions versionné » de l'accueil français.
+    // Aucun terme n'est forgé ici : en inventer un ferait diverger deux vocabulaires français.
+    title: {
+      en: "See your brand measured",
+      fr: "Voyez votre marque mesurée",
+    },
+    body: {
+      en: "Request an authority-presence measurement on a versioned query panel for your brand.",
+      fr: "Demandez une mesure de la présence d'autorité de votre marque, sur un panel de questions versionné.",
+    },
+    primaryLabel: {
+      en: "Request a measurement",
+      fr: "Demander une mesure",
+    },
     // HD-3 (SITE-R1-HUMAN-DECISIONS-AND-PREVIEW-1) : la micro-promesse qui répond, au moment même
     // du clic, aux deux questions qu'un visiteur se pose avant de s'engager — que dois-je fournir,
     // qu'advient-il ensuite. Aucune automatisme, aucun délai, aucune exécution immédiate : "review"
     // et "prepare" restent des verbes humains, jamais un provider appelé pour de vrai.
-    disclaimer:
-      "Share your domain and the buyer questions that matter. We'll review them and prepare the measurement request.",
+    disclaimer: {
+      en: "Share your domain and the buyer questions that matter. We'll review them and prepare the measurement request.",
+      fr: "Indiquez votre domaine et les questions d'acheteurs qui comptent. Nous les examinons, puis nous préparons la demande de mesure.",
+    },
     claimIds: [
       "sales-authority-presence-measurement",
       "sales-versioned-authority-measurement",
@@ -111,9 +158,24 @@ const RAW_CTA_VARIANTS = {
     requiredCapabilities: ["claim-evidence-layer"],
     allowedSurfaces: ["faq", "developer_note"],
     destination: null,
-    title: "Inspect Answer Evidence",
-    body: "Look up captured Answer Evidence and the claims extracted from it.",
-    primaryLabel: "Open claim lookup",
+    // DÉSACTIVÉE, donc jamais rendue — et traduite quand même. Le jour où quelqu'un la passe en
+    // `approved`, la langue ne doit pas être la chose qui manque : c'est exactement ainsi qu'une
+    // page bilingue sert un bloc anglais sans que rien n'échoue.
+    //
+    // « Answer Evidence » garde son nom anglais entre parenthèses, comme `fr-homepage.ts` le fait
+    // déjà pour « Direct Share of Model » : c'est un nom de concept produit, pas une description.
+    title: {
+      en: "Inspect Answer Evidence",
+      fr: "Inspecter les preuves de réponse (Answer Evidence)",
+    },
+    body: {
+      en: "Look up captured Answer Evidence and the claims extracted from it.",
+      fr: "Consultez les preuves de réponse capturées et les affirmations qui en sont extraites.",
+    },
+    primaryLabel: {
+      en: "Open claim lookup",
+      fr: "Ouvrir la consultation des affirmations",
+    },
     claimIds: ["s8-answer-evidence-capture"],
     version: 1,
   },
@@ -123,9 +185,18 @@ const RAW_CTA_VARIANTS = {
     requiredCapabilities: [],
     allowedSurfaces: ["faq", "product_article"],
     destination: null,
-    title: "Start with TextOS",
-    body: "Begin measuring authority presence for your brand.",
-    primaryLabel: "Start",
+    title: {
+      en: "Start with TextOS",
+      fr: "Commencer avec TextOS",
+    },
+    body: {
+      en: "Begin measuring authority presence for your brand.",
+      fr: "Commencez à mesurer la présence d'autorité de votre marque.",
+    },
+    primaryLabel: {
+      en: "Start",
+      fr: "Commencer",
+    },
     claimIds: [],
     version: 1,
   },
@@ -135,9 +206,12 @@ const RAW_CTA_VARIANTS = {
     requiredCapabilities: [],
     allowedSurfaces: [...SURFACES],
     destination: null,
-    title: "",
-    body: "",
-    primaryLabel: "",
+    // Le sentinel porte les deux langues VIDES. Il n'est jamais rendu — `resolveCtaForSurface`
+    // le refuse par identité — mais sa forme doit rester celle des autres : une variante qui
+    // échapperait au schéma ferait de l'exception un chemin, et le gate devrait l'apprendre.
+    title: { en: "", fr: "" },
+    body: { en: "", fr: "" },
+    primaryLabel: { en: "", fr: "" },
     claimIds: [],
     version: 1,
   },
