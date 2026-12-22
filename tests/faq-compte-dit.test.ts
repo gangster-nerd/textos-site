@@ -10,21 +10,28 @@
  *
  * **La FAQ est réduite par les DONNÉES.** Aucun filtre ne cache rien : il n'y a qu'une entrée.
  *
- * OÙ ATTENDENT LES AUTRES, et pourquoi ce n'est pas une décision mais une séquence :
+ * OÙ ATTENDENT LES AUTRES — ET CE QUI A CHANGÉ DANS LA NUIT DU 21 AU 22/12.
  *
- *   content-bundles/authoritative-a0efa14/editorial/faq.md
- *       DEUX entrées rédigées, liées à des claims ratifiés, avec leurs formulations interdites
- *       et leur base de décision. `proposedPublishability: REQUIRES_HUMAN_REVIEW`.
- *       MAIS ce bundle est l'un des deux que `content:verify` signale à RÉ-SYNCHRONISER :
- *       « pinnedManifestSha=d1b8b5055 ≠ IMPORT.md=87510cea8 ».
+ * Cet en-tête décrivait une SÉQUENCE à trois temps : les deux entrées rédigées vivaient sur
+ * `authoritative-a0efa14`, que `content:verify` signalait à ré-synchroniser ; le bundle frais
+ * n'avait qu'un squelette ; publier supposait donc de régler le bundle AVANT de décider.
  *
- *   content-bundles/authoritative-87510ce/candidates/faq.md
- *       le bundle FRAIS — mais sa FAQ est un SQUELETTE (« Provenance », « Bornes éditoriales
- *       actuelles », « Rédaction »), pas du contenu écrit. Et il attend lui aussi une décision
- *       éditoriale pour la surface `faq` (« NO_CHANGE accepté »).
+ * LES DEUX PREMIERS TEMPS SONT FAITS :
  *
- * Donc publier la FAQ n'est pas UNE décision : c'est ré-synchroniser un bundle périmé OU ré-écrire
- * sur le bundle frais, PUIS décider. Ce banc ne décide rien et ne rédige rien.
+ *   content-bundles/authoritative-87510ce/editorial/faq.md
+ *       porte désormais les DEUX entrées, reprises VERBATIM de `a0efa14`, avec leur mesure
+ *       contre le manifeste de décembre écrite dans le fichier. C'est la source de publication.
+ *
+ *   `content:verify` rend GATES VERTS : plus aucun bundle à ré-synchroniser.
+ *
+ * IL NE RESTE DONC QU'UN TEMPS, et ce n'est pas un geste technique : `humanReviewRequired: true`
+ * et `proposedPublishability: REQUIRES_HUMAN_REVIEW`. Promouvoir ces deux entrées dans
+ * `content/faq/` est une décision éditoriale humaine. Ce banc ne la prend pas et ne rédige rien.
+ *
+ * POURQUOI CET EN-TÊTE A ÉTÉ RÉÉCRIT PLUTÔT QUE LAISSÉ. Il affirmait « un bundle à
+ * ré-synchroniser » alors que ce n'est plus vrai, et son épreuve correspondante surveillait le
+ * bundle de NOVEMBRE — donc restait verte même si la source de publication réelle, celle du
+ * bundle frais, disparaissait. Une garde verte qui rassure sur un état révolu ne garde rien.
  *
  * CE QU'IL FAIT : il rend le compte EXPLICITE. Aujourd'hui, rien n'affirme que la FAQ porte une
  * question. Une deuxième entrée ajoutée passerait inaperçue ; la seule entrée retirée laisserait un
@@ -61,16 +68,34 @@ describe("A. le corpus, et son compte DIT", () => {
     ]);
   });
 
-  test("et des entrées rédigées attendent ailleurs, sur un bundle à ré-synchroniser", () => {
+  test("et les deux entrées attendent, sur le bundle FRAIS, une revue humaine", () => {
     // Non-vacuité de la constatation ci-dessus : le grief n'est pas « rien n'existe », il est
-    // « rien n'est servi ». Si ce fichier disparaissait, la phrase du dossier cesserait d'être
-    // vraie sans qu'on le sache.
-    const rediges = path.join(process.cwd(), "content-bundles/authoritative-a0efa14/editorial/faq.md");
-    expect(existsSync(rediges), "les deux entrées rédigées ont disparu du dépôt").toBe(true);
-    const texte = readFileSync(rediges, "utf8");
+    // « rien n'est servi ».
+    //
+    // CE CAS SURVEILLE LE BUNDLE DE DÉCEMBRE, pas celui de novembre. C'est de LUI que la
+    // promotion partira : il porte la même prose, au ref courant, avec sa mesure. Surveiller
+    // l'origine laisserait cette épreuve verte alors même que la source de publication aurait
+    // disparu — c'était le cas jusqu'au 22/12.
+    const source = path.join(process.cwd(), "content-bundles/authoritative-87510ce/editorial/faq.md");
+    expect(existsSync(source), "la source de publication de la FAQ a disparu du bundle frais").toBe(true);
+    const texte = readFileSync(source, "utf8");
     expect(texte).toContain("Proposed entry 1");
     expect(texte).toContain("Proposed entry 2");
     expect(texte, "la revue humaine n'est plus exigée sur ces entrées").toContain("humanReviewRequired: true");
+  });
+
+  test("et l'origine de novembre reste lisible, prose identique", () => {
+    // Le portage a changé le `sourceProductRef` et RIEN d'autre. Si les deux textes divergeaient,
+    // ce ne serait plus un portage mais une réécriture — et la revue humaine porterait sur une
+    // prose que personne n'a décidé de changer.
+    const corps = (f: string) =>
+      readFileSync(path.join(process.cwd(), f), "utf8")
+        .replace(/^---\n[\s\S]*?\n---\n/, "")
+        .replace(/^\s*<!--[\s\S]*?-->\s*/, "")
+        .trim();
+    expect(corps("content-bundles/authoritative-87510ce/editorial/faq.md")).toBe(
+      corps("content-bundles/authoritative-a0efa14/editorial/faq.md"),
+    );
   });
 });
 
