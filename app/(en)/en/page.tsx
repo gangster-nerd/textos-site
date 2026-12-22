@@ -141,6 +141,14 @@ export default function Home() {
           matter, and &mdash; as shown below &mdash; turns a worthwhile gap into an
           evidence-backed draft that you review and publish.
         </p>
+                {/* Même décision de Marc, même jour. L'anglais est repris MOT POUR MOT de ce que le
+            produit publie déjà (`textos_about`, étape `measure`) : c'est la formulation la plus
+            sûre possible, puisqu'elle est déjà éprouvée et qu'elle porte sa propre limite.
+            La traduire aurait créé une seconde vérité française sur le même fait. */}
+        <p className="muted">
+          Perplexity is the engine measured today; others are named here only once their capture
+          is verified.
+        </p>
         <HeroActions locale="en" productEntry={heroEntry} assisted={assisted} />
       </section>
 

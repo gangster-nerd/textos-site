@@ -129,6 +129,27 @@ export default function Accueil() {
           TextOS mesure où votre marque est absente, présente ou citée, propose la page à créer ou à
           améliorer, et rédige un brouillon sourcé. Vous l&rsquo;approuvez. Puis TextOS remesure.
         </p>
+                {/* GO de Marc du 22/12 : « la formulation doit être strictement conforme aux capacités
+            effectivement disponibles […] Perplexity demeure le seul moteur dont la couverture
+            commerciale est actuellement établie ».
+
+            CETTE PHRASE N'AJOUTE AUCUNE PROMESSE, elle en retire une. L'annexe des offres,
+            `legal/offres-et-tarifs` §3, est DÉJÀ servie publiquement et dit « Ce qui est dû
+            aujourd'hui porte donc sur Perplexity », ChatGPT et les Aperçus IA de Google y étant
+            déclarés non raccordés. Le produit le dit de son côté. La vitrine était le seul des
+            trois à se taire, et son silence — « les réponses des IA », au pluriel — laissait
+            entendre une étendue que ni le contrat ni le produit ne portent.
+
+            La décision du 19/12 avait retiré TROIS moteurs qui sur-promettaient. Elle n'a jamais
+            tranché qu'il fallait n'en nommer aucun : c'est le titre qui redescendait, pas
+            l'information qui devait disparaître.
+
+            La seconde phrase est la limite, et elle vient du produit mot pour mot : nommer un
+            moteur de plus suppose que sa capture soit vérifiée, pas qu'elle soit prévue. */}
+        <p className="muted">
+          Perplexity est le moteur mesuré aujourd&rsquo;hui. Les autres ne seront nommés
+          qu&rsquo;une fois leur capture vérifiée.
+        </p>
         <HeroActions locale="fr" productEntry={heroEntry} assisted={assisted} />
       </section>
 

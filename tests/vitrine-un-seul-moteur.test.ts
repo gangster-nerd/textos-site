@@ -90,6 +90,31 @@ const ANNEXE = path.join("legal", "offres-et-tarifs.html");
 // brouillon, et pas une seconde de plus.
 const ARTICLE_INGENIERIE = path.join("insights", "observatory-not-cms.html");
 
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// LA TROISIÈME EXCEPTION — LES DEUX ACCUEILS. DÉCISION DE MARC DU 22/12/2026.
+//
+// Elle REMPLACE, pour ces deux pages seulement, la décision du 20/12 que cette garde portait :
+//
+//   « GO pour la formulation proposée concernant Perplexity sur les deux accueils français et
+//     anglais. […] Perplexity demeure le seul moteur dont la couverture commerciale est
+//     actuellement établie. Aucune promesse de couverture supplémentaire, de citation garantie
+//     ou de résultat garanti. »
+//
+// POURQUOI CE N'EST PAS UN RELÂCHEMENT. La règle du 20/12 est née d'un `<h1>` qui nommait TROIS
+// moteurs et promettait donc ce que l'annexe ne doit pas. Le 22/12 ne rouvre pas cette porte : il
+// autorise UN moteur, celui que l'annexe déclare dû, accompagné de sa limite. L'exception est
+// donc plus étroite que les deux autres — l'annexe peut nommer trois moteurs, l'article
+// d'ingénierie deux, les accueils UN SEUL.
+//
+// ET ELLE EST SURVEILLÉE DANS LES DEUX SENS, comme l'annexe : un témoin positif exige que
+// Perplexity y soit nommé. Sans lui, retirer la phrase rendrait cette garde verte tout en faisant
+// reperdre à la vitrine l'information que Marc vient de décider d'y mettre — une exemption qui
+// cesse d'être utilisée est une exemption qui ne mesure plus rien.
+const ACCUEILS = [path.join("index.html"), path.join("en.html")] as const;
+
+/** Le seul moteur que les accueils peuvent nommer. Tout autre nom y est une promesse. */
+const MOTEUR_ETABLI = "Perplexity";
+
 const OUT = path.join(process.cwd(), "out");
 
 function pagesExportees(): string[] {
@@ -132,7 +157,7 @@ describe("la vitrine ne nomme qu'un moteur, et seulement là où le contrat l'ex
   it("aucune autre page servie ne nomme un moteur", () => {
     const pages = exigeUnExport();
     const fautives = pages
-      .filter((p) => p !== ANNEXE && p !== ARTICLE_INGENIERIE)
+      .filter((p) => p !== ANNEXE && p !== ARTICLE_INGENIERIE && !ACCUEILS.includes(p as never))
       .map((p) => ({ page: p, moteurs: moteursDe(p) }))
       .filter((r) => Object.keys(r.moteurs).length > 0);
 
@@ -162,6 +187,26 @@ describe("la vitrine ne nomme qu'un moteur, et seulement là où le contrat l'ex
       /<meta name="robots" content="noindex/.test(html),
       `${ARTICLE_INGENIERIE} ne refuse plus l'indexation alors qu'il nomme des moteurs.`,
     ).toBe(true);
+  });
+
+  it.each(ACCUEILS)("%s nomme le moteur établi — le témoin positif de la décision du 22/12", (accueil) => {
+    exigeUnExport();
+    const dans = moteursDe(accueil);
+    expect(
+      dans[MOTEUR_ETABLI] ?? 0,
+      `${accueil} ne nomme plus ${MOTEUR_ETABLI} : la vitrine se tait de nouveau sur le moteur mesuré, ` +
+        `et l'exemption accordée le 22/12 ne mesure plus rien.`,
+    ).toBeGreaterThan(0);
+  });
+
+  it.each(ACCUEILS)("%s ne nomme AUCUN autre moteur que celui qui est dû", (accueil) => {
+    exigeUnExport();
+    const autres = Object.keys(moteursDe(accueil)).filter((n) => n !== MOTEUR_ETABLI);
+    expect(
+      autres,
+      `${accueil} nomme ${autres.join(", ")} en plus de ${MOTEUR_ETABLI} : c'est la promesse de ` +
+        `couverture que la décision du 19/12 avait retirée du titre, revenue par une autre porte.`,
+    ).toEqual([]);
   });
 
   it("et l'annexe, elle, les nomme toujours — sinon la vitrine perd sa source de vérité", () => {
