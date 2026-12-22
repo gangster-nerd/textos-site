@@ -135,7 +135,7 @@ describe("résolution de l'origine", () => {
 describe("détection des origines de plateforme (défense secondaire)", () => {
   test.each([
     "https://textos-site.vercel.app",
-    "https://textos-site-git-main-marcprp.vercel.app",
+    "https://textos-site-git-main-exemple.vercel.app",
     "https://gangster-nerd.github.io",
     "https://example.pages.dev",
     "https://example.netlify.app",
