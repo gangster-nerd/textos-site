@@ -1,6 +1,7 @@
 import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
 import { ProductEntryCta } from "@/components/conversion/ProductEntryCta";
 import { ModalitesSurface } from "@/components/site/ModalitesSurface";
+import { MODALITES_COPY } from "@/lib/i18n/modalites-copy";
 import type { ProductEntryDecision } from "@/lib/conversion/product-entry";
 import {
   OFFRES,
@@ -96,6 +97,32 @@ export function TarifsSurface({
               <th scope="col">{copy.enTeteOffre}</th>
               <th scope="col">{copy.enTeteMensuel}</th>
               <th scope="col">{copy.enTeteAnnuel}</th>
+              {/*
+                POURQUOI CETTE COLONNE, ET POURQUOI ELLE SEULE.
+
+                Mesuré le 21/12/2026 : cette page vendait Essentiel et Agence sans qu'aucune ligne
+                de quota ne les concerne. La table des modalités, juste en dessous, ne couvre que
+                Découverte, Essai Pro et Pro — sa source produit épinglée ne porte que ces trois
+                genres. Un acheteur de huit entreprises voyait donc Agence à 690 €, une option
+                « client supplémentaire » à 49 € réservée à Agence, et ne pouvait savoir NULLE PART
+                sur cette page combien d'espaces Agence comprend.
+
+                La donnée existait déjà ici : `OFFRES` porte les quotas des QUATRE offres, et
+                `tests/tarifs-une-seule-source.test.ts` les vérifie contre l'annexe servie. Elle
+                n'était simplement pas rendue.
+
+                LES DEUX AUTRES QUOTAS NE SONT PAS RENDUS, délibérément : `suiviParMois` et
+                `contenusLivres` sont des chaînes FRANÇAISES (« 2 000 unités », « 5 par mois »).
+                Les servir sur `/pricing` y mettrait du français non traduit, dans une page dont
+                toute la copie est anglaise ; les traduire écrirait une expression commerciale
+                anglaise sans source vérifiée, l'annexe qui fait foi étant française.
+                `espacesDeMesure` échappe au problème : c'est un nombre nu.
+
+                L'ÉTIQUETTE N'EST PAS REDÉCLARÉE — elle vient de `MODALITES_COPY`, qui la porte
+                déjà dans les deux langues. Deux copies qu'aucun test ne compare sont exactement
+                ce que ce dépôt corrige ailleurs.
+              */}
+              <th scope="col">{MODALITES_COPY[locale].compteurs.workspaces}</th>
             </tr>
           </thead>
           <tbody>
@@ -106,6 +133,7 @@ export function TarifsSurface({
                   <th scope="row">{offre.nom}</th>
                   <td>{offre.prixMensuel === null ? copy.gratuit : euros(offre.prixMensuel)}</td>
                   <td>{annuel === null ? copy.sansObjet : euros(annuel)}</td>
+                  <td>{offre.espacesDeMesure}</td>
                 </tr>
               );
             })}
