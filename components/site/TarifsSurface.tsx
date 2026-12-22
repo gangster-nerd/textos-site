@@ -175,9 +175,34 @@ export function TarifsSurface({
             {RECHARGES.map((r) => (
               <tr key={r.nom}>
                 <th scope="row">{r.nom}</th>
-                <td>{r.contenu}</td>
+                {/*
+                  LA PAGE ANGLAISE SERVAIT DU FRANÇAIS ICI. Mesuré le 22/12/2026 sur l'export :
+                  « 1 000 unités de suivi », « 5 contenus livrés », « 12 mois » étaient servis tels
+                  quels à un acheteur anglophone, dans un tableau dont tous les en-têtes sont
+                  anglais.
+
+                  RIEN N'EST INVENTÉ. L'étiquette vient de `MODALITES_COPY[locale].compteurs`, qui
+                  porte déjà « Tracking units » et « Delivered contents » — la même table dont la
+                  colonne des espaces a été prise hier. La quantité et la durée viennent de la
+                  décomposition de `RECHARGES`, dont un banc vérifie l'accord avec la chaîne
+                  française.
+
+                  LE FRANÇAIS NE BOUGE PAS, et c'est délibéré : `contenu` et `validite` sont les
+                  mots de l'annexe CONTRACTUELLE, verbatim (§ 5). Les composer ferait dépendre le
+                  texte français d'un format, alors qu'il doit rester ce que le contrat dit.
+
+                  LE NOM DE LA RECHARGE RESTE FRANÇAIS dans les deux langues : « Suivi »,
+                  « Contenus », « Pack Conquête » sont les noms que le CATALOGUE PRODUIT leur
+                  donne. Les traduire ferait voir à l'acheteur un nom sur la vitrine et un autre
+                  dans l'application — une divergence avec l'autorité, pas une correction.
+                */}
+                <td>
+                  {locale === "fr"
+                    ? r.contenu
+                    : `${r.quantite.toLocaleString("en-US")} ${MODALITES_COPY.en.compteurs[r.compteur].toLowerCase()}`}
+                </td>
                 <td>{euros(r.prix)}</td>
-                <td>{r.validite}</td>
+                <td>{locale === "fr" ? r.validite : `${r.validiteMois} months`}</td>
               </tr>
             ))}
           </tbody>
