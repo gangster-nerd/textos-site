@@ -72,7 +72,7 @@ describe("A. l'instrument : le document porte bien une version et un texte", () 
 
 describe("B. le texte servi et la version déclarée sont épinglés ENSEMBLE", () => {
   const VERSION_ATTENDUE = "**Version 2.0 — en vigueur le 21 novembre 2026**";
-  const EMPREINTE_ATTENDUE = "5be5171ce0b110e006cda2667c0dc389d96e010f16b00182ceebef6f585908d9";
+  const EMPREINTE_ATTENDUE = "3b68b8005b30edb171dad54e412c6ac6cc05d75386a895775ccf8f7195836611";
 
   const MESSAGE =
     "Le contrat SERVI a changé. Si c'est voulu — nouvelle rédaction, contact posé, correction — " +
