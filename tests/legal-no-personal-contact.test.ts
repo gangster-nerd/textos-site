@@ -64,7 +64,18 @@ const CODE_POSTAL = /(?<!\d)\d{5}(?!\d)/g;
  * du courrier. Il ne reste que les domaines réservés à la documentation (RFC 2606). Le jour où un
  * domaine recevant du courrier est décidé, il s'ajoute ICI, et ce test force ce passage.
  */
-const DOMAINES_AUTORISES = ["example.com", "example.org", "example.net", "invalid"];
+/**
+ * `pageverb.com` AJOUTÉ LE 23/12/2026 — le passage que le commentaire ci-dessus annonçait.
+ *
+ * Remesuré ici, pas repris d'un relevé : `dns.google` rend 3 MX chez OVH, `AD=true`, avec
+ * `gmail.com` (5 MX) comme témoin de l'instrument et `textos.io` (0 MX) comme contrôle négatif,
+ * qui concorde avec le relevé du 03/12 ci-dessus. Le détail vit dans `lib/legal/coordonnees.ts`.
+ *
+ * CE PIN PORTE SUR LE DOMAINE, et c'est tout ce qu'un MX établit. Que la boîte `contact@` reçoive
+ * et réponde reste non vérifié, et c'est la condition que Marc a posée à toute AFFIRMATION DE
+ * DISPONIBILITÉ — pas à l'écriture de l'adresse.
+ */
+const DOMAINES_AUTORISES = ["example.com", "example.org", "example.net", "invalid", "pageverb.com"];
 
 function fichiersDe(racine: string, extensions: readonly string[]): string[] {
   if (!existsSync(racine)) return [];

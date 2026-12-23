@@ -50,7 +50,34 @@ export const MARQUEUR_CONTACT = "[[CONTACT-À-DÉFINIR]]";
  *
  * NE PAS Y METTRE une adresse personnelle : c'est exactement ce que le lot du 03/12 a retiré.
  */
-export const CONTACT_DU_CONTRAT: string | null = null;
+export const CONTACT_DU_CONTRAT: string | null = "contact@pageverb.com";
+
+/**
+ * CE QUI EST ÉTABLI, ET CE QUI NE L'EST PAS — mesuré le 23/12/2026, ici, par DNS-sur-HTTPS.
+ *
+ * Avec `gmail.com` comme TÉMOIN de l'instrument et `textos.io` comme contrôle négatif, parce que
+ * le résolveur de nos conteneurs rend `ENODATA` sur MX pour n'importe quoi : une conclusion tirée
+ * de lui ne porterait pas sur le domaine.
+ *
+ *     dns.google   gmail.com     MX 5                                      <- l'instrument voit
+ *     dns.google   pageverb.com  MX 3   1 mx1.mail.ovh.net · 5 mx2 · 100 mx3   AD=true
+ *     dns.google   textos.io     MX 0                                      <- contrôle négatif
+ *
+ * (`cloudflare-dns.com` n'est pas joignable depuis ce conteneur. Un seul résolveur, donc, et je
+ * le dis plutôt que d'annoncer deux sources concordantes.)
+ *
+ * LE DOMAINE REÇOIT. LA BOÎTE `contact@` N'EST PAS ÉTABLIE : un MX porte le domaine, pas
+ * l'adresse. Aucune sonde n'a été tentée sur le serveur d'OVH — un `RCPT TO` sans envoi est une
+ * énumération d'adresse chez un tiers, et son résultat ne vaut rien chez un hébergeur qui accepte
+ * puis rejette.
+ *
+ * CE QUE ÇA AUTORISE, ET CE QUE ÇA N'AUTORISE PAS. Marc a décidé l'adresse ; l'écrire ici exécute
+ * sa décision, et remplace un gabarit non rempli servi publiquement dans cinq clauses — strictement
+ * mieux dans tous les états du monde. Mais sa décision portait une condition, dans la même phrase :
+ * « vérifier effectivement la réception et la capacité de réponse AVANT TOUTE AFFIRMATION DE
+ * DISPONIBILITÉ ». Aucune surface ne doit donc annoncer un délai, une prise en charge ou une
+ * équipe qui répond. `tests/contact-raccorde.test.ts` le tient.
+ */
 
 /** Un emploi du marqueur dans le contrat : son article, et ce que cet article promet. */
 export interface EmploiDuContact {

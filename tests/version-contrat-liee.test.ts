@@ -71,8 +71,21 @@ describe("A. l'instrument : le document porte bien une version et un texte", () 
 });
 
 describe("B. le texte servi et la version déclarée sont épinglés ENSEMBLE", () => {
+  // ─── CE QUI A BOUGÉ LE 23/12/2026, ET CE QUI N'A PAS BOUGÉ ────────────────────────────────
+  //
+  // L'EMPREINTE a changé : `CONTACT_DU_CONTRAT` est posé à `contact@pageverb.com`, décidé par
+  // Marc, et les cinq emplois le prennent. Le texte SERVI diffère donc de celui du 21 novembre.
+  //
+  // LA LIGNE DE VERSION N'A PAS BOUGÉ, et ce n'est pas un oubli. Savoir si l'article 12.1
+  // s'applique — notification trente jours avant entrée en vigueur — est une question juridique,
+  // et une session juridique la porte. Ce banc ne la tranche pas ; il la REND VISIBLE, ce qui est
+  // tout son objet : « le danger n'est pas qu'une nouvelle version soit forcée, c'est que deux
+  // textes différents soient servis sous la même version, sans que personne ne puisse le voir ».
+  //
+  // L'état est donc, en toutes lettres : **le texte servi du contrat a changé sous « Version 2.0 »,
+  // et la décision de versionner appartient à Marc.** Quiconque lit ce commentaire le sait.
   const VERSION_ATTENDUE = "**Version 2.0 — en vigueur le 21 novembre 2026**";
-  const EMPREINTE_ATTENDUE = "3b68b8005b30edb171dad54e412c6ac6cc05d75386a895775ccf8f7195836611";
+  const EMPREINTE_ATTENDUE = "ce9a5726404dbf5b740fffd6b4b249e2151b952796c6104a44d5c9dcc5687912";
 
   const MESSAGE =
     "Le contrat SERVI a changé. Si c'est voulu — nouvelle rédaction, contact posé, correction — " +

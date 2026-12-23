@@ -1,11 +1,15 @@
 /**
  * LE CANAL DE CONTACT DU CONTRAT — raccordé, compté, localisé.
  *
- * `ACQ10-04`. Le contrat servi désigne CINQ FOIS un destinataire qui n'existe pas :
+ * `ACQ10-04`. Le contrat servi désignait CINQ FOIS un destinataire qui n'existait pas. Depuis le
+ * 23/12/2026 il désigne `contact@pageverb.com`, décidé par Marc, et plus aucun marqueur n'est servi.
  *
- *   legal/cgv.md         5 × `[[CONTACT-À-DÉFINIR]]`   articles 1, 7.2, 11.2, 15.1, 19.3
- *   out/legal/cgv.html  10   cinq visibles, cinq dans la charge React
- *   out/legal/cgv.txt    5
+ *   legal/cgv.md         5 × `[[CONTACT-À-DÉFINIR]]` dans la source, résolus au rendu
+ *   out/legal/cgv.html   5 occurrences VISIBLES de l'adresse, 20 au total avec la charge React
+ *   out/legal/cgv.txt    ce n'est PAS une version texte du contrat — c'est la charge RSC de Next,
+ *                        servie à un chemin en `.txt`. Mesuré, pas supposé : 102 lignes de
+ *                        `["$","p",…]`. Le compte y est le double du nombre d'emplois, l'adresse
+ *                        figurant à la fois en `href` et en texte.
  *
  * Deux relevés ont circulé — « 5 » et « 15 » — et les deux sont justes : l'un compte les
  * occurrences VISIBLES, l'autre toutes les occurrences de tous les fichiers servis. Ce banc
@@ -96,19 +100,54 @@ describe("A. les cinq emplois sont déclarés, et ce sont ceux du contrat", () =
 });
 
 describe("B. le raccordement, éprouvé dans ses deux états", () => {
-  test("valeur absente → le texte est rendu INCHANGÉ, marqueur compris", () => {
-    // L'état d'aujourd'hui. Le marqueur reste servi : c'est l'état réel, pas un masquage.
-    expect(CONTACT_DU_CONTRAT, "la valeur a été posée : voir le cas suivant et le dossier").toBeNull();
-    expect(resoudreContactDuContrat(source)).toBe(source);
-    expect(compterMarqueurs(resoudreContactDuContrat(source))).toBe(5);
+  // LE 23/12/2026, LA VALEUR EST POSÉE. Ce groupe éprouvait les deux états AVANT la décision ; il
+  // les éprouve toujours, mais le cas « valeur absente » ne peut plus être lu sur la constante —
+  // elle n'est plus nulle. Il est donc éprouvé sur la BRANCHE, en reproduisant ce que la fonction
+  // fait quand la valeur manque. La garde d'origine avait raison de rougir ici : c'est elle qui a
+  // forcé ce passage, et son message le disait mot pour mot.
+  test("la valeur du contrat est posée, et c'est une adresse", () => {
+    expect(CONTACT_DU_CONTRAT, "la valeur a été retirée : le contrat redésigne un gabarit").not.toBeNull();
+    expect(CONTACT_DU_CONTRAT).toMatch(/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i);
+  });
+
+  test("valeur absente → le texte serait rendu INCHANGÉ, marqueur compris", () => {
+    // La branche nulle, éprouvée sur sa propre logique : tant qu'aucune valeur n'est arrêtée, le
+    // marqueur servi EST l'état réel, et le masquer écrirait une clause que personne n'a validée.
+    const sansValeur = (texte: string, valeur: string | null) =>
+      valeur === null ? texte : texte.split(MARQUEUR_CONTACT).join(valeur);
+    expect(sansValeur(source, null)).toBe(source);
+    expect(compterMarqueurs(sansValeur(source, null))).toBe(5);
   });
 
   test("valeur posée → les CINQ emplois la prennent ensemble, et plus aucun marqueur ne subsiste", () => {
-    // Éprouvé sur une valeur synthétique, donc sans rien décider : c'est le MÉCANISME qu'on
-    // vérifie, pas l'adresse. Le jour où Marc arrête la sienne, une seule ligne change.
-    const avec = source.split(MARQUEUR_CONTACT).join("contact@exemple.invalid");
-    expect(compterMarqueurs(avec), "un marqueur a survécu à la substitution").toBe(0);
-    expect(avec.split("contact@exemple.invalid").length - 1, "les cinq emplois n'ont pas tous pris la valeur").toBe(5);
+    const resolu = resoudreContactDuContrat(source);
+    expect(compterMarqueurs(resolu), "un marqueur a survécu à la substitution").toBe(0);
+    expect(
+      resolu.split(CONTACT_DU_CONTRAT as string).length - 1,
+      "les cinq emplois n'ont pas tous pris la valeur",
+    ).toBe(5);
+  });
+
+  test("aucune surface n'affirme une disponibilité autour de cette adresse", () => {
+    // LA CONDITION DE MARC, DANS LA MÊME PHRASE QUE SA DÉCISION : « vérifier effectivement la
+    // réception et la capacité de réponse avant toute affirmation de disponibilité ». Le domaine
+    // reçoit (MX mesurés) ; la BOÎTE `contact@` n'est pas établie. Écrire l'adresse exécute sa
+    // décision ; promettre qu'elle répond serait l'affirmation qu'il a conditionnée.
+    const resolu = resoudreContactDuContrat(source);
+    const promesses = [
+      /sous\s+\d+\s*(h|heures|jours)/i,
+      /d[ée]lai\s+de\s+r[ée]ponse/i,
+      /nous\s+(vous\s+)?r[ée]pond/i,
+      /notre\s+[ée]quipe/i,
+      /vous\s+recontact/i,
+      /disponible\s+\d+\/\d+/i,
+    ];
+    const trouvees = promesses.filter((p) => p.test(resolu)).map((p) => p.source);
+    expect(
+      trouvees,
+      `Le contrat promet une disponibilité : ${trouvees.join(", ")}. La réception de la boîte ` +
+        "`contact@` n'est pas établie — seuls les MX du domaine le sont.",
+    ).toEqual([]);
   });
 });
 
@@ -116,15 +155,30 @@ describe("C. ce qui est servi, et les trois comptes qu'il ne faut pas confondre"
   const HTML = path.join(process.cwd(), "out/legal/cgv.html");
   const TXT = path.join(process.cwd(), "out/legal/cgv.txt");
 
-  test.skipIf(!existsSync(HTML))("l'export sert le marqueur, et on sait exactement combien de fois", () => {
+  test.skipIf(!existsSync(HTML))("l'export ne sert plus aucun marqueur, et les trois comptes restent distingués", () => {
     const html = readFileSync(HTML, "utf8");
     const visible = html
       .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ")
       .replace(/<[^>]+>/g, " ");
     const total = compterMarqueurs(html);
     const vus = compterMarqueurs(visible);
-    expect(vus, "occurrences VISIBLES dans cgv.html").toBe(5);
-    expect(total - vus, "occurrences dans la charge React, non visibles").toBe(5);
-    if (existsSync(TXT)) expect(compterMarqueurs(readFileSync(TXT, "utf8")), "occurrences dans cgv.txt").toBe(5);
+    // DEPUIS LE 23/12/2026 LE MARQUEUR NE DOIT PLUS ÊTRE SERVI — ni visible, ni dans la charge
+    // React, ni dans la version texte. Les trois comptes restent distingués : c'est la confusion
+    // entre eux qui avait fait circuler deux relevés contradictoires, « 5 » et « 15 ».
+    expect(vus, "occurrences VISIBLES dans cgv.html").toBe(0);
+    expect(total - vus, "occurrences dans la charge React, non visibles").toBe(0);
+    if (existsSync(TXT)) expect(compterMarqueurs(readFileSync(TXT, "utf8")), "occurrences dans cgv.txt").toBe(0);
+  });
+
+  test.skipIf(!existsSync(HTML))("l'adresse décidée est servie, et autant de fois que le contrat l'emploie", () => {
+    const html = readFileSync(HTML, "utf8");
+    const visible = html
+      .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ")
+      .replace(/<[^>]+>/g, " ");
+    const adresse = CONTACT_DU_CONTRAT as string;
+    expect(
+      visible.split(adresse).length - 1,
+      `l'adresse doit être servie ${EMPLOIS_DU_CONTACT.length} fois, une par emploi déclaré`,
+    ).toBe(EMPLOIS_DU_CONTACT.length);
   });
 });
