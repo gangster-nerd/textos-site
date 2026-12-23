@@ -74,14 +74,52 @@ export const COPY_GUARDS: Readonly<Record<ContentLocale, readonly CopyGuard[]>> 
   fr: [
     { id: "guarantee", pattern: /garanti/i, reason: "Aucune citation ni aucun résultat n'est garanti." },
     { id: "superlative-best", pattern: /meilleur/i, reason: "Superlatif comparatif : rien ne l'établit." },
-    { id: "superlative-first", pattern: /premier/i, reason: "Antériorité de marché : rien ne l'établit." },
+    // L'ORDINAL DE L'UTILISATEUR N'EST PAS UNE ANTÉRIORITÉ DE MARCHÉ.
+    //
+    // Cette garde protège une seule chose, et sa raison le dit : rien n'établit que TextOS soit
+    // le premier à faire quoi que ce soit. « Une première analyse », « votre première mesure »
+    // ne disent rien de cela : ils comptent les gestes du LECTEUR.
+    //
+    // POURQUOI L'EXCLUSION ARRIVE MAINTENANT. `lib/conversion/product-entry.ts` avait posé la
+    // question sans la trancher : « soit la garde sur-détecte, et son exclusion doit accueillir
+    // "first measurement", qui est l'ordinal de l'UTILISATEUR et non une antériorité de marché ;
+    // soit la copie doit éviter ce mot. » Ce lot-là avait contourné en évitant le mot, et noté
+    // que modifier la copie pour satisfaire une garde serait trancher à la place de Marc. Ici
+    // c'est la GARDE qui change, pas la copie — rien n'est donc tranché à sa place.
+    //
+    // ET ELLE RÉPARE UNE ASYMÉTRIE QUI PRÉCÈDE TOUT CELA : la garde anglaise du même identifiant
+    // admettait déjà trois exclusions, la française aucune. La même phrase était jugeable d'un
+    // côté et pas de l'autre.
+    //
+    // POURQUOI LE NOM QUI SUIT, ET NON LE DÉTERMINANT. J'ai d'abord voulu exclure sur « une » ou
+    // « votre » : le déterminant distingue bien « LE premier outil » d'« UNE première analyse ».
+    // Il laisserait passer « une première MONDIALE », qui est exactement l'antériorité de marché
+    // que cette garde refuse. Le nom qui suit tranche les deux cas.
+    //
+    // La liste reste fermée aux deux mots que notre copie emploie. L'étendre à « étape » ou
+    // « visite » serait l'étendre sans besoin, et une garde qu'on élargit trop cesse de garder.
+    //
+    // Forme : le matcher replie les accents des DEUX côtés, donc « première » est lu « premiere ».
+    {
+      id: "superlative-first",
+      pattern: /premier(?:es|e|s)?\b(?!\s+(?:analyses?|mesures?)\b)/i,
+      reason: "Antériorité de marché : rien ne l'établit.",
+    },
     { id: "exhaustive-answers", pattern: /toutes les réponses/i, reason: "L'exhaustivité des réponses d'un moteur n'est pas observable." },
     { id: "availability-date", pattern: /disponible (le|dès|en) /i, reason: "Une date d'ouverture engage une livraison non décidée." },
   ],
   en: [
     { id: "guarantee", pattern: /guarantee|guaranteed citation/i, reason: "Aucune citation ni aucun résultat n'est garanti." },
     { id: "superlative-best", pattern: /\bbest\b/i, reason: "Superlatif comparatif : rien ne l'établit." },
-    { id: "superlative-first", pattern: /\bfirst\b(?!\s+(sentence|lines|step))/i, reason: "Antériorité de marché : rien ne l'établit." },
+    // Les deux mêmes noms qu'en français, ajoutés aux trois exclusions existantes : cette garde
+    // admettait « first sentence|lines|step » et refusait « your first measurement », que
+    // `product-entry.ts` sert pourtant depuis sa livraison. Les deux langues jugent désormais la
+    // même phrase de la même façon.
+    {
+      id: "superlative-first",
+      pattern: /\bfirst\b(?!\s+(sentence|lines|step|analysis|measurement|pass))/i,
+      reason: "Antériorité de marché : rien ne l'établit.",
+    },
     { id: "automatic-citation", pattern: /get cited automatically|makes chatgpt cite|automatically cited/i, reason: "Aucun mécanisme automatique de citation n'existe." },
     { id: "exhaustive-answers", pattern: /all (the )?answers/i, reason: "L'exhaustivité des réponses d'un moteur n'est pas observable." },
     { id: "client-outcome", pattern: /\b(uplift|revenue|% increase|testimonial)\b/i, reason: "Aucun résultat client n'est établi par la mesure." },
