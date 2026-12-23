@@ -109,6 +109,7 @@ export default async function Page({
           variant={doc.ctaResolution.resolvedVariant}
           contentId={doc.contentId}
           position="end"
+          locale={doc.frontmatter.language}
         />
 
         {/* Parcours 2 du maillage : FAQ → doctrine de mesure (homepage).

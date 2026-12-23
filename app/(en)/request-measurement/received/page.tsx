@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { DemoSubmissionNotice } from "@/components/conversion/DemoSubmissionNotice";
 import { conversionConfig } from "@/lib/conversion/conversion-config";
-import { MEASUREMENT_REQUEST_COPY } from "@/lib/conversion/measurement-request-copy";
+import { measurementRequestCopyFor } from "@/lib/conversion/measurement-request-copy";
 
 // Confirmation GOUVERNÉE, dans ce repo — pas un écran de succès configurable chez le fournisseur.
 // C'est le point où une copy non gouvernée promettrait ce que le produit refuse : acceptation,
@@ -12,7 +12,8 @@ import { MEASUREMENT_REQUEST_COPY } from "@/lib/conversion/measurement-request-c
 // Le mode vient du BUILD, jamais de `?mode=` — un paramètre d'URL ne décide d'aucune copy.
 export const dynamic = "force-static";
 
-const { confirmation, form } = MEASUREMENT_REQUEST_COPY;
+const LOCALE = "en" as const;
+const { confirmation, form } = measurementRequestCopyFor(LOCALE);
 
 // ─── LA CONFIRMATION ÉTAIT AVEUGLE AU MODE, et l'export servait une contradiction ───────────────
 //
@@ -65,7 +66,7 @@ export default function RequestReceivedPage() {
     <main>
       <article>
         <h1>{confirmation.title}</h1>
-        <DemoSubmissionNotice />
+        <DemoSubmissionNotice locale={LOCALE} />
         <p data-confirmation-body>{confirmation.body}</p>
       </article>
     </main>

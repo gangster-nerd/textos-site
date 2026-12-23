@@ -6,7 +6,10 @@ import { destinationsPubliques } from "@/lib/i18n/destinations-publiques";
 import { DemoDisclosure } from "@/components/conversion/DemoDisclosure";
 import { MeasurementRequestForm } from "@/components/conversion/MeasurementRequestForm";
 import { conversionConfig } from "@/lib/conversion/conversion-config";
-import { MEASUREMENT_REQUEST_COPY } from "@/lib/conversion/measurement-request-copy";
+import {
+  MEASUREMENT_REQUEST_COPY_VERSION,
+  measurementRequestCopyFor,
+} from "@/lib/conversion/measurement-request-copy";
 
 // Destination du CTA `measurement_request`. Page STATIQUE gouvernée : la copy vient du registre
 // fermé, jamais du Markdown ni du sous-traitant. Le prestataire ne fournit que l'endpoint de
@@ -15,7 +18,11 @@ import { MEASUREMENT_REQUEST_COPY } from "@/lib/conversion/measurement-request-c
 // La page est IDENTIQUE en démo et en production, au bandeau de démonstration près.
 export const dynamic = "force-static";
 
-const { form } = MEASUREMENT_REQUEST_COPY;
+// La langue de CETTE route. Elle vit dans `app/(en)/`, donc elle est anglaise — et elle est
+// écrite ICI, une seule fois, plutôt que lue à chaque champ. Le jour où une route française de
+// demande de mesure existe, elle passera "fr" à la même fonction et rien d'autre ne bougera.
+const LOCALE = "en" as const;
+const { form } = measurementRequestCopyFor(LOCALE);
 
 export const metadata: Metadata = {
   title: form.title,
@@ -30,7 +37,7 @@ export default function RequestMeasurementPage() {
         <h1>{form.title}</h1>
         <p>{form.intro}</p>
 
-        <DemoDisclosure />
+        <DemoDisclosure locale={LOCALE} />
 
         {conversionConfig.isOff ? (
           // Mode `off` : aucun formulaire actif. Pas de bouton grisé, pas de promesse différée.
@@ -65,7 +72,7 @@ export default function RequestMeasurementPage() {
             mode={conversionConfig.mode}
             endpoint={conversionConfig.formEndpoint}
             copy={form}
-            copyVersion={MEASUREMENT_REQUEST_COPY.version}
+            copyVersion={MEASUREMENT_REQUEST_COPY_VERSION}
           />
         )}
       </article>

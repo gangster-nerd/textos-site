@@ -83,7 +83,9 @@ export default function Accueil() {
           variant: cta.resolvedVariant,
           version: cta.version,
           href: cta.definition.destination,
-          label: cta.definition.primaryLabel,
+          // La page française prend le libellé français. C'est la langue de la PAGE qui décide,
+          // jamais celle du registre : le registre porte les deux, la page en choisit une.
+          label: cta.definition.primaryLabel.fr,
         }
       : null;
 
@@ -264,7 +266,7 @@ export default function Accueil() {
         preuves qui la portent. Les fonctions en bêta sont signalées comme telles.
       </div>
 
-      <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" />
+      <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" locale="fr" />
       <ProductEntryCta decision={productEntry} locale="fr" />
 
       <p style={{ marginTop: "var(--space-8)" }}>
