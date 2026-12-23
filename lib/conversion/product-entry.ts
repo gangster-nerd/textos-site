@@ -228,14 +228,37 @@ export const ENTRY_HANDOFF_PLAN_PARAM = "plan";
 export const ACCES_PRODUIT_SUR_INVITATION = true;
 
 /**
- * LA PHRASE, EN ATTENTE DE L'ACCORD DE MARC SUR SON TEXTE.
+ * LA PHRASE, ÉCRITE PAR MARC — et la mienne disait plus large que le réel.
  *
- * La formulation est de la copie commerciale et elle lui appartient : il en a déjà écarté une de
- * mes propositions le 23/12 en donnant la sienne. Ce lot est gaté et poussé, PAS fusionné.
+ * J'avais proposé « Aujourd'hui, l'accès à TextOS s'ouvre sur invitation. » Marc l'a réécrite, et
+ * un rapporteur avait trouvé pourquoi en testant le parcours : un lien de connexion part et EST
+ * LIVRÉ à une adresse quelconque. Ce n'est pas l'accès qui est fermé.
+ *
+ * VÉRIFIÉ À LA SOURCE DU PRODUIT, dans l'en-tête de `src/server/legal/signup-allowlist.ts`, et non
+ * repris d'un relais :
+ *
+ *   « `TEXTOS_PUBLIC_ORGANIZATION_CREATION` (voie F, 14/11/2026) : la PORTE globale, fermée par
+ *     défaut, qui ferme LA CRÉATION LIBRE pour TOUT LE MONDE avec son propre message (« un accès
+ *     vous sera ouvert sur invitation »). »
+ *
+ * **Ce qui est fermé, c'est la création d'un espace. Pas l'accès, pas la connexion.** Ma phrase
+ * annonçait une restriction plus large que celle qui s'applique — un acheteur qui teste avec sa
+ * propre adresse entre, et la rareté annoncée se retourne alors contre le vendeur.
+ *
+ * C'est la même forme que mes autres fautes du jour, à l'envers : un énoncé dont la PORTÉE dépasse
+ * ce qu'il mesure. Ici ce n'était pas une requête trop étroite, c'était une phrase trop large.
+ *
+ * (Couverture non exhaustive, et je le dis : la garde existe et elle est consommée par l'écran
+ * d'onboarding et le provisionnement. Que TOUS les chemins de création en dépendent n'est pas
+ * tracé. La formulation est soutenue par la mesure, pas démontrée par elle.)
+ *
+ * LES APOSTROPHES SONT TYPOGRAPHIQUES, et c'est un défaut que j'avais introduit. Mesuré sur mon
+ * propre export : `out/index.html` portait 38 apostrophes `’` et exactement 3 `'`, les trois dans
+ * ma phrase. Marc en écrit une — « d'un nouvel espace » — ; il a écrit un texte, pas un encodage.
  */
 export const PRODUCT_ACCESS_CONDITION: Readonly<Record<ContentLocale, string>> = {
-  fr: "Aujourd'hui, l'accès à TextOS s'ouvre sur invitation.",
-  en: "For now, access to TextOS is opened by invitation.",
+  fr: "La création d’un nouvel espace TextOS se fait actuellement sur invitation.",
+  en: "Creating a new TextOS workspace currently requires an invitation.",
 };
 
 /**

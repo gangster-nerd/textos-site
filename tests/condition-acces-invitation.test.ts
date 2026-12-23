@@ -71,6 +71,33 @@ describe("A. la déclaration se tient toute seule", () => {
     }
   });
 
+  it("ses apostrophes sont typographiques, comme le reste des pages", () => {
+    // DÉFAUT QUE J'AVAIS INTRODUIT, trouvé par un rapporteur. Mesuré sur l'export : la page
+    // d'accueil portait 38 `\u2019` et exactement 3 `'` — les trois dans ma phrase. Une phrase
+    // servie à côté de trente-huit autres ne doit pas être la seule à changer de jeu de signes.
+    for (const l of CONTENT_LOCALES) {
+      expect(
+        PRODUCT_ACCESS_CONDITION[l].includes("'"),
+        `la phrase ${l} porte une apostrophe droite : employer \u2019`,
+      ).toBe(false);
+    }
+  });
+
+  it("elle nomme ce qui est RÉELLEMENT fermé, et non l'accès en général", () => {
+    // Ma première version disait « l'accès à TextOS s'ouvre sur invitation ». Vérifié dans le
+    // produit : la porte ferme LA CRÉATION LIBRE D'ORGANISATION, pas la connexion — un lien de
+    // connexion part et est livré à une adresse quelconque. Annoncer plus large que le réel est
+    // une faute commerciale autant qu'une faute de mesure.
+    expect(PRODUCT_ACCESS_CONDITION.fr).toMatch(/cr[ée]ation/i);
+    expect(PRODUCT_ACCESS_CONDITION.en).toMatch(/creating|creation/i);
+    for (const l of CONTENT_LOCALES) {
+      expect(
+        /\b(l'acc[èe]s à TextOS|access to TextOS) (s'ouvre|is opened)\b/i.test(PRODUCT_ACCESS_CONDITION[l]),
+        `la phrase ${l} annonce une restriction sur l'ACCÈS, plus large que celle qui s'applique`,
+      ).toBe(false);
+    }
+  });
+
   it("elle n'invente aucun dispositif que le produit n'applique pas", () => {
     // « liste d'attente », « sur demande », « accès anticipé » sont des mécanismes DIFFÉRENTS de
     // l'invitation. Les écrire promettrait un comportement de réception que rien ne tient.
