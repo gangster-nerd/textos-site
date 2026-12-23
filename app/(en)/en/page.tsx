@@ -154,6 +154,32 @@ export default function Home() {
 
       <ValueStory />
 
+      {/* LE MÊME BLOC, CÔTÉ ANGLAIS — et l'anglais est DE MOI, pas de Marc.
+
+          Il a écrit la version française et elle seule. Celle-ci en est la traduction : elle suit
+          sa structure phrase par phrase et n'ajoute rien. « hypotheses to explore » rend
+          « hypothèses à explorer », « which ones match real demand » rend « lesquelles
+          correspondent à une demande réelle ». Une formulation plus fluide qui dirait « find out
+          what your buyers search for » promettrait une demande établie, que la version française
+          refuse explicitement de promettre.
+
+          Si Marc veut sa propre version anglaise, c'est elle qui fait foi, pas celle-ci.
+
+          PLACÉ APRÈS `<ValueStory />`, le storyboard illustratif de cette page — même point de
+          lecture que côté français, où le bloc suit « exemple illustratif, pas une exécution
+          réelle ». Les deux pages n'ont pas la même structure ; elles ont le même moment.
+
+          Aucun CTA ici non plus, pour les deux raisons écrites côté français. */}
+      <h2>What questions are your future customers asking AI?</h2>
+      <p>
+        Your site already holds clues about the questions your buyers ask. A first pass with your AI
+        assistant can surface six to ten hypotheses to explore.
+      </p>
+      <p>
+        TextOS then helps you check which ones match real demand, measure your visibility, and
+        identify the content to create or improve.
+      </p>
+
       <h2>How it works</h2>
       <section className="hero__panel" aria-label="What a measurement looks like">
         <ExampleMeasurement />

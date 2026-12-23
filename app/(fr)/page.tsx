@@ -207,6 +207,48 @@ export default function Accueil() {
         remesure pour savoir si la présence a été gagnée.
       </p>
 
+      {/* LE BLOC DE MARC, 23/12/2026 — sa formulation, pas la mienne.
+
+          Il a écarté celle que j'avais proposée, et sa raison tient : « Elle commence par
+          expliquer au prospect comment se passer de notre produit. Elle lui impose également de
+          quitter notre environnement et de réaliser lui-même une opération dont il attend
+          précisément que nous simplifiions l'exécution. » J'avais noté cette objection moi-même
+          et je ne l'avais pas tirée jusqu'au bout.
+
+          La sienne part de la question du prospect, pas de l'absence de TextOS. Et elle garde
+          la rigueur sur ce qui n'est pas prouvé : « hypothèses à explorer », « vérifier
+          lesquelles correspondent à une demande réelle ». Rien n'y promet une demande, un
+          volume, un classement ni une réponse de moteur.
+
+          PLACÉ ICI, et c'est la seule place qui marche : le storyboard au-dessus vient de se
+          déclarer « exemple illustratif, pas une exécution réelle ». Le visiteur a lu quatre
+          étapes qui n'ont pas eu lieu. La question suivante est la sienne, et c'est celle que
+          ce bloc pose.
+
+          AUCUN CTA, ET LES DEUX OMISSIONS SONT DÉLIBÉRÉES.
+
+          Le CTA secondaire — « Essayer avec mon assistant IA » — Marc l'a conditionné : « à
+          condition que ce parcours soit effectivement disponible et éprouvé ». Il ne l'est pas.
+          L'écrire serait la promesse sans porte que ce lot refuse par ailleurs.
+
+          Le CTA principal — « Découvrir TextOS » — n'a pas de destination établie. Mesuré sur
+          l'export de production : `/auth/start` ne figure sur AUCUNE page, la porte produit
+          étant fermée. Les destinations réelles depuis l'accueil sont la méthodologie, la FAQ
+          et les tarifs. Choisir entre elles est une décision de parcours commercial, pas une
+          correction — et un bouton « Découvrir TextOS » qui mènerait à la page de méthode
+          dirait autre chose que son libellé.
+
+          Le texte se tient sans eux : il informe et il nomme ce que TextOS ajoute. */}
+      <h2>Quelles questions vos futurs clients posent-ils aux intelligences artificielles&nbsp;?</h2>
+      <p>
+        Votre site contient déjà des indices sur les questions que se posent vos acheteurs. Une
+        première analyse avec votre assistant IA peut faire émerger six à dix hypothèses à explorer.
+      </p>
+      <p>
+        TextOS vous aide ensuite à vérifier lesquelles correspondent à une demande réelle, à mesurer
+        votre visibilité et à identifier les contenus à créer ou à améliorer.
+      </p>
+
       <h2>Pourquoi nos chiffres tiennent</h2>
       <p>
         TextOS mesure la présence d&rsquo;une marque de façon reproductible, sur un panel de questions
