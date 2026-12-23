@@ -3,6 +3,7 @@ import { ProductEntryCta } from "@/components/conversion/ProductEntryCta";
 import { ModalitesSurface } from "@/components/site/ModalitesSurface";
 import { MODALITES_COPY } from "@/lib/i18n/modalites-copy";
 import type { ProductEntryDecision } from "@/lib/conversion/product-entry";
+import type { Offre } from "@/lib/config/tarifs";
 import {
   OFFRES,
   OFFRES_PAYANTES,
@@ -57,6 +58,36 @@ function euros(montant: number): string {
   // Espace insécable avant le symbole, comme l'annexe : « 89 € », jamais coupé en fin de ligne.
   return `${montant.toLocaleString("fr-FR")} €`;
 }
+
+/**
+ * LES TROIS LIGNES QUE SEUL LE FRANÇAIS PEUT SERVIR — celles dont la valeur est de la prose.
+ *
+ * L'ordre est celui du tableau §1 de l'annexe, qui est aussi celui de `ORDRE_COMPTEURS` pour les
+ * deux premières. Ajouter une ligne ici ne suffit pas : `tests/tarifs-une-seule-source.test.ts`
+ * exige que son champ soit ancré à SA cellule de l'annexe.
+ */
+const LIGNES_COMPARATIF = [
+  { cle: "suivi", lire: (o: Offre) => o.suiviParMois },
+  { cle: "contenus", lire: (o: Offre) => o.contenusLivres },
+  { cle: "reobservation", lire: (o: Offre) => o.reobservation },
+] as const;
+
+/**
+ * LES ÉTIQUETTES, ET D'OÙ ELLES VIENNENT.
+ *
+ * Les deux premières ne sont pas réécrites : `MODALITES_COPY` les porte déjà, et deux copies
+ * qu'aucun test ne compare sont la faute que ce dépôt corrige ailleurs.
+ *
+ * « Réobservation planifiée » n'est pas un compteur du catalogue produit — `MODALITES_COPY` ne
+ * peut donc pas la porter. Elle est reprise VERBATIM du libellé de ligne de l'annexe, que
+ * `tests/tarifs-comparatif-francais.test.ts` vérifie mot pour mot : elle n'est pas de la copie
+ * écrite ici, c'est le mot du document qui engage.
+ */
+const LIBELLES_COMPARATIF_FR: Record<(typeof LIGNES_COMPARATIF)[number]["cle"], string> = {
+  suivi: MODALITES_COPY.fr.compteurs.tracking_units,
+  contenus: MODALITES_COPY.fr.compteurs.delivered_contents,
+  reobservation: "Réobservation planifiée",
+};
 
 export function TarifsSurface({
   copy,
@@ -124,6 +155,20 @@ export function TarifsSurface({
                 ce que ce dépôt corrige ailleurs.
               */}
               <th scope="col">{MODALITES_COPY[locale].compteurs.workspaces}</th>
+              {/*
+                LA DEUXIÈME COLONNE NEUTRE, ajoutée le 23/12/2026, et la dernière possible.
+
+                `clesApiActives` passe pour la même raison exacte qu'`espacesDeMesure` : c'est un
+                NOMBRE NU. Les trois autres lignes du tableau §1 sont des chaînes françaises, et
+                elles sont servies plus bas, en français seulement.
+
+                Elle ferme ici un trou nommé le 21/12 et resté ouvert : un acheteur voyait Agence
+                à 690 € sans savoir, sur cette page, combien de clés elle comprend. Les 25 clés de
+                l'Agence portent une réserve dans le catalogue produit — « valeurs provisoires,
+                absentes du registre » — mais c'est l'ANNEXE qui engage, et elle les publie.
+                `tests/tarifs-une-seule-source.test.ts` compare la cellule, pas la prose.
+              */}
+              <th scope="col">{MODALITES_COPY[locale].compteurs.api_keys}</th>
             </tr>
           </thead>
           <tbody>
@@ -135,11 +180,70 @@ export function TarifsSurface({
                   <td>{offre.prixMensuel === null ? copy.gratuit : euros(offre.prixMensuel)}</td>
                   <td>{annuel === null ? copy.sansObjet : euros(annuel)}</td>
                   <td>{offre.espacesDeMesure}</td>
+                  <td>{offre.clesApiActives}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+
+        {/*
+          ─── LE COMPARATIF DES QUATRE OFFRES, EN FRANÇAIS SEULEMENT ─────────────────────────────
+
+          CE QU'IL AJOUTE. Le tableau §1 de l'annexe porte six lignes. Deux sont des nombres nus et
+          se servent au-dessus, dans les deux langues (espaces, clés). Les trois autres sont de la
+          PROSE FRANÇAISE — « 150 unités », « 1, une seule fois », « une photo tous les 15 jours » —
+          et n'étaient servies NULLE PART. Elles le sont ici, verbatim.
+
+          POURQUOI PAS EN ANGLAIS, et ce n'est pas un oubli de traduction. `suiviParMois` et
+          `contenusLivres` étaient déjà écartés de la table des prix pour cette raison, écrite
+          plus haut : les traduire écrirait une expression commerciale anglaise sans source
+          vérifiée, l'annexe qui fait foi étant française. La réobservation est dans le même cas,
+          et pire : « une photo tous les 15 jours » n'a AUCUN équivalent anglais dans ce dépôt —
+          ni dans `lib/i18n`, ni dans `legal/`.
+
+          CE QUI CHANGE PAR RAPPORT À LA DÉCISION PRÉCÉDENTE. Ce lot-là avait conclu « donc on ne
+          les sert pas ». Mais la raison est ANGLAISE, et elle coûtait au lecteur FRANÇAIS un
+          tableau incomplet. Servir en français ce qui a une source française cesse de payer ce
+          prix-là. `/pricing` garde les colonnes neutres et son lien vers l'annexe, déjà annoncée
+          comme française.
+
+          CE QU'IL NE DIT PAS. Rien sur ce qui se passe au-delà d'un quota. L'annexe le dit
+          elle-même (§6, « la fonction concernée s'arrête »), et §7 porte le conditionnel qui va
+          avec : « LORSQUE le contrôle des quotas est pleinement appliqué ». Une surface qui
+          redirait l'un sans l'autre promettrait une limite en vigueur.
+
+          LES INVOCATIONS DE L'API N'Y SONT PAS, et c'est l'annexe qui l'a décidé : « Elle n'est
+          pas un compteur commercial et NE FIGURE PAS À CETTE GRILLE. » Un comparatif qui la
+          porterait contredirait le document dont il tire ses cinq autres lignes.
+        */}
+        {locale === "fr" && copy.titreComparatif !== null && copy.enTeteCompteur !== null ? (
+          <section>
+            <h2>{copy.titreComparatif}</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{copy.enTeteCompteur}</th>
+                  {OFFRES.map((offre) => (
+                    <th scope="col" key={offre.nom}>
+                      {offre.nom}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {LIGNES_COMPARATIF.map(({ cle, lire }) => (
+                  <tr key={cle}>
+                    <th scope="row">{LIBELLES_COMPARATIF_FR[cle]}</th>
+                    {OFFRES.map((offre) => (
+                      <td key={offre.nom}>{lire(offre)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ) : null}
 
         <h2>{copy.titreOptions}</h2>
         <table>
@@ -231,6 +335,7 @@ export function TarifsSurface({
             ))}
           </tbody>
         </table>
+
 
         <p className="data-label">{copy.horsTaxes}</p>
         <p>
