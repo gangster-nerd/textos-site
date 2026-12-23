@@ -5,6 +5,7 @@ import { MODALITES_COPY } from "@/lib/i18n/modalites-copy";
 import type { ProductEntryDecision } from "@/lib/conversion/product-entry";
 import {
   OFFRES,
+  OFFRES_PAYANTES,
   OPTION_CLIENT_SUPPLEMENTAIRE,
   RECHARGES,
   prixAnnuel,
@@ -169,6 +170,19 @@ export function TarifsSurface({
               <th scope="col">{copy.enTeteContenu}</th>
               <th scope="col">{copy.enTetePrix}</th>
               <th scope="col">{copy.enTeteValidite}</th>
+              {/*
+                LA RESTRICTION ÉTAIT DITE POUR UNE OPTION ET TUE POUR LES TROIS RECHARGES.
+
+                L'annexe §5 écrit : « Les recharges sont réservées aux offres payantes. Elles ne
+                sont pas proposées à l'offre Découverte. » Ce tableau ne le disait nulle part, et
+                un prospect sur Découverte y lisait un prix qu'il ne peut pas payer.
+
+                `copy.reserveA` N'EST PAS NOUVEAU : c'est l'en-tête que le tableau des options
+                porte déjà, douze lignes plus haut, pour dire que le client supplémentaire est
+                réservé à Agence. La page avait donc le vocabulaire et ne s'en servait que pour
+                une ligne sur quatre.
+              */}
+              <th scope="col">{copy.reserveA}</th>
             </tr>
           </thead>
           <tbody>
@@ -203,6 +217,16 @@ export function TarifsSurface({
                 </td>
                 <td>{euros(r.prix)}</td>
                 <td>{locale === "fr" ? r.validite : `${r.validiteMois} months`}</td>
+                {/*
+                  LES NOMS D'OFFRES, PAS « offres payantes ». La colonne voisine dit « Agence »
+                  pour l'option ; dire ici « offres payantes » obligerait le lecteur à retourner
+                  au premier tableau pour savoir lesquelles. Et ces noms restent français dans les
+                  deux langues, comme partout : ce sont ceux de l'annexe, qui engage.
+
+                  La liste est DÉRIVÉE du prix, pas écrite : le jour où une offre payante
+                  s'ajoute, cette colonne la nomme sans qu'on y revienne.
+                */}
+                <td>{OFFRES_PAYANTES.join(", ")}</td>
               </tr>
             ))}
           </tbody>
