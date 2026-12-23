@@ -82,9 +82,25 @@ export interface ModalitesCopy {
 }
 
 const FR: ModalitesCopy = {
-  titre: "Ce que chaque offre comprend",
+  // LE TITRE ANNONÇAIT « CHAQUE OFFRE » ET LE TABLEAU EN COUVRE UNE SUR QUATRE.
+  //
+  // Mesuré sur l'export : ses colonnes sont Découverte, Essai Pro et Pro. Essentiel (89 €) et
+  // Agence (690 €) n'y figurent pas — deux offres VENDUES, dont l'écart de 601 € par mois tient
+  // à des quantités que ce tableau ne montre pas.
+  //
+  // ET L'ESSAI N'EST PAS UNE OFFRE. Le présenter en colonne, entre une offre gratuite et une
+  // offre payante, lui donne le même rang qu'elles alors qu'il dure quatorze jours et retombe.
+  // Le titre le nomme donc « essai », et les lignes « Durée », « Carte bancaire demandée » et
+  // « À la fin » montrent bien que ce tableau compare un PARCOURS, pas un catalogue.
+  //
+  // Ce que ce lot ne fait PAS : inventer les colonnes manquantes. Les quantités d'Essentiel et
+  // d'Agence existent dans `OFFRES`, mais cinq des huit lignes de ce tableau — clés API,
+  // invocations, durée, carte, sortie — n'ont aucune source côté site pour ces deux offres. Les
+  // écrire serait les inventer. Le comparatif complet des quatre offres vendues est un lot à
+  // part, qui attend sa source.
+  titre: "Découverte, essai et Pro : ce que comprend chacun",
   chapeau:
-    "Les quantités ci-dessous sont celles du catalogue du produit. Leur périodicité est indiquée à côté de chaque nombre.",
+    "Les quantités ci-dessous sont celles du catalogue du produit. Leur périodicité est indiquée à côté de chaque nombre. Les quatre offres vendues sont comparées dans l'annexe « Offres et tarifs ».",
   enTeteLigne: "Compteur",
   colonnes: {
     discovery: "Découverte",
@@ -118,9 +134,12 @@ const FR: ModalitesCopy = {
 };
 
 const EN: ModalitesCopy = {
-  titre: "What each plan includes",
+  // « Découverte » GARDE SON NOM FRANÇAIS, ici comme dans le tableau : c'est le nom que
+  // l'annexe contractuelle lui donne, et le lot du 22/12 a retiré « Discovery » pour cette
+  // raison. Un titre qui le retraduirait rouvrirait le défaut que ce même titre corrige.
+  titre: "Découverte, trial and Pro: what each one includes",
   chapeau:
-    "The quantities below come from the product catalogue. Each number is shown with the period it applies to.",
+    "The quantities below come from the product catalogue. Each number is shown with the period it applies to. The four sold plans are compared in the « Offres et tarifs » annexe.",
   enTeteLigne: "Counter",
   colonnes: {
     // « DÉCOUVERTE » ET NON « DISCOVERY », et ce n'est pas un oubli de traduction.
