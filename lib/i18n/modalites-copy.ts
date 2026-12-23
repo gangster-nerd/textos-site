@@ -123,7 +123,25 @@ const EN: ModalitesCopy = {
     "The quantities below come from the product catalogue. Each number is shown with the period it applies to.",
   enTeteLigne: "Counter",
   colonnes: {
-    discovery: "Discovery",
+    // « DÉCOUVERTE » ET NON « DISCOVERY », et ce n'est pas un oubli de traduction.
+    //
+    // Le jeu français porte, plus haut, le commentaire qui décide : « Repris de
+    // `legal/offres-et-tarifs.md`, qui les définit et QUI ENGAGE. » Un nom d'offre est un objet
+    // contractuel, pas de la copy.
+    //
+    // Mesuré sur l'annexe servie : Découverte 4 fois, Essentiel 2, Agence 4. « Discovery » n'y
+    // figure PAS, ni dans les CGV. Et la page anglaise nomme elle-même l'offre « Découverte »
+    // dans son tableau des offres, deux tableaux plus haut, sur la même page.
+    //
+    // Un lecteur anglophone voyait donc le même plan sous deux noms, dont l'un n'a aucune
+    // existence contractuelle. Ce n'est pas une incohérence de surface : c'est une page
+    // commerciale qui désigne un objet du contrat par un nom que le contrat ne connaît pas.
+    //
+    // Les autres offres n'avaient pas ce défaut — Essentiel, Pro, Agence et Pack Conquête
+    // restent français sur la page anglaise, par la même règle.
+    discovery: "Découverte",
+    // « Pro trial » RESTE traduit : l'essai est un ÉTAT de l'abonnement, pas une offre vendue.
+    // Il ne figure dans aucun des deux documents contractuels, donc rien ne l'y attache.
     trial: "Pro trial",
     paid: "Pro",
   },
