@@ -99,6 +99,25 @@ export const RECHARGES: readonly Recharge[] = [
   { nom: "Pack Conquête", contenu: "25 contenus livrés", quantite: 25, compteur: "delivered_contents", prix: 149, validite: "12 mois", validiteMois: 12 },
 ];
 
+/**
+ * LES OFFRES PAYANTES — DÉRIVÉES, jamais énumérées à la main.
+ *
+ * L'annexe §5 écrit : « Les recharges sont **réservées aux offres payantes**. Elles ne sont pas
+ * proposées à l'offre Découverte. » La page de tarifs omettait cette phrase : un prospect sur
+ * Découverte y lisait qu'il peut recharger 1 000 unités pour 39 €, et il ne le peut pas.
+ *
+ * POURQUOI UNE DÉRIVATION ET NON TROIS NOMS ÉCRITS. Écrire « Essentiel, Pro, Agence » serait exact
+ * aujourd'hui et faux le jour où une offre payante s'ajoute — la colonne mentirait sans que rien
+ * ne change dans ce fichier. Le critère de l'annexe est « payante » ; le prix est ce qui le dit.
+ *
+ * Le produit tient la même règle de son côté (`ADD_ON_ELIGIBILITY`, catalogue de facturation :
+ * `essentiel | pro | agence`), mais il est dans l'autre dépôt et la vitrine ne le lit pas. C'est
+ * l'ANNEXE qui fait foi ici, comme pour les noms d'offres.
+ */
+export const OFFRES_PAYANTES: readonly string[] = OFFRES.filter(
+  (o) => o.prixMensuel !== null,
+).map((o) => o.nom);
+
 /** Annexe §4 — « Options ». Le prix annuel y est AFFICHÉ, ce qui démontre le facteur. */
 export const OPTION_CLIENT_SUPPLEMENTAIRE = {
   nom: "Client supplémentaire",
