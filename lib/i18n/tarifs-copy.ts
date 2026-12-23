@@ -59,6 +59,17 @@ export interface TarifsCopy {
   readonly reserveA: string;
   readonly horsTaxes: string;
   readonly lienAnnexe: string;
+  /**
+   * LE COMPARATIF DES QUATRE OFFRES — `null` dans une langue qui ne peut pas le servir.
+   *
+   * Ce n'est pas un titre manquant : c'est la DÉCLARATION qu'aucune des trois lignes de ce
+   * tableau n'a de source dans cette langue. Leurs valeurs sont la prose française de l'annexe
+   * — « 150 unités », « une photo tous les 15 jours » — et l'annexe qui engage n'existe qu'en
+   * français. Même pattern que `commentProceder`, et même raison : plutôt rien qu'un texte de
+   * remplacement servi à un client.
+   */
+  readonly titreComparatif: string | null;
+  readonly enTeteCompteur: string | null;
 }
 
 export const TARIFS_FR: TarifsCopy = {
@@ -97,6 +108,8 @@ export const TARIFS_FR: TarifsCopy = {
   reserveA: "Réservé à",
   horsTaxes: "Tous les montants sont en euros, hors taxes.",
   lienAnnexe: "Le détail contractuel de chaque offre figure dans l’annexe « Offres et tarifs ».",
+  titreComparatif: "Les quatre offres, ligne à ligne",
+  enTeteCompteur: "Compteur",
 };
 
 export const TARIFS_EN: TarifsCopy = {
@@ -127,6 +140,10 @@ export const TARIFS_EN: TarifsCopy = {
   horsTaxes: "All amounts are in euros, excluding tax.",
   lienAnnexe:
     "The contractual detail of each plan is set out in the “Offres et tarifs” annexe (in French).",
+  // `null` : voir `titreComparatif` à l'interface. Les trois lignes de ce tableau sont la prose
+  // française de l'annexe, et aucune n'a d'équivalent anglais dans ce dépôt.
+  titreComparatif: null,
+  enTeteCompteur: null,
 };
 
 // L'ENTRÉE « TARIFS » PAR LOCALE — une seule déclaration, DEUX consommateurs.

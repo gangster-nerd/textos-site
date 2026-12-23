@@ -31,6 +31,21 @@ export interface Offre {
   readonly suiviParMois: string;
   readonly contenusLivres: string;
   readonly espacesDeMesure: string;
+  /**
+   * LES DEUX DERNIÈRES LIGNES DU TABLEAU §1, ajoutées le 23/12/2026.
+   *
+   * `clesApiActives` est un NOMBRE NU, comme `espacesDeMesure` : il se sert dans les deux langues
+   * sans rien traduire. Sa valeur Agence (25) porte une réserve dans le catalogue produit — « 
+   * valeurs provisoires, absentes du registre » — mais l'annexe CONTRACTUELLE la publie, et c'est
+   * elle qui engage. La réserve porte sur l'origine du chiffre, pas sur ce qui est dû.
+   *
+   * `reobservation` est de la PROSE FRANÇAISE (« une photo tous les 15 jours »). Aucun équivalent
+   * anglais n'existe dans ce dépôt — ni dans `lib/i18n`, ni dans `legal/`. Elle est donc servie en
+   * français seulement, comme `suiviParMois` et `contenusLivres`, et pour la même raison : écrire
+   * sa traduction serait une expression commerciale sans source contractuelle.
+   */
+  readonly clesApiActives: string;
+  readonly reobservation: string;
 }
 
 /** Annexe §1 — « Les offres principales », dans l'ordre du tableau. */
@@ -42,6 +57,8 @@ export const OFFRES: readonly Offre[] = [
     suiviParMois: "150 unités",
     contenusLivres: "1, une seule fois",
     espacesDeMesure: "1",
+    clesApiActives: "2",
+    reobservation: "une photo tous les 15 jours",
   },
   {
     nom: "Essentiel",
@@ -50,6 +67,8 @@ export const OFFRES: readonly Offre[] = [
     suiviParMois: "2 000 unités",
     contenusLivres: "5 par mois",
     espacesDeMesure: "1",
+    clesApiActives: "10",
+    reobservation: "hebdomadaire",
   },
   {
     nom: "Pro",
@@ -58,6 +77,8 @@ export const OFFRES: readonly Offre[] = [
     suiviParMois: "5 000 unités",
     contenusLivres: "20 par mois",
     espacesDeMesure: "3",
+    clesApiActives: "10",
+    reobservation: "hebdomadaire",
   },
   {
     nom: "Agence",
@@ -66,6 +87,8 @@ export const OFFRES: readonly Offre[] = [
     suiviParMois: "15 000 unités",
     contenusLivres: "50 par mois",
     espacesDeMesure: "10",
+    clesApiActives: "25",
+    reobservation: "hebdomadaire",
   },
 ];
 

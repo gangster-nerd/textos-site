@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import type { Offre } from "../lib/config/tarifs";
 import {
   MOIS_FACTURES_PAR_AN,
   OFFRES,
@@ -122,11 +123,126 @@ describe("D. le facteur annuel est celui que l'annexe énonce, et elle le démon
   });
 });
 
-describe("E. les quotas de la donnée sont ceux de l'annexe", () => {
-  for (const offre of OFFRES) {
-    it(`${offre.nom} — suivi et contenus`, () => {
-      expect(ANNEXE_PROSE).toContain(offre.suiviParMois);
-      expect(ANNEXE_PROSE).toContain(offre.contenusLivres);
-    });
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// E. LE TABLEAU §1 DE L'ANNEXE, LU COMME UN TABLEAU
+//
+// CE QUI N'ALLAIT PAS, mesuré le 23/12/2026. Ce groupe ancrait DEUX chaînes par `toContain` sur la
+// prose — `suiviParMois` et `contenusLivres` — et laissait libre `espacesDeMesure`. Or c'est
+// `espacesDeMesure` qui est SERVI : les deux autres ne sortent sur aucune page. La garde vérifiait
+// ce qui ne sort pas et laissait passer ce qui sort.
+//
+// Personne n'a fauté : « 1 », « 3 », « 10 » sont trop génériques pour qu'un `toContain` sur de la
+// prose veuille dire quoi que ce soit — n'importe quel « 1 » de n'importe quelle phrase l'aurait
+// satisfait. Le défaut n'est pas dans le choix des champs, il est dans l'INSTRUMENT.
+//
+// CE QUI LE REMPLACE. Le tableau §1 est lu COMME un tableau : son en-tête donne les quatre offres
+// dans leur ordre, chaque ligne donne un libellé et quatre cellules. Chaque champ de `OFFRES` est
+// alors comparé à SA cellule, désignée par le nom de l'offre et le libellé de la ligne. Un « 1 »
+// ne peut plus être satisfait par le « 1 » d'une autre ligne, ni d'une autre colonne.
+//
+// LE SENS INVERSE EST TENU AUSSI : une ligne que l'annexe ajouterait et que `OFFRES` ne porterait
+// pas fait rougir. Une surface qui tairait un quota parce qu'il est nouveau est le défaut que ce
+// dépôt corrige ailleurs ; ici il devient visible.
+
+/** Une cellule du tableau §1, nettoyée de l'emphase Markdown. */
+function cellule(brut: string): string {
+  return brut.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+}
+
+interface TableauAnnexe {
+  /** Les offres, dans l'ordre des colonnes. */
+  readonly offres: readonly string[];
+  /** Libellé de ligne → cellule, par nom d'offre. */
+  readonly lignes: ReadonlyMap<string, ReadonlyMap<string, string>>;
+}
+
+/**
+ * Le tableau de la section « 1. Les offres principales », et lui seul : l'annexe en porte
+ * plusieurs (options, recharges, moteurs, versions), et prendre « le premier tableau du
+ * document » serait un ancrage qui se déplace au premier ajout de section.
+ */
+function tableauDesOffres(): TableauAnnexe {
+  const debut = ANNEXE.indexOf("## 1. Les offres principales");
+  expect(debut, "la section « 1. Les offres principales » n'existe plus dans l'annexe").toBeGreaterThan(-1);
+  const suite = ANNEXE.indexOf("\n## ", debut + 1);
+  const section = ANNEXE.slice(debut, suite === -1 ? undefined : suite);
+
+  const brutes = section
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("|"));
+  expect(brutes.length, "aucun tableau dans la section 1 de l'annexe").toBeGreaterThan(3);
+
+  const cellulesDe = (l: string): string[] => l.split("|").slice(1, -1).map(cellule);
+
+  const offres = cellulesDe(brutes[0]).slice(1);
+  const lignes = new Map<string, Map<string, string>>();
+  // brutes[1] est le séparateur `|---|---|…`
+  for (const brute of brutes.slice(2)) {
+    const cells = cellulesDe(brute);
+    const libelle = cells[0];
+    const parOffre = new Map<string, string>();
+    offres.forEach((nom, i) => parOffre.set(nom, cells[i + 1] ?? ""));
+    lignes.set(libelle, parOffre);
   }
+  return { offres, lignes };
+}
+
+const TABLEAU = tableauDesOffres();
+
+/** Libellé de ligne de l'annexe → champ de `OFFRES` qui doit le porter. */
+const CHAMPS: ReadonlyArray<readonly [string, (o: Offre) => string]> = [
+  ["Suivi, par mois", (o) => o.suiviParMois],
+  ["Contenus livrés", (o) => o.contenusLivres],
+  ["Espaces de mesure", (o) => o.espacesDeMesure],
+  ["Clés API actives", (o) => o.clesApiActives],
+  ["Réobservation planifiée", (o) => o.reobservation],
+];
+
+describe("E. l'instrument lit vraiment le tableau §1", () => {
+  it("y trouve les quatre offres, dans l'ordre de la donnée", () => {
+    expect(TABLEAU.offres).toEqual(OFFRES.map((o) => o.nom));
+  });
+
+  it("y trouve une ligne par libellé attendu, et la ligne des prix", () => {
+    for (const [libelle] of CHAMPS) {
+      expect(TABLEAU.lignes.has(libelle), `ligne absente du tableau §1 : « ${libelle} »`).toBe(true);
+    }
+    expect(TABLEAU.lignes.has("Prix mensuel")).toBe(true);
+  });
+
+  it("sait reconnaître une cellule quand on lui en donne une", () => {
+    expect(TABLEAU.lignes.get("Clés API actives")?.get("Agence")).toBe("25");
+    expect(TABLEAU.lignes.get("Réobservation planifiée")?.get("Découverte")).toBe(
+      "une photo tous les 15 jours",
+    );
+  });
+});
+
+describe("E bis. chaque quota de la donnée est SA cellule de l'annexe", () => {
+  for (const offre of OFFRES) {
+    for (const [libelle, lire] of CHAMPS) {
+      it(`${offre.nom} — ${libelle}`, () => {
+        expect(
+          lire(offre),
+          `« ${libelle} » de ${offre.nom} ne vaut pas ce que le tableau §1 de l'annexe écrit dans ` +
+            `cette cellule. La donnée doit suivre l'annexe, jamais l'inverse.`,
+        ).toBe(TABLEAU.lignes.get(libelle)?.get(offre.nom));
+      });
+    }
+  }
+});
+
+describe("E ter. aucune ligne de l'annexe n'est tue par la donnée", () => {
+  it("chaque ligne du tableau §1 est portée par un champ de `OFFRES`", () => {
+    // « Prix mensuel » est porté par `prixMensuel` et vérifié par les groupes B, C et D, qui lisent
+    // les montants en euros ; il n'entre pas dans `CHAMPS`, qui ne porte que des chaînes.
+    const portees = new Set<string>([...CHAMPS.map(([l]) => l), "Prix mensuel"]);
+    const tues = [...TABLEAU.lignes.keys()].filter((l) => l !== "" && !portees.has(l));
+    expect(
+      tues,
+      `L'annexe porte une ou des lignes que \`lib/config/tarifs.ts\` ne déclare pas : ` +
+        `${tues.join(", ")}. Ajouter le champ, l'ancrer dans \`CHAMPS\`, et décider où il se sert.`,
+    ).toEqual([]);
+  });
 });
