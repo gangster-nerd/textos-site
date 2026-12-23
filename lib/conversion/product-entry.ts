@@ -187,6 +187,80 @@ export const ENTRY_HANDOFF_CARRIES_PLAN = false;
  */
 export const ENTRY_HANDOFF_PLAN_PARAM = "plan";
 
+/**
+ * ─── LA CONDITION D'ACCÈS, ANNONCÉE AVANT LE CLIC ──────────────────────────────────────────────
+ *
+ * CE QUI N'ALLAIT PAS, mesuré le 23/12/2026 par deux lanes indépendantes. La vitrine portait trois
+ * appels à l'action inconditionnels — « Lancer une mesure », « Aller à TextOS », « Se connecter » —
+ * et aucune occurrence de « invitation », « liste d'attente » ou « sur demande ». Au clic suivant,
+ * le produit répondait : « La création libre d'organisation n'est pas ouverte : un accès à TextOS
+ * vous sera ouvert sur invitation. »
+ *
+ * **Un prospect lisait une promesse de mesure et apprenait à l'écran d'après qu'il ne pouvait pas
+ * entrer.** Ce dépôt le SAVAIT depuis le 21/12 — c'est écrit plus haut, dans la raison pour
+ * laquelle `ENTRY_HANDOFF_CARRIES_PLAN` reste `false` : « il lira que l'accès est sur invitation ».
+ * Le fait était documenté et jamais servi.
+ *
+ * DÉCISION DE MARC, 23/12 : « Annonce explicitement la condition d'accès sur invitation, en
+ * français et en anglais, AVANT LE CLIC. Cette restriction est TRANSITOIRE et ne doit pas empêcher
+ * les rapporteurs autorisés de tester le parcours commercial de bout en bout. »
+ *
+ * ─── POURQUOI UN DRAPEAU ÉPINGLÉ, ET NON UNE LECTURE ───────────────────────────────────────────
+ *
+ * La porte est `TEXTOS_PUBLIC_ORGANIZATION_CREATION`, un réglage du PRODUIT. Ce dépôt ne le lit
+ * pas et ne peut pas le lire : il construit un export statique, et la valeur vit dans un autre
+ * dépôt et un autre déploiement. Inventer une lecture serait pire que de déclarer — on croirait la
+ * phrase asservie au réel alors qu'elle ne le serait pas.
+ *
+ * Elle est donc DÉCLARÉE, et `tests/condition-acces-invitation.test.ts` force le passage ici le
+ * jour où la porte s'ouvre : la phrase disparaît en basculant ce booléen, pas en retrouvant les
+ * trois endroits où elle est rendue.
+ *
+ * ─── CE QUE LA PHRASE DOIT DIRE, ET CE QU'ELLE NE DOIT PAS ─────────────────────────────────────
+ *
+ * « TRANSITOIRE » EST À ÉCRIRE COMME TEL. Une phrase qui laisserait croire que TextOS est fermé
+ * par nature serait aussi fausse, dans l'autre sens, que la promesse d'aujourd'hui. D'où
+ * « aujourd'hui » et « for now » : l'état présent, sans promettre une date que personne n'a.
+ *
+ * Et elle emprunte le verbe du produit — « s'ouvre sur invitation », « un accès vous sera OUVERT
+ * sur invitation » — plutôt que « réservé », qui dirait une exclusivité que personne n'a décidée.
+ */
+export const ACCES_PRODUIT_SUR_INVITATION = true;
+
+/**
+ * LA PHRASE, EN ATTENTE DE L'ACCORD DE MARC SUR SON TEXTE.
+ *
+ * La formulation est de la copie commerciale et elle lui appartient : il en a déjà écarté une de
+ * mes propositions le 23/12 en donnant la sienne. Ce lot est gaté et poussé, PAS fusionné.
+ */
+export const PRODUCT_ACCESS_CONDITION: Readonly<Record<ContentLocale, string>> = {
+  fr: "Aujourd'hui, l'accès à TextOS s'ouvre sur invitation.",
+  en: "For now, access to TextOS is opened by invitation.",
+};
+
+/**
+ * La condition à servir, ou `null` quand la porte est ouverte.
+ *
+ * UN SEUL POINT DE DÉCISION pour les deux placements d'entrée. Les recopier séparément serait la
+ * faute que ce dépôt corrige partout ailleurs : deux déclarations qu'aucun test ne compare.
+ */
+export function conditionAccesProduit(locale: ContentLocale): string | null {
+  return ACCES_PRODUIT_SUR_INVITATION ? PRODUCT_ACCESS_CONDITION[locale] : null;
+}
+
+/**
+ * ELLE N'EST PAS RENDUE SOUS « Se connecter », ET C'EST UN CHOIX, PAS UN OUBLI.
+ *
+ * `productSignInForHeader` porte l'intention `sign_in` — « vers les espaces EXISTANTS ». Quelqu'un
+ * qui se connecte a déjà son accès ; lui annoncer que l'accès est sur invitation serait faux pour
+ * lui. L'écart que Marc ferme est celui entre une PROMESSE DE MESURE et le mur qui suit, et un
+ * lien de connexion ne promet pas de mesure.
+ *
+ * Les trois placements visent pourtant la même URL. Si Marc veut la phrase aussi sous l'en-tête,
+ * c'est une ligne — mais c'est sa décision, et elle est posée ici pour qu'elle soit visible.
+ */
+export const CONDITION_ABSENTE_DE_LA_CONNEXION = "sign_in : l'accès existe déjà pour qui s'y connecte";
+
 /** Libellés des placements secondaires (haut de page, en-tête) — même porte, aucune promesse de plus. */
 export const PRODUCT_ENTRY_HERO_LABEL: Readonly<Record<ContentLocale, string>> = {
   en: "Run a measurement",

@@ -748,6 +748,20 @@ table.observations thead th:nth-child(5) { width: 15%; }
   color: var(--color-text-muted);
 }
 
+/* La condition d'accès — ELLE N'EST PAS UN AVERTISSEMENT DE BAS DE BLOC.
+   `__disclaimer` est `--text-xs` et `--color-text-muted` : le traitement de ce qu'on lit APRÈS
+   avoir décidé. Cette phrase se lit AVANT le clic, et elle en change l'issue ; la rendre au même
+   poids que la mention légale reviendrait à annuler en style ce que la décision de Marc demande
+   en contenu. Elle reste discrète — ce n'est pas une alerte — mais lisible. */
+.content-cta__condition,
+.hero__condition {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.hero__condition { margin-top: var(--space-6); margin-bottom: 0; }
+.hero__condition + .hero__actions { margin-top: var(--space-3); }
+
 /* Bouton primaire — partagé par le CTA commercial et le formulaire de demande de mesure. Un lien
    bleu nu et un `<button type="submit">` par défaut du navigateur portaient jusqu'ici le même
    poids visuel que du texte : aucune des deux actions qui font réellement avancer un visiteur

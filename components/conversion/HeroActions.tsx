@@ -1,6 +1,12 @@
 import Link from "next/link";
 
-import { PRODUCT_ENTRY_COPY_VERSION, PRODUCT_ENTRY_HERO_LABEL, PRODUCT_ENTRY_VARIANT, type ProductEntryDecision } from "@/lib/conversion/product-entry";
+import {
+  PRODUCT_ENTRY_COPY_VERSION,
+  PRODUCT_ENTRY_HERO_LABEL,
+  PRODUCT_ENTRY_VARIANT,
+  conditionAccesProduit,
+  type ProductEntryDecision,
+} from "@/lib/conversion/product-entry";
 import type { ContentLocale } from "@/lib/i18n/locales";
 
 /**
@@ -22,11 +28,37 @@ export function HeroActions({
 }) {
   const showEntry = productEntry.kind === "render";
   if (!showEntry && assisted === null) return null;
+  // La condition ne vaut que pour l'entrée self-serve. La mesure assistée est une autre porte :
+  // elle est demandée, pas ouverte sur invitation, et lui coller cette phrase serait faux.
+  const condition = showEntry ? conditionAccesProduit(locale) : null;
   return (
+    <>
+      {condition !== null ? (
+        <p className="hero__condition" data-access-condition>
+          {condition}
+        </p>
+      ) : null}
     <p className="hero__actions" data-hero-actions>
+      {/*
+        `data-entry-hero` MARQUE L'ENTRÉE, PAS LE CONTENEUR — ET SON NOM N'EST PAS UN PRÉFIXE.
+
+        Deux corrections, l'une par la porte et l'autre par le banc lui-même.
+
+        UN. `data-hero-actions`, au <p> ci-dessus, est rendu AUSSI quand seule la mesure assistée
+        existe — c'est l'état du profil `editorial:demo`, où la page porte « Demander une mesure »
+        et aucune entrée self-serve. Mon premier banc lisait ce conteneur pour conclure « une
+        entrée est servie », et la porte l'a refusé. Le marqueur dit maintenant ce qu'il désigne.
+
+        DEUX. Je l'avais d'abord nommé `data-product-entry-hero`. Or `data-product-entry` en est un
+        PRÉFIXE : tout `indexOf("data-product-entry")` tombait sur le lien du haut de page au lieu
+        du bloc, et le découpage du bloc ne trouvait plus sa condition. Un marqueur qui préfixe un
+        autre casse toute recherche par sous-chaîne, en silence et dans le bon sens — il trouve
+        quelque chose.
+      */}
       {showEntry && (
         <a
           className="content-cta__action"
+          data-entry-hero
           href={productEntry.href}
           rel="noopener"
           data-cta-variant={PRODUCT_ENTRY_VARIANT}
@@ -48,6 +80,7 @@ export function HeroActions({
         </Link>
       )}
     </p>
+    </>
   );
 }
 
