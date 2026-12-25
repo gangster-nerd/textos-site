@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "SITE_BUILD_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ) next build",
     "postbuild": "tsx scripts/build-attribution-manifest.ts",
     "start": "next start",
     "typecheck": "tsc --noEmit",

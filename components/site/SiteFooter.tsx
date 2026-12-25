@@ -57,6 +57,7 @@
 // contrat, et les deux ne disent pas la même chose : l'une présente, l'autre engage.
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
 import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
+import { DEPOT_DE_LA_VITRINE, versionServie } from "@/lib/config/version-servie";
 import type { ContentLocale } from "@/lib/i18n/locales";
 
 /**
@@ -75,11 +76,39 @@ import type { ContentLocale } from "@/lib/i18n/locales";
  */
 
 export function SiteFooter({ locale }: { locale: ContentLocale }) {
+  const version = versionServie();
   const year = new Date().getFullYear();
   const enLabel = labelLang("en", locale);
   const frLabel = labelLang("fr", locale);
   return (
-    <footer className="site-footer">
+    /*
+      LA VERSION SERVIE, EN ATTRIBUTS ET NON EN TEXTE — et les deux choix sont décidés ici.
+
+      OÙ. Le pied de page, donc TOUTES les pages. Le produit n'en rend que deux, et j'ai d'abord
+      voulu l'imiter ; le critère l'interdit : « le SHA servi par L'ADRESSE QU'IL CONSULTE ». Un
+      testeur qui consulte `/tarifs` et ne trouve l'attribut que sur l'accueil n'atteste pas la
+      page qu'il regarde. Le pied de page est déjà partout, donc l'équivalent minimal n'est pas
+      « deux surfaces » mais « la surface commune ».
+
+      EN ATTRIBUTS, PAS EN TEXTE VISIBLE. Le mandat du 25/12 limite la vitrine aux corrections
+      mandatées et interdit toute nouvelle ligne éditoriale. Un attribut de données n'est pas de la
+      copie : il n'ajoute aucun mot lu par un acheteur, et c'est aussi la convention que le produit
+      emploie — un testeur sait déjà où regarder.
+
+      RIEN N'EST RENDU hors déploiement : `versionServie` rend `null` et les trois attributs
+      disparaissent ensemble. Pas de « dev », pas de valeur d'attente.
+    */
+    <footer
+      className="site-footer"
+      {...(version !== null
+        ? {
+            "data-served-commit": version.commit,
+            "data-served-repo": DEPOT_DE_LA_VITRINE,
+            "data-served-at": version.construitLe,
+            ...(version.ref !== null ? { "data-served-ref": version.ref } : {}),
+          }
+        : {})}
+    >
       <div className="site-footer__inner">
         <p className="site-footer__mark">TextOS © {year}</p>
         <nav className="site-footer__nav" aria-label={LAYOUT_STRINGS[locale].legalNavLabel}>
