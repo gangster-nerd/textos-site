@@ -17,6 +17,23 @@ import type { ContentLocale } from "@/lib/i18n/locales";
  * « bientôt »). Les attributs `data-cta-*` portent variante, version et position pour la mesure
  * d'audience, sans donnée personnelle.
  */
+/**
+ * LA LANGUE DE LA PAGE DE DEMANDE, déclarée parce que la route la fixe.
+ *
+ * `/request-measurement` vit dans `app/(en)/`, et son export sert `<html lang="en">`. L'accueil
+ * FRANÇAIS lie pourtant cette page, sous un libellé français — « Demander une mesure ». Sans
+ * déclaration, le lien héritait du `lang="fr"` du document et menait à une page anglaise : il
+ * annonçait une langue fausse, ce qui est pire qu'un lien muet.
+ *
+ * Trouvé par `tests/langue-des-liens.test.ts` dans le profil `editorial:demo` — le seul où cette
+ * variante est rendue. Mes constructions locales, en `production/off`, ne la voyaient pas.
+ *
+ * Elle n'est pas lue dans `LOCALISED_DOCUMENTS` : cette table ne porte que les PAIRES de pages
+ * traduites, et `/request-measurement` n'a pas de contrepartie française. Le fait vient donc du
+ * groupe de routes, nommé ici avec son chemin plutôt que supposé.
+ */
+const LOCALE_DE_LA_DEMANDE = "en" as const;
+
 export function HeroActions({
   productEntry,
   assisted,
@@ -71,6 +88,7 @@ export function HeroActions({
       {assisted !== null && (
         <Link
           className={showEntry ? "hero__secondary" : "content-cta__action"}
+          {...(LOCALE_DE_LA_DEMANDE !== locale ? { lang: LOCALE_DE_LA_DEMANDE } : {})}
           href={assisted.href}
           data-cta-variant={assisted.variant}
           data-cta-version={assisted.version}
