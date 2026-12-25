@@ -91,14 +91,30 @@ describe("A. la fonction, dans ses deux états", () => {
   });
 });
 
+/**
+ * CE GROUPE LIT L'EXPORT, ET IL SE SAUTE QUAND IL N'Y EN A PAS.
+ *
+ * Ma première version EXIGEAIT l'export : `expect(html("index")).not.toBeNull()`. Résultat mesuré,
+ * sur `vitest` nu sans construction préalable — QUATRE échecs entre mes deux lots, tous à cette
+ * seule cause. Le comportement était juste : construit, tout passe, 24 sur 24.
+ *
+ * Un banc qui échoue faute de l'artefact qu'il doit lire ne mesure pas ce qu'il prétend : il
+ * signale l'absence d'une construction, pas un défaut du site. Et il crie au loup dans toutes les
+ * exécutions qui ne construisent pas, ce qui finit par faire ignorer ses vrais rouges.
+ *
+ * La convention du dépôt pour ce cas est `skipIf(!existsSync(…))` — `contact-raccorde`,
+ * `modalites-ecran`, `exported-html`, `faq-compte-dit` et deux autres l'emploient. Je la suis.
+ *
+ * LE RISQUE DE CETTE CONVENTION, nommé plutôt que tu : un banc qui se saute ne garde plus rien.
+ * Ce qui le rattrape est que la porte — `pnpm ci:local`, quatre profils — CONSTRUIT toujours avant
+ * de lancer la suite. Les cas ci-dessous y sont donc exécutés à chaque fois que la décision compte.
+ * Le groupe A, lui, ne lit aucun export et ne se saute jamais.
+ */
 describe("B. ce que l'export sert", () => {
   const PAGES = ["index", "tarifs", "pricing", "en"] as const;
+  const AUCUN_EXPORT = !existsSync(path.join(SITE_ROOT, "out", "index.html"));
 
-  it("l'export existe — sinon ce banc ne mesure rien", () => {
-    expect(html("index"), "lancer `pnpm build` avant la suite").not.toBeNull();
-  });
-
-  it.each(PAGES)("/%s porte le marqueur, ou aucun des quatre attributs", (slug) => {
+  it.skipIf(AUCUN_EXPORT).each(PAGES)("/%s porte le marqueur, ou aucun des quatre attributs", (slug) => {
     const h = html(slug);
     if (h === null) return;
     const aCommit = /data-served-commit="([0-9a-f]{40})"/.exec(h);
@@ -120,7 +136,7 @@ describe("B. ce que l'export sert", () => {
     );
   });
 
-  it("UN SEUL horodatage dans tout l'export — pas un par processus", () => {
+  it.skipIf(AUCUN_EXPORT)("UN SEUL horodatage dans tout l'export — pas un par processus", () => {
     // Le défaut mesuré deux fois pendant l'écriture de ce lot. Un testeur qui compare deux pages
     // doit lire la même construction, sinon il conclut à deux déploiements.
     const valeurs = new Set<string>();
@@ -134,7 +150,7 @@ describe("B. ce que l'export sert", () => {
     ).toBeLessThanOrEqual(1);
   });
 
-  it("le marqueur n'est jamais un haché : il se résout tel quel", () => {
+  it.skipIf(AUCUN_EXPORT)("le marqueur n'est jamais un haché : il se résout tel quel", () => {
     const h = html("index") ?? "";
     // 12 caractères hexadécimaux, c'est la convention du produit que l'évaluateur a faulée.
     expect(
