@@ -146,7 +146,11 @@ export default function Home() {
             produit publie déjà (`textos_about`, étape `measure`) : c'est la formulation la plus
             sûre possible, puisqu'elle est déjà éprouvée et qu'elle porte sa propre limite.
             La traduire aurait créé une seconde vérité française sur le même fait. */}
-        <p className="muted">
+        {/* L'ANCRE DU RENVOI DE LA FAQ. `tabIndex={-1}` n'est pas décoratif : sans lui, un saut
+            d'ancre déplace le défilement mais PAS le focus, et un lecteur d'écran reste où il
+            était. Marc a demandé de « vérifier la compréhension et l'accessibilité du parcours » ;
+            un renvoi qui fait défiler sans amener personne n'a pas rendu le service. */}
+        <p className="muted" id="engine-measured-today" tabIndex={-1}>
           Perplexity is the engine measured today; others are named here only once their capture
           is verified.
         </p>

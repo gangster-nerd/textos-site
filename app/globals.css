@@ -370,6 +370,14 @@ a:hover { text-decoration: underline; }
      et la nav quel que soit l'espace restant. Sans ça, elle se glisserait au bout de la rangée et
      se lirait comme une destination de plus — exactement ce que le composant évite en la sortant
      de la `<nav>`. */
+  /* La cible d'un renvoi d'ancre se signale : sans marque visible, un lecteur qui a sauté ne sait
+     pas où il a atterri. `:target` ne s'applique qu'après le saut, donc rien ne change en lecture
+     normale. `outline` plutôt que `background` : lisible dans les deux thèmes sans en choisir un. */
+  #engine-measured-today:target {
+    outline: 2px solid var(--color-text-secondary);
+    outline-offset: var(--space-2);
+  }
+
   .site-footer__report {
     flex-basis: 100%;
     margin: 0;
