@@ -55,7 +55,13 @@
 //
 // L'entrée vers l'annexe RESTE. La retirer priverait d'un chemin direct celui qui cherche le
 // contrat, et les deux ne disent pas la même chose : l'une présente, l'autre engage.
+//
+// L'IDENTIFIANT DE VERSION est posé sur le `<footer>` lui-même, en ATTRIBUT et non en texte : le
+// mandat du 25/12 interdit toute nouvelle ligne éditoriale, et c'est une donnée de diagnostic, pas
+// une phrase adressée au lecteur. Conséquence assumée, et dite à Marc : il identifie la version
+// pour qui sait le lire, pas pour qui lit la page.
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
+import { revisionServie } from "@/lib/config/version-opaque";
 import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
 import type { ContentLocale } from "@/lib/i18n/locales";
 
@@ -78,8 +84,12 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
   const year = new Date().getFullYear();
   const enLabel = labelLang("en", locale);
   const frLabel = labelLang("fr", locale);
+  // L'ENVIRONNEMENT EST LU ICI, et passé — jamais lu dans le module. C'est ce qui rend les deux
+  // branches de `revisionServie` éprouvables : hors déploiement elle rend `null`, et l'attribut
+  // n'est alors PAS posé. Un attribut vide dirait « version inconnue » au lieu de ne rien dire.
+  const revision = revisionServie(process.env);
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" {...(revision === null ? {} : { "data-served-revision": revision })}>
       <div className="site-footer__inner">
         <p className="site-footer__mark">TextOS © {year}</p>
         <nav className="site-footer__nav" aria-label={LAYOUT_STRINGS[locale].legalNavLabel}>
