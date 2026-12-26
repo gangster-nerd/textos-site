@@ -10,6 +10,7 @@
 // hubs that carry ≥1 four-gate INDEXABLE article, and never surfaces draft
 // targets. The empty-hub state fails cleanly with notFound() in Production.
 
+import { accueilDeLaLocale } from "@/lib/i18n/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -211,7 +212,7 @@ export default async function Page({
         <nav aria-label="Breadcrumb">
           <ol>
             <li>
-              <Link href="/">TextOS</Link>
+              <Link href={accueilDeLaLocale("en")}>TextOS</Link>
             </li>
             <li>
               <Link href="/insights">Insights</Link>

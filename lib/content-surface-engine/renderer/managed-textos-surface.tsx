@@ -8,6 +8,7 @@
 //
 // The managed surface does NOT parse markdown, NOT read files, NOT infer authority.
 
+import { accueilDeLaLocale } from "@/lib/i18n/alternates";
 import React, { type ReactElement, type ReactNode } from "react";
 
 import type { ResolvedContentSurface } from "../contract/resolved-content-surface";
@@ -136,7 +137,13 @@ export function ManagedTextosSurface(props: ManagedSurfaceProps): ReactElement {
         <nav className="cse-surface__breadcrumbs" aria-label="Breadcrumb">
           <ol>
             <li>
-              <a href="/">TextOS</a>
+              {/* LA RACINE DU FIL VA À L'ACCUEIL DE LA LANGUE DE LA SURFACE.
+                  Elle pointait « / » en dur : sur toutes les surfaces anglaises — fiches FAQ,
+                  pages d'auteur, hubs d'insights — le premier maillon renvoyait à l'accueil
+                  FRANÇAIS. Et il héritait du `lang="en"` de la surface, donc il s'annonçait
+                  anglais en menant au français : pire qu'un lien sans langue, puisqu'il en
+                  déclarait une fausse. La paire d'accueil est déclarée une seule fois. */}
+              <a href={accueilDeLaLocale(resolved.language === "fr" ? "fr" : "en")}>TextOS</a>
             </li>
             {breadcrumbInsights ? (
               <li>
