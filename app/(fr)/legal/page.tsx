@@ -50,6 +50,16 @@ export default function LegalIndexPage() {
       <article>
         <h1>Documents légaux</h1>
 
+        {/* `ACQ10-11` — le pied des pages anglaises mène ici, sur un index français. Le lecteur
+            anglophone y apprend, dans SA langue, celle des documents et laquelle fait foi.
+            Rien n'est promis : c'est l'article 19.4 des CGV, cité et lié. L'absence de version
+            anglaise est dite, parce que l'article mentionne une traduction que ce site ne sert pas. */}
+        <p lang="en" data-legal-language-note="">
+          These legal documents are in French, except the privacy policy. No English version of the contract is published
+          on this site. If a translation differs, the French version prevails (
+          <Link href="/legal/cgv">article 19.4 of the terms</Link>).
+        </p>
+
         <ul>
           {servis.map((doc) => (
             <li key={doc.chemin}>
