@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { documentsServis } from "@/lib/legal/documents-legaux";
+import { marqueurDeLangue, documentsServis } from "@/lib/legal/documents-legaux";
 
 // Index des documents légaux. Il ne liste QUE les documents réellement servis par ce site : une
 // page qui annoncerait un document absent serait un mensonge par omission, le même défaut que la
@@ -22,6 +22,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/**
+ * LA LANGUE DE CET INDEX, déclarée ici parce que c'est la page qui la connaît.
+ *
+ * Elle n'est pas déduite du groupe de routes : un composant qui devine sa locale est exactement
+ * ce que ce dépôt corrige ailleurs — `SiteFooter`, `SiteHeader` et `ProductEntryCta` la reçoivent
+ * toutes de l'appelant. Ici l'appelant est la page elle-même.
+ */
+const LANGUE_DE_CET_INDEX = "fr" as const;
+
 /** Précisions propres à un document, affichées après son intitulé. Prose locale, pas une donnée. */
 const PRECISIONS: Readonly<Record<string, React.ReactNode>> = {
   "/legal/cgv": <>— version 2.0, en vigueur le 21 novembre 2026</>,
@@ -31,15 +40,17 @@ const PRECISIONS: Readonly<Record<string, React.ReactNode>> = {
       décrit le contenu exact de chaque offre, et seul ce qui y figure est dû.
     </>
   ),
-  // CE DOCUMENT EST ANGLAIS, ET L'INDEX FRANÇAIS LE DISAIT EN FRANÇAIS SANS LE DIRE.
-  // Mesuré le 21/12/2026 sur l'export : `/privacy` sert `<html lang="en">` et un titre
-  // « Privacy ». Cet index, lui, est `lang="fr"` et annonçait « Politique de confidentialité »
-  // SANS marqueur de langue — le seul lien du site vers une destination étrangère qui ne la
-  // déclarait pas. La langue est désormais portée par la déclaration, et le marqueur en découle.
+  // LE MARQUEUR DE LANGUE N'EST PLUS ICI, ET IL N'AURAIT JAMAIS DÛ Y ÊTRE.
   //
-  // CE QUE CELA NE FAIT PAS : traduire la politique. Il n'existe aucune version française, et en
-  // écrire une serait de la rédaction contractuelle.
-  "/privacy": <>— en anglais</>,
+  // Cette carte portait `"/privacy": <>— en anglais</>` sous un commentaire qui affirmait : « La
+  // langue est désormais portée par la déclaration, et le marqueur en découle. » Il n'en
+  // découlait pas — c'était un littéral indexé par chemin, et le registre portait `langue` pour
+  // les six entrées sans que la page la lise. Changer la déclaration n'aurait rien changé à
+  // l'écran, en silence.
+  //
+  // Il est maintenant DÉRIVÉ, par `marqueurDeLangue`, et un banc éprouve la dérivation dans les
+  // deux sens. Cette carte ne garde que ce qui est vraiment de la prose locale : versions et
+  // renvois d'article, qui ne se déduisent d'aucun champ.
 };
 
 export default function LegalIndexPage() {
@@ -56,6 +67,12 @@ export default function LegalIndexPage() {
               <Link href={doc.chemin as string} lang={doc.langue === "fr" ? undefined : doc.langue}>
                 {doc.intitule}
               </Link>{" "}
+              {/* La langue D'ABORD, la prose locale ensuite : c'est l'information qui décide si
+                  le lecteur peut lire la destination, et elle ne doit pas se perdre en fin de
+                  ligne derrière un renvoi d'article. */}
+              {marqueurDeLangue(doc, LANGUE_DE_CET_INDEX) !== null ? (
+                <>— {marqueurDeLangue(doc, LANGUE_DE_CET_INDEX)} </>
+              ) : null}
               {PRECISIONS[doc.chemin as string]}
             </li>
           ))}
