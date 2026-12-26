@@ -251,7 +251,30 @@ export default function Home() {
         <strong>Where the product stands.</strong> TextOS is in active development. This site
         publishes only what is measured and validated &mdash; every public statement is bound to a
         declared capability and to the evidence behind it. Nothing here describes a feature that is
-        not measured.
+        not measured.{" "}
+        {/* LA RÉSERVE QUE LE FRANÇAIS PORTE ET QUE L'ANGLAIS TAISAIT.
+
+            Mesuré sur la production le 25/12/2026, dans les DEUX graphies : accueil français
+            « bêta » ×3, accueil anglais 0 et 0. Le critère d'`ACQ10-13` dit « sur les deux
+            vitrines ».
+
+            Et l'écart n'est pas qu'un mot manquant. L'accueil français étiquette « Bêta » ses
+            étapes « Agir » et « Publier » ; l'accueil anglais n'a pas ces étapes, mais son
+            chapeau affirme la même capacité — « turns a worthwhile gap into an evidence-backed
+            draft that you review and publish » — HORS du bloc déclaré « Illustrative workflow ».
+            Un lecteur anglophone recevait donc la capacité sans la réserve.
+
+            CE QUI EST ÉCRIT ICI NE S'INVENTE PAS. C'est le régime de l'article 3.3 des CGV —
+            « fournie en l'état, sans engagement de disponibilité ni de maintien ; TextOS peut la
+            modifier ou la retirer à tout moment » — et de l'annexe, qui ajoute qu'aucune ligne de
+            la grille tarifaire ne porte sur une fonction bêta. Rien de plus, aucune date.
+
+            Et la phrase française n'est pas traduite telle quelle : elle dit « les fonctions en
+            bêta sont signalées comme telles », ce qui serait FAUX ici — cette page ne porte aucune
+            étiquette à signaler. Elle nomme donc la fonction concernée au lieu de promettre un
+            étiquetage qui n'existe pas. */}
+        Drafting and publishing are beta features: they are provided as is, may change or be
+        withdrawn, and no plan in the pricing grid covers them.
       </div>
 
       {/* Variante RÉSOLUE, jamais celle demandée : la page rend une décision, elle ne la prend pas. */}
