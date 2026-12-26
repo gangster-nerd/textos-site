@@ -36,11 +36,25 @@
 //
 // `sha256(SHA)[:12]` est la convention que le PRODUIT sert déjà sous `data-served-revision`.
 //
-//   RÉSERVE, et je ne l'écris pas comme vérifiée : je n'ai PAS pu lire l'implémentation du
-//   produit. Le clone dont je dispose est au 03/12/2026, trois semaines avant l'apparition de
-//   l'attribut, et je ne l'écris pas pour aller le chercher. La convention m'a été rapportée par
-//   une autre session. Si le produit en emploie une autre, SEULE LA DÉRIVATION CI-DESSOUS CHANGE —
-//   la forme, les gardes et le rendu tiennent.
+//   LA RÉSERVE EST LEVÉE, le 26/12/2026, et par une mesure. Elle disait : « je n'ai pas pu lire
+//   l'implémentation du produit » — mon clone est au 03/12, trois semaines avant l'apparition de
+//   l'attribut, et je ne l'écris pas pour aller le chercher. J'ai donc demandé à la session qui
+//   détient le dépôt du produit la seule chose qui manquait : les SHA complets correspondant à
+//   deux identifiants servis. Avec eux, j'ai recalculé moi-même, ici.
+//
+//   TROIS PAIRES, TROIS CONCORDANCES : les deux du produit, et celle que sert ce dépôt. L'entrée
+//   est le SHA complet en minuscules, l'algorithme `sha256`, la sortie ses douze premiers
+//   hexadécimaux. Le produit la déclare sous le nom `revisionIdFromSha`, avec pour opérande
+//   `commit_sha_hex_lowercase`.
+//
+//   LA NORMALISATION N'ÉTAIT DONC PAS UNE PRÉCAUTION : c'est l'opérande que le produit nomme. Sur
+//   la même entrée, minuscules et majuscules donnent deux identifiants entièrement différents —
+//   vérifié. Sans elle les deux surfaces divergeraient au premier hébergeur qui change de casse.
+//
+//   LES SHA DU PRODUIT NE SONT PAS ÉCRITS ICI, ni dans le message de ce commit. Ce dépôt est
+//   public, et des identifiants de commit d'un dépôt privé y seraient exactement la métadonnée
+//   interne que la décision de Marc exclut. La vérification a eu lieu ; sa trace publique est
+//   l'aller-retour que `tests/version-opaque.test.ts` rejoue sur CE dépôt.
 //
 // Côté vitrine, `createHash("sha256")` est déjà employé par `lib/config/modalites-produit.ts` et
 // `lib/config/catalogue-produit.ts`. Aucune dépendance ajoutée, aucune infrastructure nouvelle.
