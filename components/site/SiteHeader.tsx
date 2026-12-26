@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { PRODUCT_SIGN_IN_LABEL } from "@/lib/conversion/product-entry";
+import { accueilDeLaLocale } from "@/lib/i18n/alternates";
 import { destinationsPubliques } from "@/lib/i18n/destinations-publiques";
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
 import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
@@ -58,7 +59,12 @@ export function SiteHeader({ locale }: { locale: ContentLocale }) {
   return (
     <header className="site-header">
       <div className="site-header__inner">
-        <Link href="/" className="site-header__mark">
+        {/* LA MARQUE RENVOIE À L'ACCUEIL DE LA LANGUE LUE, et non à « / ».
+            Elle liait `/` en dur : sur /en, /faq, /insights, /authors/… et /404 — toutes
+            anglaises — le contrôle le plus évident de la page éjectait le lecteur vers l'accueil
+            français. La paire `{ fr: "/", en: "/en" }` est déclarée depuis le 13/12 et portait
+            déjà la réponse ; l'en-tête ne la lisait pas. */}
+        <Link href={accueilDeLaLocale(locale)} className="site-header__mark">
           TextOS
         </Link>
         <nav className="site-header__nav" aria-label={LAYOUT_STRINGS[locale].mainNavLabel}>

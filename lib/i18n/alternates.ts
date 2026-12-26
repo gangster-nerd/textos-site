@@ -104,6 +104,35 @@ function entries(): ReadonlyArray<{ id: string; locale: ContentLocale; url: stri
  * Exporté plutôt que lancé à l'import : c'est un test qui doit rougir, pas un build qui doit
  * mourir à la première faute de frappe.
  */
+/**
+ * L'ACCUEIL DE LA LOCALE COURANTE — dérivé de la paire déclarée, jamais écrit à la main.
+ *
+ * CE QUI N'ALLAIT PAS, mesuré le 25/12/2026 par une garde qui lit l'export : `SiteHeader` liait
+ * `href="/"` EN DUR, quelle que soit la langue de la page.
+ *
+ *   /en, /faq, /insights, /authors/…, /404 — toutes anglaises — renvoyaient à l'accueil FRANÇAIS
+ *
+ * **Le contrôle le plus évident de la page éjectait un lecteur anglophone hors de sa vitrine.**
+ * C'est `ACQ10-12`, « aucun parcours commercial anglais continu » — pas là où on le cherchait, et
+ * pas une 404 : une discontinuité au logo, sur toutes les pages anglaises à la fois.
+ *
+ * Le couple `{ fr: "/", en: "/en" }` est déclaré une seule fois, juste au-dessus, et porte déjà
+ * exactement cette information. Il suffisait de la lire.
+ */
+export function accueilDeLaLocale(locale: ContentLocale): string {
+  const accueil = LOCALISED_DOCUMENTS.find((d) => d.id === "homepage");
+  if (accueil === undefined) {
+    throw new Error("la paire d'accueil n'est plus déclarée : l'en-tête ne sait plus où renvoyer");
+  }
+  const url = accueil.urls[locale];
+  if (url === undefined) {
+    // Une locale sans accueil déclaré : rendre « / » par défaut recréerait exactement le défaut
+    // qu'on corrige, en silence et pour la langue suivante.
+    throw new Error(`aucun accueil déclaré pour la locale « ${locale} »`);
+  }
+  return url;
+}
+
 export function localeTreeViolations(): readonly string[] {
   const problems: string[] = [];
   const seenUrls = new Map<string, string>();

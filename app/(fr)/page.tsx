@@ -312,7 +312,14 @@ export default function Accueil() {
       <ProductEntryCta decision={productEntry} locale="fr" />
 
       <p style={{ marginTop: "var(--space-8)" }}>
-        <Link href="/faq">Questions sur la façon dont TextOS mesure (en anglais) &rarr;</Link>
+        {/* `lang="en"` : la destination est anglaise, et la page qui la lie est française.
+            Le texte le DISAIT déjà — « (en anglais) » — mais seulement à un lecteur qui voit.
+            Un lecteur d'écran annonçait la destination avec la prononciation française, et le
+            navigateur n'avait aucun moyen de savoir. Trois autres liens de cette vitrine vers
+            l'anglais portent l'attribut ; celui-ci était le seul à ne l'avoir pas. */}
+        <Link href="/faq" lang="en">
+          Questions sur la façon dont TextOS mesure (en anglais) &rarr;
+        </Link>
       </p>
     </main>
   );
