@@ -65,11 +65,21 @@
 // cette page-ci. C'est l'exception que la règle appelle, pas son contournement : la règle protège
 // les promesses de destination, et il n'y a pas de destination à promettre ici.
 //
-// Mesuré le 26/12/2026 : l'adresse passe d'UNE page servie (`/legal/cgv`) à VINGT. C'est le but —
+// Mesuré le 26/12/2026 : l'adresse passe d'UNE page servie (`/legal/cgv`) à TOUTES — 28 à ce jour. Le but,
 // elle était introuvable d'où l'on rencontre un défaut — mais c'est aussi un changement d'exposition
 // réel, et il appartient à Marc de le connaître plutôt que de le découvrir.
+//
+// L'IDENTIFIANT DE VERSION est posé sur le `<footer>` lui-même, en ATTRIBUT et non en texte : le
+// mandat du 25/12 interdit toute nouvelle ligne éditoriale, et c'est une donnée de diagnostic, pas
+// une phrase adressée au lecteur. Conséquence assumée, et dite à Marc : il identifie la version
+// pour qui sait le lire, pas pour qui lit la page.
+//
+// LES DEUX TIENNENT ENSEMBLE SUR CE COMPOSANT, et c'est voulu : le pied est la seule surface
+// présente sur chaque page. Qui constate un défaut y trouve À QUI écrire, et SUR QUOI porte son
+// signalement. Séparés, chacun manquerait la moitié de « identifier la version et la voie ».
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
 import { voieDeCorrection } from "@/lib/legal/voie-de-correction";
+import { revisionServie } from "@/lib/config/version-opaque";
 import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
 import type { ContentLocale } from "@/lib/i18n/locales";
 
@@ -93,8 +103,12 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
   const enLabel = labelLang("en", locale);
   const frLabel = labelLang("fr", locale);
   const voie = voieDeCorrection(locale);
+  // L'ENVIRONNEMENT EST LU ICI, et passé — jamais lu dans le module. C'est ce qui rend les deux
+  // branches de `revisionServie` éprouvables : hors déploiement elle rend `null`, et l'attribut
+  // n'est alors PAS posé. Un attribut vide dirait « version inconnue » au lieu de ne rien dire.
+  const revision = revisionServie(process.env);
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" {...(revision === null ? {} : { "data-served-revision": revision })}>
       <div className="site-footer__inner">
         <p className="site-footer__mark">TextOS © {year}</p>
         <nav className="site-footer__nav" aria-label={LAYOUT_STRINGS[locale].legalNavLabel}>
