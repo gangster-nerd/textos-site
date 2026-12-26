@@ -85,12 +85,17 @@ describe("B bis. le registre dit vrai — ancrage HORS du registre", () => {
     expect(docsAvecPage.length).toBeGreaterThan(0);
   });
 
-  it.each(docsAvecPage.map((d) => [d.intitule, d] as const))(
+  // IL SE SAUTE, IL NE PASSE PAS À VIDE. Une première version rendait `return` quand l'export
+  // manquait : le cas s'affichait VERT en ne mesurant rien, ce qui est précisément ce que je
+  // reproche à un banc sauté en silence. Un saut se voit dans le compte ; un `return` non.
+  it.skipIf(!existsSync(path.join(SITE_ROOT, "out", "legal.html"))).each(
+    docsAvecPage.map((d) => [d.intitule, d] as const),
+  )(
     "« %s » : la langue déclarée est celle que sa page sert",
     (_nom, doc) => {
       const slug = (doc.chemin as string).replace(/^\//, "");
       const f = path.join(SITE_ROOT, "out", `${slug}.html`);
-      if (!existsSync(f)) return; // pas d'export : le groupe A couvre la logique
+      if (!existsSync(f)) return;
       const lang = /<html[^>]*\blang="([^"]+)"/.exec(readFileSync(f, "utf8"))?.[1];
       expect(lang, `${doc.chemin} ne déclare aucune langue dans <html>`).toBeDefined();
       expect(
@@ -101,14 +106,24 @@ describe("B bis. le registre dit vrai — ancrage HORS du registre", () => {
   );
 });
 
+/**
+ * CE GROUPE LIT L'EXPORT, ET IL SE SAUTE QUAND IL N'Y EN A PAS.
+ *
+ * Ma première version EXIGEAIT l'export. Mesuré sur `vitest` nu, sans construction préalable :
+ * QUATRE échecs entre mes deux lots du jour, tous à cette seule cause. Construit, tout passe.
+ *
+ * Un banc qui échoue faute de l'artefact qu'il doit lire ne mesure pas ce qu'il prétend — il
+ * signale l'absence d'une construction, pas un défaut du site.
+ *
+ * Convention du dépôt : `skipIf(!existsSync(…))`, employée par six autres bancs. Son risque est
+ * qu'un banc sauté ne garde plus rien ; ce qui le rattrape est que la porte CONSTRUIT toujours
+ * avant de lancer la suite. Les groupes A et B bis ne lisent pas l'index et ne se sautent pas.
+ */
 describe("B. ce que l'index sert", () => {
   const texte = texteServi();
+  const AUCUN_EXPORT = texte === null;
 
-  it("l'export existe — sinon ce banc ne mesure rien", () => {
-    expect(texte, "lancer `pnpm build` avant la suite : ce banc lit out/legal.html").not.toBeNull();
-  });
-
-  it("chaque document servi en langue étrangère porte son marqueur", () => {
+  it.skipIf(AUCUN_EXPORT)("chaque document servi en langue étrangère porte son marqueur", () => {
     const t = texte ?? "";
     const manquants = documentsServis()
       .filter((d) => marqueurDeLangue(d, LANGUE_DE_L_INDEX) !== null)
@@ -120,7 +135,7 @@ describe("B. ce que l'index sert", () => {
     ).toEqual([]);
   });
 
-  it("il y a EXACTEMENT autant de marqueurs que de documents étrangers", () => {
+  it.skipIf(AUCUN_EXPORT)("il y a EXACTEMENT autant de marqueurs que de documents étrangers", () => {
     // CE CAS A ÉTÉ ÉCRIT DEUX FOIS, et la première version ne mesurait rien.
     //
     // Elle cherchait `intitulé — en français` : un marqueur superflu ajouté AILLEURS sur la ligne
@@ -142,7 +157,7 @@ describe("B. ce que l'index sert", () => {
     ).toBe(attendus);
   });
 
-  it("l'index ne dit RIEN de la valeur juridique d'une version", () => {
+  it.skipIf(AUCUN_EXPORT)("l'index ne dit RIEN de la valeur juridique d'une version", () => {
     // La frontière que je ne franchis pas : dire la langue n'est pas rédiger une disposition.
     const interdits =
       /\b(fait foi|prévaut|version de référence|seule version|traduction officielle|valeur juridique|en cas de divergence)\b/i;
