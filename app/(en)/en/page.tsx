@@ -139,7 +139,8 @@ export default function Home() {
         <p className="lede">
           It measures where a brand is absent, present or cited, helps identify which gaps
           matter, and &mdash; as shown below &mdash; turns a worthwhile gap into an
-          evidence-backed draft that you review and publish.
+          evidence-backed draft that you review and publish.{" "}
+          <span className="data-label">Beta</span>
         </p>
                 {/* Même décision de Marc, même jour. L'anglais est repris MOT POUR MOT de ce que le
             produit publie déjà (`textos_about`, étape `measure`) : c'est la formulation la plus
@@ -273,6 +274,10 @@ export default function Home() {
             bêta sont signalées comme telles », ce qui serait FAUX ici — cette page ne porte aucune
             étiquette à signaler. Elle nomme donc la fonction concernée au lieu de promettre un
             étiquetage qui n'existe pas. */}
+        {/* CETTE PHRASE DÉFINIT L'ÉTIQUETTE POSÉE DANS LE HÉROS. Les deux se tiennent : une
+            étiquette « Beta » sans définition ne dirait pas ce qu'elle restreint, et une
+            définition à 130 lignes de la promesse arrive trop tard pour celui qui ne lit que
+            le haut. C'est l'écart que la parité avec le français demandait de fermer. */}
         Drafting and publishing are beta features: they are provided as is, may change or be
         withdrawn, and no plan in the pricing grid covers them.
       </div>
