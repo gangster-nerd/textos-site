@@ -55,7 +55,21 @@
 //
 // L'entrée vers l'annexe RESTE. La retirer priverait d'un chemin direct celui qui cherche le
 // contrat, et les deux ne disent pas la même chose : l'une présente, l'autre engage.
+//
+// LA VOIE DE CORRECTION EST HORS DE LA NAV, et ce n'est pas une question de mise en page. La règle
+// de ce fichier est « le libellé suit SA PAGE ». Un `mailto:` n'a pas de page : il n'a ni titre
+// dont hériter, ni langue propre, et le marquer `lang` n'aurait aucun sens. Le ranger parmi des
+// destinations le ferait relire comme l'une d'elles — un lien de plus dont on attend une page.
+//
+// Son libellé, lui, suit le DOCUMENT et non une destination, parce qu'il s'adresse au lecteur de
+// cette page-ci. C'est l'exception que la règle appelle, pas son contournement : la règle protège
+// les promesses de destination, et il n'y a pas de destination à promettre ici.
+//
+// Mesuré le 26/12/2026 : l'adresse passe d'UNE page servie (`/legal/cgv`) à VINGT. C'est le but —
+// elle était introuvable d'où l'on rencontre un défaut — mais c'est aussi un changement d'exposition
+// réel, et il appartient à Marc de le connaître plutôt que de le découvrir.
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
+import { voieDeCorrection } from "@/lib/legal/voie-de-correction";
 import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
 import type { ContentLocale } from "@/lib/i18n/locales";
 
@@ -78,6 +92,7 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
   const year = new Date().getFullYear();
   const enLabel = labelLang("en", locale);
   const frLabel = labelLang("fr", locale);
+  const voie = voieDeCorrection(locale);
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
@@ -90,6 +105,12 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
           <a href="/methodology/authority-presence" lang={enLabel}>Methodology</a>
           <a href="/faq" lang={enLabel}>FAQ</a>
         </nav>
+        {voie === null ? null : (
+          <p className="site-footer__report" data-report-path="">
+            {voie.libelle}{" "}
+            <a href={voie.href}>{voie.adresse}</a>
+          </p>
+        )}
       </div>
     </footer>
   );

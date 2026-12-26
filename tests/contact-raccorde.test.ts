@@ -170,15 +170,42 @@ describe("C. ce qui est servi, et les trois comptes qu'il ne faut pas confondre"
     if (existsSync(TXT)) expect(compterMarqueurs(readFileSync(TXT, "utf8")), "occurrences dans cgv.txt").toBe(0);
   });
 
+  // LA PORTÉE A ÉTÉ RESSERRÉE LE 26/12/2026, et c'est une correction de MESURE, pas de seuil.
+  //
+  // Ce banc comptait l'adresse sur la page ENTIÈRE et attribuait chaque occurrence à un emploi du
+  // contrat. Tant que la page ne la portait qu'au titre du contrat, les deux comptes coïncidaient.
+  // `site/voie-de-correction` ajoute un pied de page qui la sert sur les 28 pages : le total passe
+  // à six, et le banc a rougi. Il avait raison de rougir — son énoncé était devenu faux.
+  //
+  // CE QU'IL NE FALLAIT PAS FAIRE : écrire `6`. Le banc serait repassé au vert tout en cessant de
+  // tenir ce qu'il garde — avec un seuil de six, un marqueur du contrat laissé NON RÉSOLU (donc
+  // quatre emplois servis) plus le pied et une occurrence ajoutée ailleurs feraient toujours six.
+  // Le compte doit rester celui des EMPLOIS DU CONTRAT, mesuré là où le contrat est rendu.
+  //
+  // Le pied n'est donc pas exclu en silence : sa contribution est comptée à part, et elle vaut
+  // exactement un. Une faute qui l'y dupliquerait rougirait ici.
   test.skipIf(!existsSync(HTML))("l'adresse décidée est servie, et autant de fois que le contrat l'emploie", () => {
     const html = readFileSync(HTML, "utf8");
-    const visible = html
-      .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ")
-      .replace(/<[^>]+>/g, " ");
+    const dépouiller = (x: string) =>
+      x
+        .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ")
+        .replace(/<[^>]+>/g, " ");
+    const pied = /<footer[^>]*>[\s\S]*?<\/footer>/g;
     const adresse = CONTACT_DU_CONTRAT as string;
+    const compter = (x: string) => x.split(adresse).length - 1;
+
+    const corpsDuContrat = dépouiller(html.replace(pied, " "));
     expect(
-      visible.split(adresse).length - 1,
-      `l'adresse doit être servie ${EMPLOIS_DU_CONTACT.length} fois, une par emploi déclaré`,
+      compter(corpsDuContrat),
+      `l'adresse doit être servie ${EMPLOIS_DU_CONTACT.length} fois DANS LE CONTRAT, une par emploi déclaré`,
     ).toBe(EMPLOIS_DU_CONTACT.length);
+
+    const piedsRendus = html.match(pied) ?? [];
+    const [premierPied] = piedsRendus;
+    expect(piedsRendus.length, "le document ne rend pas exactement un pied de page").toBe(1);
+    expect(
+      compter(dépouiller(premierPied ?? "")),
+      "le pied de page doit servir l'adresse une fois et une seule",
+    ).toBe(1);
   });
 });

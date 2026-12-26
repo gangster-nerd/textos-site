@@ -28,6 +28,19 @@ export interface LayoutStrings {
   /** Nom de la langue DANS cette langue (endonyme) — « Français », jamais « French ». */
   endonym: string;
   /**
+   * Libellé de la VOIE DE CORRECTION, séparateur compris (typographie de la locale : espace
+   * insécable avant le deux-points en français, pas en anglais).
+   *
+   * Il ne contient PAS l'adresse : elle est lue depuis `CONTACT_DU_CONTRAT`, sa déclaration
+   * unique, par `lib/legal/voie-de-correction.ts`. L'écrire ici en ferait une seconde copie
+   * qu'aucun test ne compare — la faute que `LOCALISED_DOCUMENTS` a corrigée pour `hreflang`.
+   *
+   * Il est VOLONTAIREMENT PLUS ÉTROIT que la clause contractuelle qu'il ouvre : l'art. 19.3 des
+   * CGV couvre toute notification, ce libellé ne parle que de signaler une erreur. Promettre
+   * moins que le contrat est sans risque ; promettre plus ne l'est pas.
+   */
+  reportError: string;
+  /**
    * Phrase de la SUGGESTION, écrite DANS cette langue, affichée quand c'est CETTE locale que le
    * navigateur du visiteur préfère. Elle est en langue cible et non en langue de la page : la
    * personne à qui elle s'adresse lit cette langue-là, et une phrase française proposant
@@ -45,6 +58,7 @@ export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
     legalNavLabel: "Informations légales",
     localeSwitcherLabel: "Langue",
     endonym: "Français",
+    reportError: "Signaler une erreur sur ce site\u00a0:",
     alsoAvailable: "Cette page existe aussi en français.",
   },
   en: {
@@ -53,6 +67,7 @@ export const LAYOUT_STRINGS: Record<ContentLocale, LayoutStrings> = {
     legalNavLabel: "Legal",
     localeSwitcherLabel: "Language",
     endonym: "English",
+    reportError: "Report an error on this site:",
     alsoAvailable: "This page is also available in English.",
   },
 };
