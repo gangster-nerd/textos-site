@@ -65,7 +65,7 @@
 // cette page-ci. C'est l'exception que la règle appelle, pas son contournement : la règle protège
 // les promesses de destination, et il n'y a pas de destination à promettre ici.
 //
-// Mesuré le 26/12/2026 : l'adresse passe d'UNE page servie (`/legal/cgv`) à VINGT. C'est le but —
+// Mesuré le 26/12/2026 : l'adresse passe d'UNE page servie (`/legal/cgv`) à TOUTES — 28 à ce jour. Le but,
 // elle était introuvable d'où l'on rencontre un défaut — mais c'est aussi un changement d'exposition
 // réel, et il appartient à Marc de le connaître plutôt que de le découvrir.
 import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
