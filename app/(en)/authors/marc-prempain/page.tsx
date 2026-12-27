@@ -3,6 +3,7 @@
 // Publisher = Organization TextOS (urn:textos:org).
 
 import { insightsMontrable } from "@/lib/content/insights-visibles";
+import { accueilDeLaLocale } from "@/lib/i18n/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -64,7 +65,7 @@ export default function AuthorPage() {
         <nav aria-label="Breadcrumb">
           <ol>
             <li>
-              <Link href="/">TextOS</Link>
+              <Link href={accueilDeLaLocale("en")}>TextOS</Link>
             </li>
             <li>Authors</li>
             <li aria-current="page">{name}</li>

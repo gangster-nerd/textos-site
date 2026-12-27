@@ -1,3 +1,4 @@
+import { accueilDeLaLocale } from "@/lib/i18n/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Markdown from "react-markdown";
@@ -119,7 +120,7 @@ export default async function Page({
           <p className="data-label">Related</p>
           <ul>
             <li>
-              <Link href="/">how TextOS measures authority presence</Link>
+              <Link href={accueilDeLaLocale("en")}>how TextOS measures authority presence</Link>
             </li>
             <li>
               <Link href="/methodology/authority-presence">How Authority Presence is measured</Link>

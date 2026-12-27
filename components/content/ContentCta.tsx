@@ -29,6 +29,20 @@ type ContentCtaProps = {
 // le composant sur une autre route ou dans un autre template.
 //
 // Jamais de bouton grisé, jamais de « coming soon », jamais de lien mort : `null` ne rend rien.
+/**
+ * LA LANGUE DES DESTINATIONS DE CTA, par route servie.
+ *
+ * Le registre des variantes porte une `destination`, pas sa langue. Elle est pourtant fixée par le
+ * groupe de routes : `/request-measurement` est sous `app/(en)/` et son export sert `lang="en"`.
+ *
+ * Une destination absente de cette table ne reçoit AUCUN marqueur : on ne devine pas la langue
+ * d'une page qu'on n'a pas établie. `tests/langue-des-liens.test.ts` rougit si une destination
+ * servie dans une autre langue y manque — c'est lui qui force le passage ici.
+ */
+const LOCALE_DES_DESTINATIONS: Readonly<Record<string, ContentLocale>> = {
+  "/request-measurement": "en",
+};
+
 export function ContentCta({ variant, contentId, position, locale }: ContentCtaProps) {
   if (variant === null) return null;
 
@@ -54,7 +68,19 @@ export function ContentCta({ variant, contentId, position, locale }: ContentCtaP
     >
       <p className="content-cta__title">{definition.title[locale]}</p>
       <p className="content-cta__body">{definition.body[locale]}</p>
-      <a className="content-cta__action" href={definition.destination}>
+      {/* LA LANGUE DE LA DESTINATION, quand elle diffère de celle du document.
+          `/request-measurement` vit dans `app/(en)/` et sert `lang="en"` ; ce bloc est rendu aussi
+          sur l'accueil FRANÇAIS, sous un libellé français. Sans déclaration, le lien héritait du
+          `lang="fr"` du document et menait à une page anglaise : il annonçait une langue fausse.
+          `LOCALE_DES_DESTINATIONS` nomme le fait au lieu de le supposer. */}
+      <a
+        className="content-cta__action"
+        {...(LOCALE_DES_DESTINATIONS[definition.destination] !== undefined &&
+        LOCALE_DES_DESTINATIONS[definition.destination] !== locale
+          ? { lang: LOCALE_DES_DESTINATIONS[definition.destination] }
+          : {})}
+        href={definition.destination}
+      >
         {definition.primaryLabel[locale]}
       </a>
       {definition.disclaimer ? (

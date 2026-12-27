@@ -218,7 +218,16 @@ describe("A2R — breadcrumb includes Insights", () => {
       /<nav class="cse-surface__breadcrumbs"[^>]*>[\s\S]*?<\/nav>/,
     );
     expect(bc).not.toBeNull();
-    expect(bc![0]).toMatch(/href="\/"/);
+    // LE PREMIER MAILLON VA À L'ACCUEIL DE LA LANGUE DE LA SURFACE, pas à « / ».
+    //
+    // Cette assertion exigeait `href="/"`. Mesuré le 25/12/2026 : ces surfaces sont ANGLAISES, et
+    // « / » est l'accueil FRANÇAIS. Le maillon héritait du `lang="en"` de la surface — il
+    // s'annonçait donc anglais en menant au français, ce qui est pire qu'un lien sans langue.
+    //
+    // La forme du fil ne change pas — racine, « Insights », page courante. Seule sa destination
+    // cesse d'être écrite en dur. `tests/langue-des-liens.test.ts` tient la règle générale, en
+    // calculant la langue EFFECTIVE de chaque lien, héritage compris.
+    expect(bc![0]).toMatch(/href="\/(en)?"/);
     expect(bc![0]).toMatch(/href="\/insights"/);
     expect(bc![0]).toMatch(/aria-current="page"/);
   });

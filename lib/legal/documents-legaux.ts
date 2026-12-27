@@ -86,6 +86,57 @@ export const DOCUMENTS_LEGAUX: readonly DocumentLegal[] = [
   },
 ];
 
+/**
+ * LA LANGUE D'UN DOCUMENT, DITE PAR L'INDEX QUI LE LISTE.
+ *
+ * `ACQ10-11`. Mesuré le 25/12/2026 sur la production servie : `/legal` annonçait « en anglais »
+ * pour `/privacy` et la langue d'AUCUN autre document. Un lecteur anglophone qui ouvre l'index ne
+ * savait pas qu'il allait tomber sur du français.
+ *
+ * ─── CE QUI N'ALLAIT PAS, ET CE N'EST PAS CE QUE JE CROYAIS ────────────────────────────────────
+ *
+ * Le marqueur existait, mais il était un LITTÉRAL de la page, indexé par chemin :
+ *
+ *     "/privacy": <>— en anglais</>
+ *
+ * Et le commentaire qui l'accompagnait écrivait : « La langue est désormais portée par la
+ * déclaration, et le marqueur en découle. » **Il n'en découlait pas.** Le registre portait déjà
+ * `langue` pour les six entrées ; la page ne la lisait pas. Un commentaire affirmait une
+ * dérivation que le code ne faisait pas — changer `langue` ici n'aurait rien changé à l'écran,
+ * en silence.
+ *
+ * ─── CE QUE CETTE FONCTION FAIT, ET CE QU'ELLE N'ÉCRIT PAS ─────────────────────────────────────
+ *
+ * Elle dit DANS QUELLE LANGUE un document est servi. Rien d'autre. Pas ce que vaut juridiquement
+ * une version, pas laquelle fait foi, pas qu'une traduction existe : ce seraient des dispositions
+ * contractuelles, et leur rédaction est externalisée depuis le 23/12.
+ *
+ * Un document servi dans la langue de l'index ne reçoit AUCUN marqueur : sur un index français,
+ * annoncer qu'un document est en français est du bruit, et le bruit cache le signal — c'est la
+ * seule mention étrangère qui doit se voir.
+ */
+export const NOM_DES_LANGUES: Readonly<Record<DocumentLegal["langue"], Readonly<Record<DocumentLegal["langue"], string>>>> = {
+  // Clé extérieure : la langue de L'INDEX. Clé intérieure : celle du DOCUMENT.
+  // Un seul index existe aujourd'hui, le français ; le jour où un index anglais est servi, il
+  // lira sa propre ligne, et son absence ferait rougir `tests/langue-des-documents.test.ts`.
+  fr: { fr: "en français", en: "en anglais" },
+  en: { fr: "in French", en: "in English" },
+};
+
+/**
+ * Le marqueur de langue d'un document, ou `null` quand il est dans la langue de l'index.
+ *
+ * Rien n'est codé en dur dans la page : changer `langue` dans le registre change l'écran, et un
+ * banc l'éprouve dans les deux sens.
+ */
+export function marqueurDeLangue(
+  doc: DocumentLegal,
+  langueDeLIndex: DocumentLegal["langue"],
+): string | null {
+  if (doc.langue === langueDeLIndex) return null;
+  return NOM_DES_LANGUES[langueDeLIndex][doc.langue];
+}
+
 /** Les documents que l'index a le droit d'annoncer comme atteignables. */
 export function documentsServis(): readonly DocumentLegal[] {
   return DOCUMENTS_LEGAUX.filter((d) => d.etat === "servi");
