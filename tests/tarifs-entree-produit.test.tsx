@@ -107,7 +107,10 @@ describe("C. la surface ne décide rien", () => {
     const ouvert = rendu("fr", OUVERTE).html();
     const ferme = rendu("fr", FERMEE).html();
     expect(ouvert).not.toBe(ferme);
-    expect(ferme).not.toContain("auth/start");
+    // La décision fermée ne montre jamais l'entrée libre, quel que soit le mode de la construction.
+    expect(ferme).not.toContain("intent=measure");
+    expect(ferme).not.toContain("data-product-entry");
+    if (process.env.CONVERSION_MODE !== "sign_in") expect(ferme).not.toContain("auth/start");
   });
 });
 

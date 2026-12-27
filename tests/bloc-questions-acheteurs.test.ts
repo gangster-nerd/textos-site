@@ -111,6 +111,13 @@ describe("C. il ne promet rien, et ne porte aucun des deux CTA conditionnés", (
     // Si « Découvrir TextOS » devait un jour mener au produit, ce cas le dirait : il garde le
     // fait sur lequel repose l'absence du CTA, pas seulement l'absence du libellé.
     const html = readFileSync(path.join(OUT, fichier), "utf8");
+    if (process.env.CONVERSION_MODE === "sign_in") {
+      // ACCÈS SUR DEMANDE : la connexion est servie, l'entrée libre jamais.
+      const intentions = [...html.matchAll(/\/auth\/start\?intent=([a-z_]+)/gu)].map((m) => m[1]);
+      expect(intentions).toContain("sign_in");
+      expect(intentions).not.toContain("measure");
+      return;
+    }
     expect(html).not.toContain("/auth/start");
   });
 });

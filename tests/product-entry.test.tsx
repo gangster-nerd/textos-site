@@ -114,6 +114,11 @@ describe("entrée self-serve — état réel du site", () => {
     () => {
       // Le témoin qui compte vraiment. Si ce cas rougit sans que `PRODUCT_ENTRY_URL` ait été posée
       // délibérément, une entrée commerciale vient d'apparaître sur la vitrine sans décision.
+      if (process.env.CONVERSION_MODE === "sign_in") {
+        // Posée délibérément pour la CONNEXION : l'entrée libre, elle, ne rend toujours pas.
+        expect(readFileSync(HOME_HTML, "utf8")).not.toContain("intent=measure");
+        return;
+      }
       expect(process.env.PRODUCT_ENTRY_URL ?? "", "PRODUCT_ENTRY_URL est posée dans cette construction").toBe("");
       expect(readFileSync(HOME_HTML, "utf8")).not.toContain("data-product-entry");
     },
