@@ -26,6 +26,22 @@ const MATURITY_LABEL: Partial<Record<NonNullable<CapabilityDeclaration["implemen
   implemented_schema_only: "Schema only — no runtime behaviour yet.",
 };
 
+/**
+ * `ACQ10-13` : l'étiquette suit AUSSI l'axe de publication. Mesuré le 27/12/2026 : les pages de
+ * méthode disaient « not yet a marketed capability » de capacités que ce registre et le manifeste du
+ * produit déclarent `public_marketable`, et que les offres vendent. L'état technique seul ne sait pas
+ * ce qui est commercialisé.
+ */
+export function maturityLabelFor(declaration: CapabilityDeclaration): string | undefined {
+  if (declaration.implementationStatus === null) return undefined;
+  if (declaration.implementationStatus === "implemented") {
+    if (declaration.publicationStatus === "public_marketable") return "Available in the product.";
+    if (declaration.publicationStatus === "public_beta")
+      return "Beta — provided as is, and may change or be withdrawn.";
+  }
+  return MATURITY_LABEL[declaration.implementationStatus];
+}
+
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function runGates(fm: ContentFrontmatter, slug: string) {
@@ -123,11 +139,7 @@ export function runGates(fm: ContentFrontmatter, slug: string) {
   const maturityLabels = [
     ...new Set(
       capabilities
-        .map((cap) =>
-          cap.declaration.implementationStatus
-            ? MATURITY_LABEL[cap.declaration.implementationStatus]
-            : undefined
-        )
+        .map((cap) => maturityLabelFor(cap.declaration))
         .filter((label): label is string => Boolean(label))
     ),
   ];
