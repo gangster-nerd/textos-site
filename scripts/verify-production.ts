@@ -4,7 +4,7 @@ import { listInsightEntries } from "../lib/content-surface-engine/site-integrati
 import { deliveryEnvironment, verifyProductionExport } from "./delivery-certification";
 
 const conversion = process.env.CONVERSION_MODE ?? "off";
-if (conversion !== "off" && conversion !== "demo") throw new Error("production certification requires off or demo");
+if (conversion !== "off" && conversion !== "entry" && conversion !== "demo") throw new Error("production certification requires off, entry or demo");
 const env = deliveryEnvironment(process.env, "production", conversion);
 for (const dir of ["out", ".next"]) fs.rmSync(dir, { recursive: true, force: true });
 for (const command of ["typecheck", "build", "validate:jsonld"]) {

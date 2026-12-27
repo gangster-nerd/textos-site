@@ -21,8 +21,8 @@ if (!runtime.nodeMatch)
 
 const args = process.argv.slice(2);
 const selected = args.length === 2 && args[0] === "--conversion" ? args[1] : null;
-if (args.length && selected !== "off" && selected !== "demo") throw new Error("usage: verify:delivery [--conversion off|demo]");
-const conversions: Conversion[] = selected ? [selected as Conversion] : ["off", "demo"];
+if (args.length && selected !== "off" && selected !== "entry" && selected !== "demo") throw new Error("usage: verify:delivery [--conversion off|entry|demo]");
+const conversions: Conversion[] = selected ? [selected as Conversion] : ["off", "entry", "demo"];
 const output = path.resolve(".artifacts", "local-ci", source.sha);
 fs.mkdirSync(output, { recursive: true });
 const runRoot = fs.mkdtempSync(path.join(output, "run-"));

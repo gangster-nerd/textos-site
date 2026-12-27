@@ -8,10 +8,15 @@
 // directe : la bascule démo → production est un changement de CONFIGURATION, pas de contenu.
 // Aucun Markdown, aucune copy, aucun composant ne change entre les deux.
 
-/** `off` = rien de visible · `demo` = parcours complet, soumission simulée · `live` = collecte réelle. */
-export type ConversionMode = "off" | "demo" | "live";
+/**
+ * `entry` (27/12/2026, préparation de l'inscription gratuite) : l'entrée vers le produit est rendue, et RIEN d'autre —
+ * ni CTA du registre, ni formulaire. Sans ce mode, ouvrir l'entrée imposait `demo`, donc un formulaire de mesure à
+ * soumission simulée en production, ou `live`, donc une collecte. `off` reste le coupe-circuit de tout, entrée comprise.
+ */
+/** `off` = rien de visible · `entry` = entrée produit seule · `demo` = parcours complet, soumission simulée · `live` = collecte réelle. */
+export type ConversionMode = "off" | "entry" | "demo" | "live";
 
-const MODES: readonly ConversionMode[] = ["off", "demo", "live"];
+const MODES: readonly ConversionMode[] = ["off", "entry", "demo", "live"];
 
 /**
  * Variables exigées en mode `live`. Leur absence fait ÉCHOUER LE BUILD : le mode live ne peut donc
@@ -54,7 +59,8 @@ export interface LegalNotice {
 
 export const conversionConfig = {
   mode,
-  isOff: mode === "off",
+  /** Aucun CTA de registre ni formulaire : vrai en `off` ET en `entry` (qui ne porte que l'entrée produit). */
+  isOff: mode === "off" || mode === "entry",
   isDemo: mode === "demo",
   isLive: mode === "live",
   /** Endpoint du sous-traitant — renseigné en `live` seulement. `null` partout ailleurs. */

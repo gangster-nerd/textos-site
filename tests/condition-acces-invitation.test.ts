@@ -141,7 +141,12 @@ describe.each(PAGES)("B. ce que la page /$slug sert", ({ slug, locale }) => {
       return;
     }
 
-    expect(phrase, "une entrée est servie alors que la porte est déclarée ouverte").not.toBeNull();
+    if (phrase === null) {
+      // Porte déclarée OUVERTE : aucune restriction ne subsiste, ni son marqueur ni sa phrase.
+      expect(h, `condition encore servie sur /${slug} porte ouverte`).not.toContain("data-access-condition");
+      expect(h).not.toContain(PRODUCT_ACCESS_CONDITION[locale]);
+      return;
+    }
     expect(h, `la condition n'est pas servie sur /${slug}`).toContain(phrase as string);
 
     if (entree !== -1) {

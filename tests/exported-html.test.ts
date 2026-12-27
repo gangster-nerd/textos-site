@@ -45,6 +45,17 @@ describe("CTA de la page d'accueil (post-build)", () => {
     }
   );
 
+  test.skipIf(!existsSync(HOME_HTML))("mode entry : l'entrée produit seule, ni formulaire ni lien vers la demande de mesure", () => {
+    if (conversionConfig.mode !== "entry" || !process.env.PRODUCT_ENTRY_URL) return;
+    for (const page of ["index.html", "en.html"]) {
+      const html = readFileSync(path.join(OUT, page), "utf8");
+      expect(html.match(/data-product-entry(?=[ =>])/g) ?? []).toHaveLength(1);
+      expect(html).toContain("data-entry-hero");
+      expect(html).not.toContain('data-cta-variant="measurement_request"');
+      expect(html).not.toContain('href="/request-measurement"');
+    }
+  });
+
   test.skipIf(!existsSync(HOME_HTML))("mode off : aucun CTA sur la page d'accueil", () => {
     if (conversionConfig.mode !== "off") return;
     const html = readFileSync(HOME_HTML, "utf8");

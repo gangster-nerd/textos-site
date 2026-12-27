@@ -3,7 +3,7 @@ import path from "node:path";
 import { load } from "cheerio";
 
 export type DeliveryMode = "editorial" | "production";
-export type Conversion = "off" | "demo";
+export type Conversion = "off" | "entry" | "demo";
 export interface SourceIdentity { sha: string; tree: string }
 export interface ModeReceipt extends SourceIdentity {
   mode: DeliveryMode;
@@ -62,7 +62,7 @@ export function assessDelivery(source: SourceIdentity, conversions: readonly Con
   const failures: string[] = [];
   if (!/^[a-f0-9]{40}$/.test(source.sha) || !/^[a-f0-9]{40}$/.test(source.tree)) failures.push("invalid_source");
   const required = conversions.flatMap(c => ["editorial", "production"].map(m => `${m}:${c}`));
-  if (!required.length || new Set(required).size !== required.length || conversions.some(c => c !== "off" && c !== "demo")) failures.push("invalid_profiles");
+  if (!required.length || new Set(required).size !== required.length || conversions.some(c => c !== "off" && c !== "entry" && c !== "demo")) failures.push("invalid_profiles");
   if (receipts.length !== required.length) failures.push("missing_or_extra_profile");
   const workspaces = new Set<string>();
   for (const key of required) {

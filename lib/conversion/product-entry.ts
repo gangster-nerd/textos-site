@@ -225,7 +225,10 @@ export const ENTRY_HANDOFF_PLAN_PARAM = "plan";
  * Et elle emprunte le verbe du produit — « s'ouvre sur invitation », « un accès vous sera OUVERT
  * sur invitation » — plutôt que « réservé », qui dirait une exclusivité que personne n'a décidée.
  */
-export const ACCES_PRODUIT_SUR_INVITATION = true;
+// BASCULÉ LE 27/12/2026 — Marc a demandé de PRÉPARER l'inscription gratuite ouverte au public. Ce commit ne s'intègre
+// et ne se publie qu'avec l'ouverture réelle côté produit (création libre + admission de tous), sur son second accord :
+// publié avant, il tairait une condition encore vraie.
+export const ACCES_PRODUIT_SUR_INVITATION: boolean = false;
 
 /**
  * LA PHRASE, ÉCRITE PAR MARC — et la mienne disait plus large que le réel.
