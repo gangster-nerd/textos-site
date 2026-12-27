@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AccesSurDemande } from "@/components/conversion/AccesSurDemande";
+import { AvantDeSouscrire } from "@/components/site/AvantDeSouscrire";
 import { OffresCompteExistant } from "@/components/conversion/OffresCompteExistant";
 import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
 import { ProductEntryCta } from "@/components/conversion/ProductEntryCta";
@@ -393,6 +394,8 @@ export function TarifsSurface({
         <ZoneDefilante locale={locale}>
           <ModalitesSurface locale={locale} />
         </ZoneDefilante>
+
+        <AvantDeSouscrire locale={locale} />
 
         {/* L'entrée produit vient APRÈS les prix, l'annexe et les modalités : on ne propose
             pas d'entrer avant d'avoir dit ce que ça coûte, où est le contrat et ce qui est
