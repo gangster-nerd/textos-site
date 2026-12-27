@@ -27,8 +27,8 @@ export function AvantDeSouscrire({ locale }: { locale: ContentLocale }) {
           ))}
         </ul>
         <p>
-          <a href="/legal/cgv" hrefLang="fr">
-            {c.lienCgv}
+          <a href="/legal/cgv" lang="fr" hrefLang="fr">
+            <span lang={locale}>{c.lienCgv}</span>
           </a>
         </p>
       </section>
