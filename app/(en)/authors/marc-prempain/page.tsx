@@ -2,6 +2,7 @@
 // PERSON_AUTHOR = Marc Prempain ; canonical path = /authors/marc-prempain.
 // Publisher = Organization TextOS (urn:textos:org).
 
+import { insightsMontrable } from "@/lib/content/insights-visibles";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -78,13 +79,15 @@ export default function AuthorPage() {
             engines.
           </p>
         </header>
-        <section>
-          <h2>Recent insights</h2>
-          <p>
-            See published articles at{" "}
-            <Link href="/insights">/insights</Link>.
-          </p>
-        </section>
+        {insightsMontrable() ? (
+          <section>
+            <h2>Recent insights</h2>
+            <p>
+              See published articles at{" "}
+              <Link href="/insights">/insights</Link>.
+            </p>
+          </section>
+        ) : null}
       </main>
     </>
   );

@@ -1,3 +1,4 @@
+import { AccesSurDemande } from "@/components/conversion/AccesSurDemande";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildHomepageJsonLd } from "@/lib/entity-graph";
@@ -310,6 +311,7 @@ export default function Accueil() {
 
       <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" locale="fr" />
       <ProductEntryCta decision={productEntry} locale="fr" />
+      <AccesSurDemande locale="fr" />
 
       <p style={{ marginTop: "var(--space-8)" }}>
         <Link href="/faq">Questions sur la façon dont TextOS mesure (en anglais) &rarr;</Link>

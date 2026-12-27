@@ -134,12 +134,15 @@ describe("C. ce que les deux pages SERVENT", () => {
     );
 
     test.skipIf(!existsSync(path.join(process.cwd(), fichier)))(
-      `${fichier} : la sortie de l'offre payante se lit « non établi »`,
+      `${fichier} : la sortie de l'offre payante dit la conséquence du contrat (CGV 11.2), sans identifiant technique`,
       () => {
         const c = MODALITES_COPY[locale];
         const s = section(fichier);
         const cellule = new RegExp(`<td[^>]*data-ligne="sortie"[^>]*data-colonne="paid"[^>]*>([\\s\\S]*?)</td>`).exec(s)?.[1] ?? "";
-        expect(texte(cellule)).toBe(c.nonEtabli);
+        expect(texte(cellule)).toBe(c.retombeSur("Découverte"));
+        // La phrase n'est vraie que tant que le contrat la porte.
+        expect(readFileSync(path.join(process.cwd(), "legal/cgv.md"), "utf8")).toMatch(/11\.2\..*Le compte revient alors à l'offre gratuite\./u);
+        expect(texte(s)).not.toMatch(/\bfree\b(?! plan)/u);
       },
     );
 

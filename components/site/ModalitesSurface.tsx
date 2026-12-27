@@ -1,5 +1,6 @@
 import { MODALITES_COPY, ORDRE_COMPTEURS } from "@/lib/i18n/modalites-copy";
 import type { ContentLocale } from "@/lib/i18n/locales";
+import { OFFRES } from "@/lib/config/tarifs";
 import {
   chargerModalites,
   offreDeGenre,
@@ -56,12 +57,14 @@ function Quantite({ offre, featureId, locale }: { offre: Offre; featureId: strin
 
 function Sortie({ offre, locale }: { offre: Offre; locale: ContentLocale }) {
   const c = MODALITES_COPY[locale];
-  // `null` se lit « non établi », JAMAIS « aucune ». Le produit ne porte pas la sortie de l'offre
-  // payante : son contenu vit dans les CGV, et l'article 11.2 y renvoie à un destinataire qui
-  // n'existe pas encore. Écrire « résiliable à tout moment » serait l'obligation nouvelle.
-  if (offre.exit === null) return <>{c.nonEtabli}</>;
+  const gratuite = OFFRES.find((o) => o.prixMensuel === null)?.nom;
+  // 27/12/2026 — la projection du produit ne porte pas la sortie de l'offre payante (`null`), mais le
+  // CONTRAT si : CGV 11.2, « Le compte revient alors à l'offre gratuite ». On dit cette conséquence, et
+  // rien d'autre ; la durée et le moyen restent dans les CGV.
+  if (offre.exit === null) return <>{offre.kind === "paid" && gratuite ? c.retombeSur(gratuite) : c.nonEtabli}</>;
   if (offre.exit.kind === "reverts_to" && offre.exit.planId !== undefined) {
-    return <>{`${c.retombeSur} ${offre.exit.planId}`}</>;
+    // Le NOM de l'offre, jamais son identifiant technique (« free »).
+    return <>{c.retombeSur(offre.exit.planId === "free" && gratuite ? gratuite : offre.exit.planId)}</>;
   }
   return <>{c.sansObjet}</>;
 }

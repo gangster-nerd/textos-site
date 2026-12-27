@@ -30,6 +30,7 @@ import {
   FORBIDDEN_CONVERSION_PHRASES,
   measurementRequestCopyFor,
 } from "@/lib/conversion/measurement-request-copy";
+import { insightsMontrable } from "@/lib/content/insights-visibles";
 import { destinationsPubliques } from "@/lib/i18n/destinations-publiques";
 
 const PAGE = path.join(process.cwd(), "out/request-measurement.html");
@@ -60,12 +61,11 @@ describe("A. la phrase ajoutée ne promet rien", () => {
 });
 
 describe("B. les destinations sont celles de l'en-tête, pas d'autres", () => {
-  test("la table est la SEULE déclaration, et elle porte quatre destinations", () => {
+  test("la table est la SEULE déclaration, et Insights n'y figure qu'avec un article publié", () => {
     const d = destinationsPubliques("en");
-    expect(d.length).toBe(4);
     expect(d.map((x) => x.href)).toEqual([
       "/pricing",
-      "/insights",
+      ...(insightsMontrable() ? ["/insights"] : []),
       "/methodology/authority-presence",
       "/faq",
     ]);
@@ -92,7 +92,7 @@ describe("C. ce que la page SERT, en mode indisponible", () => {
     ).toBe(true);
   });
 
-  test.skipIf(!existsSync(PAGE))("formulaire fermé → le CORPS propose les quatre destinations", () => {
+  test.skipIf(!existsSync(PAGE))("formulaire fermé → le CORPS propose toutes les destinations", () => {
     if (!indisponible) return;
     const b = bloc(html);
     expect(b, "le bloc de destinations n'est pas servi alors que le formulaire est fermé").not.toBe("");

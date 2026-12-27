@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { AccesSurDemande } from "@/components/conversion/AccesSurDemande";
+import { OffresCompteExistant } from "@/components/conversion/OffresCompteExistant";
 import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
 import { ProductEntryCta } from "@/components/conversion/ProductEntryCta";
 import { ModalitesSurface } from "@/components/site/ModalitesSurface";
@@ -396,6 +398,8 @@ export function TarifsSurface({
             pas d'entrer avant d'avoir dit ce que ça coûte, où est le contrat et ce qui est
             compris. `none` ne rend rien. */}
         <ProductEntryCta decision={productEntry} locale={locale} />
+        <AccesSurDemande locale={locale} />
+        <OffresCompteExistant locale={locale} />
       </article>
     </main>
   );

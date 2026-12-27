@@ -13,10 +13,10 @@
  * ni CTA du registre, ni formulaire. Sans ce mode, ouvrir l'entrée imposait `demo`, donc un formulaire de mesure à
  * soumission simulée en production, ou `live`, donc une collecte. `off` reste le coupe-circuit de tout, entrée comprise.
  */
-/** `off` = rien de visible · `entry` = entrée produit seule · `demo` = parcours complet, soumission simulée · `live` = collecte réelle. */
-export type ConversionMode = "off" | "entry" | "demo" | "live";
+/** `off` = rien de visible · `sign_in` = connexion des comptes admis, aucune création (accès sur demande) · `entry` = entrée produit seule · `demo` = parcours complet, soumission simulée · `live` = collecte réelle. */
+export type ConversionMode = "off" | "sign_in" | "entry" | "demo" | "live";
 
-const MODES: readonly ConversionMode[] = ["off", "entry", "demo", "live"];
+const MODES: readonly ConversionMode[] = ["off", "sign_in", "entry", "demo", "live"];
 
 /**
  * Variables exigées en mode `live`. Leur absence fait ÉCHOUER LE BUILD : le mode live ne peut donc
@@ -59,8 +59,8 @@ export interface LegalNotice {
 
 export const conversionConfig = {
   mode,
-  /** Aucun CTA de registre ni formulaire : vrai en `off` ET en `entry` (qui ne porte que l'entrée produit). */
-  isOff: mode === "off" || mode === "entry",
+  /** Aucun CTA de registre ni formulaire : vrai en `off`, en `sign_in` (connexion seule) et en `entry` (entrée produit seule). */
+  isOff: mode === "off" || mode === "sign_in" || mode === "entry",
   isDemo: mode === "demo",
   isLive: mode === "live",
   /** Endpoint du sous-traitant — renseigné en `live` seulement. `null` partout ailleurs. */

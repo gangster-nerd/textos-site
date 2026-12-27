@@ -1,3 +1,4 @@
+import { AccesSurDemande } from "@/components/conversion/AccesSurDemande";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/lib/config/site";
@@ -289,6 +290,7 @@ export default function Home() {
       {/* Variante RÉSOLUE, jamais celle demandée : la page rend une décision, elle ne la prend pas. */}
       <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" locale="en" />
       <ProductEntryCta decision={productEntry} locale="en" />
+      <AccesSurDemande locale="en" />
 
       <p style={{ marginTop: "var(--space-8)" }}>
         <Link href="/faq">Questions about how TextOS measures &rarr;</Link>

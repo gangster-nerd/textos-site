@@ -51,20 +51,22 @@ function href(d: ReturnType<typeof decideProductEntry>): string {
   return d.href;
 }
 
-describe("A. l'état d'AUJOURD'HUI : le contrat ne porte pas l'offre", () => {
-  test("le drapeau du contrat est à `false`, et c'est une mesure du produit, pas un choix", () => {
-    // Si ce cas rougit, c'est que quelqu'un a passé le drapeau à `true`. La question à poser
-    // AVANT de le laisser : le produit lit-il `plan` sur sa branche d'intégration ?
-    expect(
-      ENTRY_HANDOFF_CARRIES_PLAN,
-      "le contrat est déclaré porter l'offre : vérifier que le produit la LIT avant de garder ceci",
-    ).toBe(false);
+describe("A. le contrat porte l'offre depuis le 27/12/2026, avec `choose_offer` seulement", () => {
+  test("l'offre voyage sous le nom que le produit LIT, et la surface peut le dire", () => {
+    // Relu dans le produit (`app/auth/start/_lib/handoff.ts`) et VU sur le site de test le 27/12/2026 :
+    // `?offre=agence` y affiche « Offre retenue : Agence ».
+    expect(ENTRY_HANDOFF_CARRIES_PLAN).toBe(true);
+    const d = decideProductEntry({ ...BASE, intent: "choose_offer", planId: "pro" });
+    expect(d.kind === "render" && d.planCarried).toBe(true);
+    const u = new URL(href(d));
+    expect(u.searchParams.get("intent")).toBe("choose_offer");
+    expect(u.searchParams.get("offre")).toBe("pro");
   });
 
-  test("une offre fournie ne voyage PAS, et l'URL est exactement celle d'avant", () => {
+  test("sans `choose_offer`, une offre fournie ne voyage PAS", () => {
     const sans = href(decideProductEntry({ ...BASE }));
     const avec = href(decideProductEntry({ ...BASE, planId: "pro" }));
-    expect(avec, "une offre a voyagé alors que le contrat ne la porte pas").toBe(sans);
+    expect(avec, "une offre a voyagé hors de son intention").toBe(sans);
     expect(avec).not.toContain(`${ENTRY_HANDOFF_PLAN_PARAM}=`);
   });
 
@@ -94,8 +96,8 @@ describe("B. le mécanisme, éprouvé sans attendre le produit", () => {
     }
   });
 
-  test("le nom du paramètre est déclaré, et il est PROPOSÉ — pas décidé seul", () => {
-    expect(ENTRY_HANDOFF_PLAN_PARAM).toBe("plan");
+  test("le nom du paramètre est celui du produit", () => {
+    expect(ENTRY_HANDOFF_PLAN_PARAM).toBe("offre");
     // Non-vacuité : si la constante devenait vide, les cas ci-dessus passeraient en ne cherchant
     // rien du tout.
     expect(ENTRY_HANDOFF_PLAN_PARAM.length).toBeGreaterThan(0);

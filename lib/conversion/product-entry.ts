@@ -98,6 +98,8 @@ export const PRODUCT_ENTRY_COPY: Readonly<Record<ContentLocale, ProductEntryCopy
 
 export type ProductEntryRefusal =
   | "conversion_off"
+  /** Accès sur demande : la connexion existe, la création non. */
+  | "entry_on_request"
   | "self_serve_not_published"
   | "entry_url_missing"
   | "entry_url_invalid";
@@ -134,10 +136,18 @@ export function parseProductEntryUrl(raw: string | undefined | null): URL | null
   return url;
 }
 
-/** Intention fermée du contrat `entry-handoff@1` : `measure` → nouvel espace, `sign_in` → espaces existants. */
-export type ProductEntryIntent = "measure" | "sign_in";
+/**
+ * Intention fermée du contrat `entry-handoff@1` : `measure` → nouvel espace, `sign_in` → espaces
+ * existants, `choose_offer` → la page des offres, avec l'offre retenue.
+ */
+export type ProductEntryIntent = "measure" | "sign_in" | "choose_offer";
 
 /**
+ * ⚠ REMPLACÉ LE 27/12/2026 — le produit LIT désormais l'offre. Relu dans `textos-v0`, tronc `3ff4673de`,
+ * `app/auth/start/_lib/handoff.ts` : intention `choose_offer`, paramètre **`offre`** (et non `plan`),
+ * liste fermée des FAMILLES à prix (`essentiel`, `pro`, `agence`), conservée jusqu'à `/settings/plans`
+ * après connexion. Ce qui suit est conservé comme histoire du 21/12.
+ *
  * ─── LA CONSERVATION DE L'OFFRE CHOISIE — ce que le contrat porte, et ce qu'il ne porte pas ────
  *
  * `ACQ10-02` demande qu'un prospect qui choisit une offre sur la vitrine la retrouve à la
@@ -178,14 +188,13 @@ export type ProductEntryIntent = "measure" | "sign_in";
  * CE QUE LE PARAMÈTRE DÉCLENCHERA — pré-sélectionner, porter jusqu'au paiement, ou ignorer — est
  * une décision produit qui appartient à Marc. Personne ne la prend ici.
  */
-export const ENTRY_HANDOFF_CARRIES_PLAN = false;
+export const ENTRY_HANDOFF_CARRIES_PLAN = true;
 
-/**
- * Le nom du paramètre, À CONFIRMER PAR LE PRODUIT. Il n'est pas émis tant que
- * `ENTRY_HANDOFF_CARRIES_PLAN` est `false` : ce n'est donc pas une décision prise unilatéralement,
- * c'est une proposition qui attend sa contrepartie.
- */
-export const ENTRY_HANDOFF_PLAN_PARAM = "plan";
+/** Le nom du paramètre, tel que le produit le lit (`CHOSEN_OFFER_PARAM`). Émis avec `choose_offer` seulement. */
+export const ENTRY_HANDOFF_PLAN_PARAM = "offre";
+
+/** Les familles d'offres que le produit sait retenir : celles qui ont un prix, jamais l'offre gratuite. */
+export const CHOOSEABLE_OFFER_IDS = ["essentiel", "pro", "agence"] as const;
 
 /**
  * ─── LA CONDITION D'ACCÈS, ANNONCÉE AVANT LE CLIC ──────────────────────────────────────────────
@@ -314,6 +323,10 @@ export function decideProductEntry(input: {
   readonly knownPlanIds?: readonly string[];
 }): ProductEntryDecision {
   if (input.mode === "off") return { kind: "none", reason: "conversion_off" };
+  // ACCÈS SUR DEMANDE : une porte qui ne s'ouvre pas ne se montre pas. Seules restent les intentions
+  // utiles à un compte déjà admis.
+  if (input.mode === "sign_in" && (input.intent ?? "measure") === "measure")
+    return { kind: "none", reason: "entry_on_request" };
   if (!input.gate.eligible) return { kind: "none", reason: "self_serve_not_published" };
   if (!input.entryUrl || input.entryUrl.trim() === "") return { kind: "none", reason: "entry_url_missing" };
   const url = parseProductEntryUrl(input.entryUrl);
@@ -324,7 +337,7 @@ export function decideProductEntry(input: {
     input.planId !== undefined &&
     input.planId.trim() !== "" &&
     (input.knownPlanIds ?? []).includes(input.planId);
-  const planCarried = ENTRY_HANDOFF_CARRIES_PLAN && planConnu;
+  const planCarried = ENTRY_HANDOFF_CARRIES_PLAN && input.intent === "choose_offer" && planConnu;
   const suffixePlan = planCarried
     ? `&${ENTRY_HANDOFF_PLAN_PARAM}=${encodeURIComponent(input.planId!)}`
     : "";

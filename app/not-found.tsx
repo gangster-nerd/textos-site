@@ -1,3 +1,4 @@
+import { insightsMontrable } from "@/lib/content/insights-visibles";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
@@ -86,8 +87,13 @@ export default function NotFound() {
         <h1>Page not found</h1>
         <p>The page you requested does not exist.</p>
         <p>
-          <Link href="/">Return to the homepage</Link>, browse{" "}
-          <Link href="/insights">Insights</Link>, or read the{" "}
+          <Link href="/">Return to the homepage</Link>
+          {insightsMontrable() ? (
+            <>
+              , browse <Link href="/insights">Insights</Link>,
+            </>
+          ) : null}{" "}
+          or read the{" "}
           <Link href="/faq">FAQ</Link>.
         </p>
       </main>

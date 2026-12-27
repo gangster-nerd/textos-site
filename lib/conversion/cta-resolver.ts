@@ -157,7 +157,7 @@ export function ctaDeliveryViolations(
   // Mode `off` : rien n'est livrable, donc rien n'est rendu. Ce n'est pas une faute de config —
   // c'est un retrait volontaire (développement incomplet, incident fournisseur).
   // `entry` ne rend que l'entrée produit, jamais un CTA du registre.
-  if (ctx.mode === "off" || ctx.mode === "entry") return [`mode de conversion « ${ctx.mode} »`];
+  if (ctx.mode === "off" || ctx.mode === "sign_in" || ctx.mode === "entry") return [`mode de conversion « ${ctx.mode} »`];
 
   if (v.destination === null) return problems; // déjà signalé par `ctaViolations`
 

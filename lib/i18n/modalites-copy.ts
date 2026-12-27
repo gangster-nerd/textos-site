@@ -77,7 +77,7 @@ export interface ModalitesCopy {
   readonly nonEtabli: string;
   readonly jours: string;
   /** La sortie de l'essai, dont la cible est lue dans la projection. */
-  readonly retombeSur: string;
+  readonly retombeSur: (offre: string) => string;
   readonly sansObjet: string;
 }
 
@@ -129,7 +129,7 @@ const FR: ModalitesCopy = {
   non: "Non",
   nonEtabli: "Non établi à ce jour",
   jours: "jours",
-  retombeSur: "Retour à l'offre",
+  retombeSur: (offre) => `Retour à l'offre ${offre}`,
   sansObjet: "—",
 };
 
@@ -184,7 +184,7 @@ const EN: ModalitesCopy = {
   non: "No",
   nonEtabli: "Not established yet",
   jours: "days",
-  retombeSur: "Back to plan",
+  retombeSur: (offre) => `Back to the ${offre} plan`,
   sansObjet: "—",
 };
 

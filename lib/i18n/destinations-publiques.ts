@@ -19,6 +19,8 @@
  * destinations publiques inconditionnelles, et les mettre ici les rendrait toujours.
  */
 
+import { insightsMontrable } from "@/lib/content/insights-visibles";
+
 import type { ContentLocale } from "./locales";
 import { labelLang } from "./layout-strings";
 import { TARIFS_PAR_LOCALE } from "./tarifs-copy";
@@ -41,7 +43,7 @@ export function destinationsPubliques(locale: ContentLocale): readonly Destinati
   const foreign = labelLang("en", locale);
   return [
     { href: TARIFS_PAR_LOCALE[locale].href, libelle: TARIFS_PAR_LOCALE[locale].libelle, lang: undefined },
-    { href: "/insights", libelle: "Insights", lang: foreign },
+    ...(insightsMontrable() ? [{ href: "/insights", libelle: "Insights", lang: foreign }] : []),
     { href: "/methodology/authority-presence", libelle: "Methodology", lang: foreign },
     { href: "/faq", libelle: "FAQ", lang: foreign },
   ];
