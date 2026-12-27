@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
 import { ProductEntryCta } from "@/components/conversion/ProductEntryCta";
 import { ModalitesSurface } from "@/components/site/ModalitesSurface";
@@ -89,6 +91,36 @@ const LIBELLES_COMPARATIF_FR: Record<(typeof LIGNES_COMPARATIF)[number]["cle"], 
   reobservation: "Réobservation planifiée",
 };
 
+/**
+ * NOM ACCESSIBLE de la zone défilante, par langue.
+ *
+ * Ces deux chaînes vivent ICI et non dans `tarifs-copy` parce qu'elles nomment un MÉCANISME de la
+ * page — une zone qui défile — et non une donnée commerciale : aucun prix, aucun droit, aucune
+ * ligne d'offre n'est touché.
+ */
+const NOM_ZONE_DEFILANTE: Readonly<Record<ContentLocale, string>> = {
+  fr: "Tableau défilant horizontalement",
+  en: "Horizontally scrollable table",
+};
+
+/**
+ * MESURÉ le 27/12/2026 sur la production servie (`textos-site.vercel.app`, `1f5583d3f188`) : à
+ * 390 px, `/tarifs` rendait une page de 611 px de large et `/pricing` 471 px — c'est LA PAGE qui
+ * défilait, parce qu'aucun des neuf tableaux n'avait de conteneur. Un acheteur au téléphone ne
+ * pouvait pas comparer les offres sans faire glisser tout le document.
+ *
+ * `role="region"` + `tabIndex={0}` + `aria-label` : une zone défilante doit être atteignable au
+ * clavier (WCAG 2.1.1) et porter un nom (4.1.2). Sans `tabIndex`, la zone défile à la souris et
+ * reste inatteignable autrement — une correction qui en créerait une autre.
+ */
+function ZoneDefilante({ locale, children }: { locale: ContentLocale; children: ReactNode }) {
+  return (
+    <div className="table-scroll" role="region" tabIndex={0} aria-label={NOM_ZONE_DEFILANTE[locale]}>
+      {children}
+    </div>
+  );
+}
+
 export function TarifsSurface({
   copy,
   locale,
@@ -123,6 +155,7 @@ export function TarifsSurface({
         */}
         {copy.commentProceder ? <p>{copy.commentProceder}</p> : null}
 
+        <ZoneDefilante locale={locale}>
         <table>
           <thead>
             <tr>
@@ -186,6 +219,7 @@ export function TarifsSurface({
             })}
           </tbody>
         </table>
+        </ZoneDefilante>
 
         {/*
           ─── LE COMPARATIF DES QUATRE OFFRES, EN FRANÇAIS SEULEMENT ─────────────────────────────
@@ -220,6 +254,7 @@ export function TarifsSurface({
         {locale === "fr" && copy.titreComparatif !== null && copy.enTeteCompteur !== null ? (
           <section>
             <h2>{copy.titreComparatif}</h2>
+            <ZoneDefilante locale={locale}>
             <table>
               <thead>
                 <tr>
@@ -242,10 +277,12 @@ export function TarifsSurface({
                 ))}
               </tbody>
             </table>
+            </ZoneDefilante>
           </section>
         ) : null}
 
         <h2>{copy.titreOptions}</h2>
+        <ZoneDefilante locale={locale}>
         <table>
           <thead>
             <tr>
@@ -265,8 +302,10 @@ export function TarifsSurface({
             </tr>
           </tbody>
         </table>
+        </ZoneDefilante>
 
         <h2>{copy.titreRecharges}</h2>
+        <ZoneDefilante locale={locale}>
         <table>
           <thead>
             <tr>
@@ -335,6 +374,7 @@ export function TarifsSurface({
             ))}
           </tbody>
         </table>
+        </ZoneDefilante>
 
 
         <p className="data-label">{copy.horsTaxes}</p>
@@ -348,7 +388,9 @@ export function TarifsSurface({
             `MODALITES` : « intelligibles AVANT engagement », « accessible avant
             consommation ». Les mettre après le bouton d'entrée les mettrait après la
             décision qu'elles éclairent. */}
-        <ModalitesSurface locale={locale} />
+        <ZoneDefilante locale={locale}>
+          <ModalitesSurface locale={locale} />
+        </ZoneDefilante>
 
         {/* L'entrée produit vient APRÈS les prix, l'annexe et les modalités : on ne propose
             pas d'entrer avant d'avoir dit ce que ça coûte, où est le contrat et ce qui est

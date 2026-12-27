@@ -479,6 +479,28 @@ a:hover { text-decoration: underline; }
    mesure ne doit jamais élargir la page — c'est elle qui défile, pas le document. */
 .rows-scroll { overflow-x: auto; }
 
+/* Tableaux commerciaux (`/tarifs`, `/pricing`). MESURÉ le 27/12/2026 sur la production servie :
+   à 390 px la PAGE faisait 611 px de large, à 320 px aussi — aucun des neuf tableaux n'avait de
+   conteneur, donc c'était le document qui défilait et non le tableau. Même règle que `.rows-scroll`
+   au-dessus, appliquée là où un acheteur compare des offres.
+
+   `min-width: max-content` garde les colonnes à leur largeur naturelle : sans lui le tableau se
+   comprime au lieu de défiler, et des prix sur deux lignes ne se comparent plus.
+
+   CE QUI CHANGE AUSSI SUR GRAND ÉCRAN, et qui n'est pas rien : la colonne de lecture fait 688 px,
+   et le tableau comparatif des cinq offres en demande 742. MESURÉ : avant, il DÉBORDAIT de la
+   colonne sans élargir la page ; maintenant il défile à l'intérieur. Les huit autres tableaux
+   tiennent dans la colonne et ne défilent à aucune largeur. Aucun texte, aucun prix, aucun droit
+   n'est touché — mais il serait faux d'écrire que rien ne change au-dessus de 1280 px. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.table-scroll > table {
+  min-width: max-content;
+}
+
 table.rows {
   width: 100%;
   border-collapse: collapse;
