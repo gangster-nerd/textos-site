@@ -67,9 +67,9 @@ export default function LegalIndexPage() {
             anglaise est dite, parce que l'article mentionne une traduction que ce site ne sert pas. */}
         <p lang="en" data-legal-language-note="">
           These legal documents are in French, except the privacy policy. No English version of the contract is published
-          on this site. If a translation differs, the French version prevails (
+          on this site. If a translation differs, the French version prevails (article 19.4 of the terms,{" "}
           <Link href="/legal/cgv" lang="fr" hrefLang="fr">
-            Conditions générales, article 19.4
+            Conditions générales de vente et d&apos;utilisation
           </Link>
           ).
         </p>
