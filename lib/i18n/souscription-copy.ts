@@ -33,7 +33,8 @@ export interface SouscriptionCopy {
   readonly quotasPartages: string;
 }
 
-const fr = (n: number) => `${n.toLocaleString("fr-FR")} €`;
+/** Espace insécable avant « € » : un montant ne se coupe pas en fin de ligne. */
+const fr = (n: number) => `${n.toLocaleString("fr-FR")}\u00a0€`;
 const en = (n: number) => `€${n.toLocaleString("en-US")}`;
 
 export const SOUSCRIPTION_COPY: Readonly<Record<ContentLocale, SouscriptionCopy>> = {
