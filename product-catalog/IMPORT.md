@@ -25,14 +25,14 @@ publier une valeur déjà publiée ailleurs.
 | | |
 |---|---|
 | Dépôt source | `gangster-nerd/textos-v0` |
-| Référence | `a3c2e016ee1e475c5f4a898ef3ecbd8f51a7e403` |
-| Date de cette référence | 2026-12-20 |
+| Référence | `3172c682417370efefaa6715fcd849f46026380e` |
+| Date de cette référence | 2026-12-27 |
 | Chemin source | `src/server/billing/catalog-expected.json` |
-| SHA-256 | `9b789aa36f7091b504060b5a7caedd7ace91e0bb8f295096757f71139ed0b7ea` |
-| Octets | 9740 |
+| SHA-256 | `8f670d035c095c57418edba270bf9838e19457e8d945e736a4a9158b37e0846e` |
+| Octets | 9702 |
 | Entrées | 12 |
-| Importé le | 2026-12-20 |
-| Épinglage précédent | `87510cea8` · 8998 octets · aucun prépayé |
+| Importé le | 2026-12-28 |
+| Épinglage précédent | `a3c2e016e` · 9740 octets · Pro limité à « une même marque » (limite retirée par Marc le 27/12/2026) ; avant lui `87510cea8` · 8998 octets |
 
 ### Pourquoi CE commit, et pas la tête de branche
 

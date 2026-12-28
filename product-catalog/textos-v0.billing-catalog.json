@@ -308,7 +308,7 @@
   {
     "id": "pro",
     "name": "Pro",
-    "description": "3 espaces de mesure d'une même marque · suivi et réobservations",
+    "description": "3 espaces de mesure · suivi et réobservations",
     "prepaid": null,
     "addOn": false,
     "autoEnable": false,
@@ -352,7 +352,7 @@
   {
     "id": "pro_annuel",
     "name": "Pro",
-    "description": "3 espaces de mesure d'une même marque · suivi et réobservations",
+    "description": "3 espaces de mesure · suivi et réobservations",
     "prepaid": null,
     "addOn": false,
     "autoEnable": false,
