@@ -1,3 +1,4 @@
+import { FAQ_PAR_LOCALE } from "./faq-achat";
 import { CONTENT_LOCALES, type ContentLocale } from "./locales";
 
 /**
@@ -42,7 +43,7 @@ export interface LocalisedDocument {
 /**
  * Les documents qui existent en plusieurs langues.
  *
- * DEUX aujourd'hui, et c'est l'état réel du site, pas une limite de ce module. Les autres pages
+ * TROIS aujourd'hui, et c'est l'état réel du site, pas une limite de ce module. Les autres pages
  * existent dans une langue et une seule. Ajouter une entrée ici sans publier la page correspondante
  * ferait échouer `tests/locale-tree.test.tsx`, qui lit l'export.
  *
@@ -69,6 +70,8 @@ export interface LocalisedDocument {
 export const LOCALISED_DOCUMENTS: readonly LocalisedDocument[] = [
   { id: "homepage", urls: { fr: "/", en: "/en" } },
   { id: "pricing", urls: { fr: "/tarifs", en: "/pricing" } },
+  // Troisième paire, 28/12/2026 (`ACQ10-10`) : la FAQ répond dans la langue du lecteur.
+  { id: "faq", urls: { fr: FAQ_PAR_LOCALE.fr, en: FAQ_PAR_LOCALE.en } },
 ];
 
 /**

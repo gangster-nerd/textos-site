@@ -4,6 +4,7 @@
 // sous-traitant) quand `conversionConfig.legalNotice` est absent ; et le pied de page pointe vers
 // une route qui existe réellement dans le repo, comme le fait déjà `SiteHeader`.
 
+import { FAQ_PAR_LOCALE } from "@/lib/i18n/faq-achat";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -73,7 +74,11 @@ describe("pied de page public — routes réelles seulement", () => {
   });
 
   test("chaque lien du pied de page correspond à une route exportée", () => {
-    const hrefs = [...src.matchAll(/(?:href="|lien\(")(\/[^"]*)"/g)].map((m) => m[1]);
+    // La FAQ a une adresse par langue depuis le 28/12 : elle vient de sa table, pas d'un littéral.
+    const hrefs = [
+      ...[...src.matchAll(/(?:href="|lien\(")(\/[^"]*)"/g)].map((m) => m[1]),
+      ...Object.values(FAQ_PAR_LOCALE),
+    ];
     expect(hrefs.length).toBeGreaterThan(4);
     for (const href of hrefs) {
       const segments = href.split("/").filter(Boolean);

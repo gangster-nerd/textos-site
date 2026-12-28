@@ -3,8 +3,10 @@ import Link from "next/link";
 
 import { destinationsPubliques } from "@/lib/i18n/destinations-publiques";
 
+import { AccesSurDemande } from "@/components/conversion/AccesSurDemande";
 import { DemoDisclosure } from "@/components/conversion/DemoDisclosure";
 import { MeasurementRequestForm } from "@/components/conversion/MeasurementRequestForm";
+import { accessOnRequest } from "@/lib/conversion/product-entry-context";
 import { conversionConfig } from "@/lib/conversion/conversion-config";
 import {
   MEASUREMENT_REQUEST_COPY_VERSION,
@@ -31,11 +33,13 @@ export const metadata: Metadata = {
 };
 
 export default function RequestMeasurementPage() {
+  const surDemande = conversionConfig.isOff && accessOnRequest();
   return (
     <main>
       <article>
         <h1>{form.title}</h1>
-        <p>{form.intro}</p>
+        {/* Sans formulaire, l'intro qui demande de « fournir le contexte » n'a rien à introduire. */}
+        {surDemande ? null : <p>{form.intro}</p>}
 
         <DemoDisclosure locale={LOCALE} />
 
@@ -47,13 +51,18 @@ export default function RequestMeasurementPage() {
           // enregistré » et la page ne lui répondait rien d'autre. Les destinations proposées ne
           // sont pas inventées : ce sont celles que l'en-tête porte déjà, prises à la même table.
           //
-          // CE QUE CELA NE FERME PAS : la seconde moitié du grief — « il n'y a personne au bout » —
-          // demande qu'on puisse parler à quelqu'un. Publier un canal de contact est une décision
-          // de Marc, et ce lot ne la prend pas.
+          // LA SECONDE MOITIÉ, « il n'y a personne au bout » : l'adresse du contrat est publiée depuis le
+          // 23/12, dans le pied de page et les CGV. La page la donne là où le visiteur en a besoin.
           <>
-            <p role="status" data-form-state="unavailable">
-              {form.unavailableMessage}
-            </p>
+            {surDemande ? (
+              <div data-form-state="unavailable">
+                <AccesSurDemande locale={LOCALE} />
+              </div>
+            ) : (
+              <p role="status" data-form-state="unavailable">
+                {form.unavailableMessage}
+              </p>
+            )}
             <nav aria-label={form.unavailableNextTitle} data-form-state="unavailable-next">
               <p>{form.unavailableNextTitle}</p>
               <ul>

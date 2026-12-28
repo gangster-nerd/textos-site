@@ -108,9 +108,9 @@ describe("B. l'entrée Tarifs dans l'en-tête rendu", () => {
 
   test("les AUTRES items, eux, restent marqués hors document anglais", () => {
     // Le contraste est la preuve : si tout était non marqué, le groupe précédent passerait sans
-    // rien distinguer. `/faq` est une page anglaise, donc marquée dans le document français.
-    expect(enTeteRendu("fr").find('a[href="/faq"]').attr("hreflang")).toBe("en");
-    expect(enTeteRendu("en").find('a[href="/faq"]').attr("hreflang")).toBeUndefined();
+    // rien distinguer. La méthode est une page anglaise, donc marquée dans le document français.
+    expect(enTeteRendu("fr").find('a[href="/methodology/authority-presence"]').attr("hreflang")).toBe("en");
+    expect(enTeteRendu("en").find('a[href="/methodology/authority-presence"]').attr("hreflang")).toBeUndefined();
   });
 });
 

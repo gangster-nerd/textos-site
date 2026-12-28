@@ -110,7 +110,10 @@ const ARTICLE_INGENIERIE = path.join("insights", "observatory-not-cms.html");
 // Perplexity y soit nommé. Sans lui, retirer la phrase rendrait cette garde verte tout en faisant
 // reperdre à la vitrine l'information que Marc vient de décider d'y mettre — une exemption qui
 // cesse d'être utilisée est une exemption qui ne mesure plus rien.
-const ACCUEILS = [path.join("index.html"), path.join("en.html")] as const;
+//
+// ÉTENDUE AUX DEUX FAQ LE 28/12/2026 (`ACQ10-10`, « le lecteur retrouve moteur couvert »), avec les
+// mêmes deux bornes : le moteur établi y est nommé, et lui seul. Texte soumis à Marc avant publication.
+const ACCUEILS = ["index.html", "en.html", "faq.html", "questions-frequentes.html"] as const;
 
 /** Le seul moteur que les accueils peuvent nommer. Tout autre nom y est une promesse. */
 const MOTEUR_ETABLI = "Perplexity";

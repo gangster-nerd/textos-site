@@ -70,7 +70,7 @@
 // présente sur chaque page. Qui constate un défaut y trouve À QUI écrire, et SUR QUOI porte son
 // signalement. Séparés, chacun manquerait la moitié de « identifier la version et la voie ».
 import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
-import { lienVers, type PageUneLangue } from "@/lib/i18n/liens-autre-langue";
+import { lienFaq, lienVers, type PageUneLangue } from "@/lib/i18n/liens-autre-langue";
 import { voieDeCorrection } from "@/lib/legal/voie-de-correction";
 import { revisionServie } from "@/lib/config/version-opaque";
 import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
@@ -97,6 +97,7 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
     const { href, libelle, hrefLang } = lienVers(page, locale);
     return <a key={href} href={href} hrefLang={hrefLang}>{libelle}</a>;
   };
+  const faq = lienFaq(locale);
   const voie = voieDeCorrection(locale);
   // L'ENVIRONNEMENT EST LU ICI, et passé — jamais lu dans le module. C'est ce qui rend les deux
   // branches de `revisionServie` éprouvables : hors déploiement elle rend `null`, et l'attribut
@@ -112,7 +113,7 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
           {lien("/legal/offres-et-tarifs")}
           {lien("/legal")}
           {lien("/methodology/authority-presence")}
-          {lien("/faq")}
+          <a href={faq.href}>{faq.libelle}</a>
         </nav>
         {voie === null ? null : (
           <p className="site-footer__report" data-report-path="">

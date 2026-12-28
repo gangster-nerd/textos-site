@@ -10,6 +10,8 @@ export interface AccesCopy {
   readonly demanderAccesAide: string;
   readonly objetCourriel: string;
   readonly dejaUnAcces: string;
+  /** Le renvoi placé sous la grille : l'entrée par offre est plus bas, après les modalités. */
+  readonly choisirUneOffre: string;
 }
 
 export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
@@ -18,6 +20,7 @@ export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
     demanderAcces: "Demander un accès",
     demanderAccesAide: "Le lien ouvre un courriel : indiquez votre site et votre marché.",
     objetCourriel: "Demande d'accès à TextOS",
+    choisirUneOffre: "Choisir une offre",
     dejaUnAcces: "Vous avez déjà un accès ? Connectez-vous et retrouvez cette offre dans votre espace :",
   },
   en: {
@@ -25,6 +28,7 @@ export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
     demanderAcces: "Request access",
     demanderAccesAide: "The link opens an email: tell us your site and your market.",
     objetCourriel: "TextOS access request",
+    choisirUneOffre: "Choose a plan",
     dejaUnAcces: "Already have access? Sign in and find this plan in your workspace:",
   },
 };

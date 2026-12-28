@@ -130,9 +130,9 @@ describe("A. la table des locales ne se contredit pas", () => {
 
 describe("B. le sélecteur de langue", () => {
   test("rend null quand la page n'a aucune contrepartie", () => {
-    // `/faq` n'est pas dans la table : 26 des 28 pages exportées sont dans ce cas.
-    expect(alternatesFor("/faq")).toEqual([]);
-    expect(renderToStaticMarkup(<LocaleSwitcher locale="en" currentUrl="/faq" />)).toBe("");
+    // `/privacy` n'est pas dans la table : 26 des 28 pages exportées sont dans ce cas.
+    expect(alternatesFor("/privacy")).toEqual([]);
+    expect(renderToStaticMarkup(<LocaleSwitcher locale="en" currentUrl="/privacy" />)).toBe("");
   });
 
   for (const { locale, url } of declared) {
@@ -181,7 +181,7 @@ describe("B. le sélecteur de langue", () => {
   test("absent des pages hors table, et aucun lien mort", () => {
     exigeExport();
     const declaredUrls = new Set(declared.map((d) => d.url));
-    for (const file of ["out/faq.html", "out/privacy.html", "out/legal.html"]) {
+    for (const file of ["out/request-measurement.html", "out/privacy.html", "out/legal.html"]) {
       const $ = load(path.join(ROOT, file));
       expect($("nav.locale-switcher"), file).toHaveLength(0);
     }
@@ -281,8 +281,8 @@ describe("D. hreflang dérivé de la table", () => {
   });
 
   test("une page hors table ne déclare aucune alternative", () => {
-    expect(alternateLanguagesFor("/faq")).toBeUndefined();
-    expect(declaredLocaleOf("/faq")).toBeNull();
+    expect(alternateLanguagesFor("/privacy")).toBeUndefined();
+    expect(declaredLocaleOf("/privacy")).toBeNull();
   });
 
   // L'ÉMISSION DÉPEND DU MODE DE L'EXPORT, et le mode se VÉRIFIE au lieu de se déduire.

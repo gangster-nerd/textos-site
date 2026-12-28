@@ -156,6 +156,7 @@ export default function Home() {
           is verified.
         </p>
         <HeroActions locale="en" productEntry={heroEntry} assisted={assisted} />
+        <AccesSurDemande locale="en" />
       </section>
 
       <ValueStory />
@@ -290,10 +291,9 @@ export default function Home() {
       {/* Variante RÉSOLUE, jamais celle demandée : la page rend une décision, elle ne la prend pas. */}
       <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" locale="en" />
       <ProductEntryCta decision={productEntry} locale="en" />
-      <AccesSurDemande locale="en" />
 
       <p style={{ marginTop: "var(--space-8)" }}>
-        <Link href="/faq">Questions about how TextOS measures &rarr;</Link>
+        <Link href="/faq">FAQ &rarr;</Link>
       </p>
 
       {/* AUCUN ÉLÉMENT DE CONNEXION. « Se connecter (bientôt) » a été retiré : il était en français

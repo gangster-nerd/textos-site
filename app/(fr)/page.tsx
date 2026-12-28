@@ -154,6 +154,7 @@ export default function Accueil() {
           qu&rsquo;une fois leur capture vérifiée.
         </p>
         <HeroActions locale="fr" productEntry={heroEntry} assisted={assisted} />
+        <AccesSurDemande locale="fr" />
       </section>
 
       <ul className="measures" aria-label="Les trois temps de TextOS">
@@ -306,22 +307,16 @@ export default function Accueil() {
       <div className="note">
         <strong>Où en est le produit.</strong> TextOS est en développement actif. Ce site ne publie que
         ce qui est mesuré et validé : chaque affirmation publique est liée à une capacité déclarée et aux
-        preuves qui la portent. Les fonctions en bêta sont signalées comme telles.
+        preuves qui la portent. La rédaction et la publication sont des
+        fonctions en bêta : fournies en l&rsquo;état, elles peuvent changer ou être retirées, et aucune ligne de
+        la grille tarifaire ne porte sur elles.
       </div>
 
       <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" locale="fr" />
       <ProductEntryCta decision={productEntry} locale="fr" />
-      <AccesSurDemande locale="fr" />
 
       <p style={{ marginTop: "var(--space-8)" }}>
-        {/* `lang="en"` : la destination est anglaise, et la page qui la lie est française.
-            Le texte le DISAIT déjà — « (en anglais) » — mais seulement à un lecteur qui voit.
-            Un lecteur d'écran annonçait la destination avec la prononciation française, et le
-            navigateur n'avait aucun moyen de savoir. Trois autres liens de cette vitrine vers
-            l'anglais portent l'attribut ; celui-ci était le seul à ne l'avoir pas. */}
-        <Link href="/faq" lang="en">
-          Questions sur la façon dont TextOS mesure (en anglais) &rarr;
-        </Link>
+        <Link href="/questions-frequentes">Questions fréquentes &rarr;</Link>
       </p>
     </main>
   );

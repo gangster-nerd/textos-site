@@ -22,7 +22,7 @@
 import { insightsMontrable } from "@/lib/content/insights-visibles";
 
 import type { ContentLocale } from "./locales";
-import { lienVers } from "./liens-autre-langue";
+import { lienFaq, lienVers } from "./liens-autre-langue";
 import { TARIFS_PAR_LOCALE } from "./tarifs-copy";
 
 export interface DestinationPublique {
@@ -35,15 +35,15 @@ export interface DestinationPublique {
 /**
  * Les pages qu'un visiteur SANS COMPTE peut ouvrir aujourd'hui, dans l'ordre de l'en-tête.
  *
- * Les trois dernières sont des pages anglaises quelle que soit la langue du document — c'est
- * `ACQ10-12`, non tranché — donc leur libellé français dit « (en anglais) » (`liens-autre-langue.ts`).
- * La page de tarifs, elle, existe dans les deux langues.
+ * Insights et la méthode sont des pages anglaises quelle que soit la langue du document : leur
+ * libellé français dit « (en anglais) » (`liens-autre-langue.ts`). Les tarifs et la FAQ existent
+ * dans les deux langues.
  */
 export function destinationsPubliques(locale: ContentLocale): readonly DestinationPublique[] {
   return [
     { href: TARIFS_PAR_LOCALE[locale].href, libelle: TARIFS_PAR_LOCALE[locale].libelle, hrefLang: undefined },
     ...(insightsMontrable() ? [lienVers("/insights", locale)] : []),
     lienVers("/methodology/authority-presence", locale),
-    lienVers("/faq", locale),
+    lienFaq(locale),
   ];
 }

@@ -1,3 +1,4 @@
+import { ACCES_COPY } from "@/lib/i18n/acces-copy";
 import { ZoneDefilante } from "@/components/site/ZoneDefilante";
 
 import { AccesSurDemande } from "@/components/conversion/AccesSurDemande";
@@ -194,6 +195,12 @@ export function TarifsSurface({
         </table>
         </ZoneDefilante>
 
+        {productEntry.kind === "render" ? (
+          <p>
+            <a href="#choisir-une-offre">{ACCES_COPY[locale].choisirUneOffre}</a>
+          </p>
+        ) : null}
+
         {/*
           ─── LE COMPARATIF DES QUATRE OFFRES, EN FRANÇAIS SEULEMENT ─────────────────────────────
 
@@ -372,7 +379,9 @@ export function TarifsSurface({
             compris. `none` ne rend rien. */}
         <ProductEntryCta decision={productEntry} locale={locale} />
         <AccesSurDemande locale={locale} />
-        <OffresCompteExistant locale={locale} />
+        <div id="choisir-une-offre">
+          <OffresCompteExistant locale={locale} />
+        </div>
       </article>
     </main>
   );

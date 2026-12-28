@@ -10,6 +10,8 @@ import { textosArticleReferencePolicy } from "@/lib/content-surface-engine/surfa
 
 export const dynamic = "force-static";
 
+const PAGES_INDEXABLES = ["/tarifs", "/pricing", "/questions-frequentes"] as const;
+
 /**
  * A3R §8 — éligibilité des insights au sitemap public.
  *
@@ -61,6 +63,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteConfig.origin}/`, priority: 1 },
     // Version anglaise de la page d'accueil (la page `/` est en français depuis le 25/11/2026).
     { url: `${siteConfig.origin}/en`, priority: 0.9 },
+    // `SITEMAP`, 28/12/2026 : les pages écrites à la main qui déclarent `index` quand le verrou s'ouvre.
+    // `tests/sitemap-pages-publiques.test.ts` confronte cette liste à leur propre directive robots.
+    ...PAGES_INDEXABLES.map((chemin) => ({ url: `${siteConfig.origin}${chemin}`, priority: 0.8 })),
   ];
 
   if (faqDocs.length > 0) {
