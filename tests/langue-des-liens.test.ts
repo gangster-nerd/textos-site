@@ -79,7 +79,8 @@ describe("les liens internes déclarent la langue de leur destination", () => {
         if (href === "" || href.startsWith("/_next")) return;
         const cible = langueParRoute.get(href) ?? langueParRoute.get(href.replace(/\/$/, ""));
         if (cible === undefined || cible === null) return;
-        const effective = ($(el).closest("[lang]").attr("lang") ?? source).slice(0, 2).toLowerCase();
+        // `hreflang` nomme la DESTINATION ; à défaut, la langue du texte la déclare, comme avant.
+        const effective = ($(el).attr("hreflang") ?? $(el).closest("[lang]").attr("lang") ?? source).slice(0, 2).toLowerCase();
         if (effective !== cible) {
           muets.push(`${page.route} → ${href} : annoncé « ${effective} », sert « ${cible} »`);
         }

@@ -73,8 +73,8 @@ describe("pied de page public — routes réelles seulement", () => {
   });
 
   test("chaque lien du pied de page correspond à une route exportée", () => {
-    const hrefs = [...src.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs.length).toBeGreaterThan(0);
+    const hrefs = [...src.matchAll(/(?:href="|lien\(")(\/[^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs.length).toBeGreaterThan(4);
     for (const href of hrefs) {
       const segments = href.split("/").filter(Boolean);
       // Route statique directe (ex. /privacy, /faq)…

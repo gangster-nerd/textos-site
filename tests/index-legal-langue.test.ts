@@ -66,7 +66,8 @@ function liensInternes(nom: string): readonly { href: string; lang: string | nul
   return [...h.matchAll(/<a\b([^>]*)href="(\/[^"#?]*)"([^>]*)>/g)]
     .map((m) => ({
       href: m[2]!,
-      lang: /lang="([^"]+)"/.exec(`${m[1]!} ${m[3]!}`)?.[1] ?? null,
+      // `hreflang` (langue de la destination) ou `lang` (langue du texte du lien) : l'un des deux suffit.
+      lang: /(?:href)?lang="([^"]+)"/i.exec(`${m[1]!} ${m[3]!}`)?.[1] ?? null,
     }))
     .filter((l) => !l.href.startsWith("/_next"));
 }
@@ -132,7 +133,7 @@ describe("B. un lien vers une autre langue la DÉCLARE", () => {
     const vers = [...index.matchAll(/<a\b[^>]*href="\/privacy"[^>]*>/g)].map((m) => m[0]);
     expect(vers.length, "l'index ne lie plus la politique de confidentialité").toBeGreaterThan(0);
     for (const a of vers) {
-      expect(a, `lien non marqué : ${a}`).toContain('lang="en"');
+      expect(a, `lien non marqué : ${a}`).toMatch(/(?:href)?lang="en"/i);
     }
   });
 });

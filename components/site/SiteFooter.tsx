@@ -1,18 +1,10 @@
 // Pied de page public. Comme `SiteHeader`, aucun état connecté, aucune promesse self-serve : des
 // destinations de gouvernance et une identité minimale, jamais inventée.
 //
-// LOCALE : l'`aria-label` suit la locale du document. Les libellés de destination, eux, suivent
-// LEUR PAGE, pas le document qui les affiche — c'est la règle de `lib/i18n/layout-strings.ts`, et
-// elle joue ici dans les deux sens :
-//
-//   • `Privacy`, `Methodology`, `FAQ` nomment des pages anglaises → libellé anglais, marqué
-//     `lang="en"` hors document anglais ;
-//   • `Offres et tarifs` et `Documents légaux` nomment des pages FRANÇAISES et s'intitulent ainsi
-//     → libellé français, marqué `lang="fr"` hors document français.
-//
-// Inverser l'un ou l'autre produirait un lien qui ment sur sa destination. Traduire « Documents
-// légaux » en « Legal documents » pour le document anglais serait exactement cette faute :
-// l'étiquette promettrait une page anglaise, le visiteur recevrait une page française.
+// LOCALE : tout suit la langue du document. Une page qui n'existe que dans l'autre langue le dit dans son
+// libellé — « Confidentialité (en anglais) », « Legal documents (in French) ». Remplace, le 28/12/2026, la
+// règle « le libellé suit sa page » : elle ne mentait pas, mais le visiteur ne comprenait pas le lien
+// (`CTA`). Les libellés vivent dans `lib/i18n/liens-autre-langue.ts`.
 //
 // POURQUOI DEUX ENTRÉES PLUTÔT QU'UNE. La recette CPO du 12/12/2026 a reçu l'accès aux offres —
 // un prospect atteint l'annexe et les CGV depuis n'importe quelle page — mais a relevé un écart :
@@ -77,7 +69,8 @@
 // LES DEUX TIENNENT ENSEMBLE SUR CE COMPOSANT, et c'est voulu : le pied est la seule surface
 // présente sur chaque page. Qui constate un défaut y trouve À QUI écrire, et SUR QUOI porte son
 // signalement. Séparés, chacun manquerait la moitié de « identifier la version et la voie ».
-import { LAYOUT_STRINGS, labelLang } from "@/lib/i18n/layout-strings";
+import { LAYOUT_STRINGS } from "@/lib/i18n/layout-strings";
+import { lienVers, type PageUneLangue } from "@/lib/i18n/liens-autre-langue";
 import { voieDeCorrection } from "@/lib/legal/voie-de-correction";
 import { revisionServie } from "@/lib/config/version-opaque";
 import { TARIFS_PAR_LOCALE } from "@/lib/i18n/tarifs-copy";
@@ -100,8 +93,10 @@ import type { ContentLocale } from "@/lib/i18n/locales";
 
 export function SiteFooter({ locale }: { locale: ContentLocale }) {
   const year = new Date().getFullYear();
-  const enLabel = labelLang("en", locale);
-  const frLabel = labelLang("fr", locale);
+  const lien = (page: PageUneLangue) => {
+    const { href, libelle, hrefLang } = lienVers(page, locale);
+    return <a key={href} href={href} hrefLang={hrefLang}>{libelle}</a>;
+  };
   const voie = voieDeCorrection(locale);
   // L'ENVIRONNEMENT EST LU ICI, et passé — jamais lu dans le module. C'est ce qui rend les deux
   // branches de `revisionServie` éprouvables : hors déploiement elle rend `null`, et l'attribut
@@ -112,12 +107,12 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
       <div className="site-footer__inner">
         <p className="site-footer__mark">TextOS © {year}</p>
         <nav className="site-footer__nav" aria-label={LAYOUT_STRINGS[locale].legalNavLabel}>
-          <a href="/privacy" lang={enLabel}>Privacy</a>
+          {lien("/privacy")}
           <a href={TARIFS_PAR_LOCALE[locale].href}>{TARIFS_PAR_LOCALE[locale].libelle}</a>
-          <a href="/legal/offres-et-tarifs" lang={frLabel}>Offres et tarifs</a>
-          <a href="/legal" lang={frLabel}>Documents légaux</a>
-          <a href="/methodology/authority-presence" lang={enLabel}>Methodology</a>
-          <a href="/faq" lang={enLabel}>FAQ</a>
+          {lien("/legal/offres-et-tarifs")}
+          {lien("/legal")}
+          {lien("/methodology/authority-presence")}
+          {lien("/faq")}
         </nav>
         {voie === null ? null : (
           <p className="site-footer__report" data-report-path="">

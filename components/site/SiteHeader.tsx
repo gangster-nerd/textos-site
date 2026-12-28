@@ -73,7 +73,7 @@ export function SiteHeader({ locale }: { locale: ContentLocale }) {
               porte sans compte mène quelque part (`ACQ10-05`). Les recopier là-bas aurait créé la
               seconde déclaration du même fait. L'en-tête rend exactement ce qu'il rendait. */}
           {destinationsPubliques(locale).map((d) => (
-            <Link key={d.href} href={d.href} lang={d.lang}>
+            <Link key={d.href} href={d.href} hrefLang={d.hrefLang}>
               {d.libelle}
             </Link>
           ))}

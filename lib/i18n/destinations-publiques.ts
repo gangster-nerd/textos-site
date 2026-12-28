@@ -22,29 +22,28 @@
 import { insightsMontrable } from "@/lib/content/insights-visibles";
 
 import type { ContentLocale } from "./locales";
-import { labelLang } from "./layout-strings";
+import { lienVers } from "./liens-autre-langue";
 import { TARIFS_PAR_LOCALE } from "./tarifs-copy";
 
 export interface DestinationPublique {
   readonly href: string;
   readonly libelle: string;
-  /** `lang` à poser sur le lien quand sa destination n'est pas dans la langue du document. */
-  readonly lang: string | undefined;
+  /** Langue de la destination quand elle n'est pas celle du document. */
+  readonly hrefLang: string | undefined;
 }
 
 /**
  * Les pages qu'un visiteur SANS COMPTE peut ouvrir aujourd'hui, dans l'ordre de l'en-tête.
  *
  * Les trois dernières sont des pages anglaises quelle que soit la langue du document — c'est
- * `ACQ10-12`, non tranché — donc elles portent un `lang` étranger quand la page est française.
+ * `ACQ10-12`, non tranché — donc leur libellé français dit « (en anglais) » (`liens-autre-langue.ts`).
  * La page de tarifs, elle, existe dans les deux langues.
  */
 export function destinationsPubliques(locale: ContentLocale): readonly DestinationPublique[] {
-  const foreign = labelLang("en", locale);
   return [
-    { href: TARIFS_PAR_LOCALE[locale].href, libelle: TARIFS_PAR_LOCALE[locale].libelle, lang: undefined },
-    ...(insightsMontrable() ? [{ href: "/insights", libelle: "Insights", lang: foreign }] : []),
-    { href: "/methodology/authority-presence", libelle: "Methodology", lang: foreign },
-    { href: "/faq", libelle: "FAQ", lang: foreign },
+    { href: TARIFS_PAR_LOCALE[locale].href, libelle: TARIFS_PAR_LOCALE[locale].libelle, hrefLang: undefined },
+    ...(insightsMontrable() ? [lienVers("/insights", locale)] : []),
+    lienVers("/methodology/authority-presence", locale),
+    lienVers("/faq", locale),
   ];
 }

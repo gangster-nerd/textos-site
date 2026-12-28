@@ -2,8 +2,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Metadata } from "next";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+import { ZoneDefilante } from "@/components/site/ZoneDefilante";
+
+// Le texte est celui du fichier, sans retouche : seul le conteneur des tableaux est ajouté.
+const TABLEAUX: Components = {
+  table: ({ children }) => (
+    <ZoneDefilante locale="fr">
+      <table>{children}</table>
+    </ZoneDefilante>
+  ),
+};
 
 // Page STATIQUE : le texte servi est EXACTEMENT le fichier versionné dans `legal/offres-et-tarifs.md`.
 //
@@ -30,7 +41,7 @@ export default function OffresEtTarifsPage() {
   return (
     <main>
       <article>
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{source}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={TABLEAUX}>{source}</ReactMarkdown>
       </article>
     </main>
   );

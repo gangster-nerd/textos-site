@@ -85,8 +85,8 @@ function nomQueLAnnexeSeDonne(): string {
  * ce banc rougit.
  */
 const ENTREES_LEGALES = [
-  { href: "/legal/offres-et-tarifs", libelle: "Offres et tarifs", nomDeLaPage: nomQueLAnnexeSeDonne },
-  { href: "/legal", libelle: "Documents légaux", nomDeLaPage: nomQueLaPageSeDonne },
+  { href: "/legal/offres-et-tarifs", libelle: "Offres et tarifs", libelleAnglais: "Contractual plan details (in French)", nomDeLaPage: nomQueLAnnexeSeDonne },
+  { href: "/legal", libelle: "Documents légaux", libelleAnglais: "Legal documents (in French)", nomDeLaPage: nomQueLaPageSeDonne },
 ] as const;
 
 /** Pied de page du document rendu pour cette locale, chargé pour interrogation d'attributs. */
@@ -130,33 +130,31 @@ describe("B. le lien vers /legal dans le document rendu", () => {
   test.each([...CONTENT_LOCALES])("document %s : le lien existe et porte le nom de la page", (locale) => {
     const lien = piedDePageRendu(locale).find('a[href="/legal"]');
     expect(lien.length, `document ${locale} : aucun lien vers /legal`).toBe(1);
-    expect(lien.text().trim()).toBe(attendu);
+    // En anglais, le libellé est traduit ET dit la langue de la page.
+    expect(lien.text().trim()).toBe(locale === "fr" ? attendu : "Legal documents (in French)");
   });
 
   test("le marquage de langue du libellé DIFFÈRE selon le document", () => {
     const marquages = new Map(
       CONTENT_LOCALES.map((locale) => [
         locale,
-        piedDePageRendu(locale).find('a[href="/legal"]').attr("lang"),
+        piedDePageRendu(locale).find('a[href="/legal"]').attr("hreflang"),
       ]),
     );
     // Dans le document français, le libellé est dans la langue du document : rien à déclarer.
     expect(marquages.get("fr")).toBeUndefined();
-    // Dans le document anglais, c'est un nom français : il se déclare, sinon un lecteur d'écran
-    // prononce « Documents légaux » à l'anglaise.
+    // Dans le document anglais, la page de destination est française : le lien la déclare.
     expect(marquages.get("en")).toBe("fr");
     // Et il est bien DISTINCT du marquage des libellés anglais du même pied de page.
-    const anglais = piedDePageRendu("en").find('a[href="/privacy"]').attr("lang");
+    const anglais = piedDePageRendu("en").find('a[href="/privacy"]').attr("hreflang");
     expect(anglais).toBeUndefined();
-    const anglaisDansFr = piedDePageRendu("fr").find('a[href="/privacy"]').attr("lang");
+    const anglaisDansFr = piedDePageRendu("fr").find('a[href="/privacy"]').attr("hreflang");
     expect(anglaisDansFr).toBe("en");
   });
 
-  test("le libellé n'est PAS traduit pour le document anglais", () => {
+  test("le libellé anglais dit toujours que la page est en français", () => {
     const en = piedDePageRendu("en").find('a[href="/legal"]').text();
-    for (const traduction of ["Legal documents", "Legal Documents", "Legal notices"]) {
-      expect(en, `libellé traduit : ${traduction} promettrait une page anglaise`).not.toContain(traduction);
-    }
+    expect(en, "un libellé anglais seul promettrait une page anglaise").toMatch(/^Legal documents \(in French\)$/u);
   });
 });
 
@@ -183,7 +181,7 @@ describe("C. le lien dans l'export", () => {
       expect(existsSync(file), `export absent : ${file} — lancer \`pnpm build\``).toBe(true);
       const lien = cheerio.load(readFileSync(file, "utf8"))('.site-footer a[href="/legal"]');
       expect(lien.length, `${url} : aucun lien vers /legal dans le pied de page exporté`).toBe(1);
-      expect(lien.attr("lang")).toBe(labelLang("fr", locale));
+      expect(lien.attr("hreflang")).toBe(labelLang("fr", locale));
     },
   );
 });
@@ -233,14 +231,14 @@ describe("E. les deux entrées légales nomment chacune SA page", () => {
     for (const entree of ENTREES_LEGALES) {
       const lien = pied.find(`a[href="${entree.href}"]`);
       expect(lien.length, `document ${locale} : ${entree.href}`).toBe(1);
-      expect(lien.text().trim()).toBe(entree.libelle);
+      expect(lien.text().trim()).toBe(locale === "fr" ? entree.libelle : entree.libelleAnglais);
     }
   });
 
-  test("les deux sont marquées `lang=\"fr\"` dans le document anglais, et nues dans le français", () => {
+  test("les deux déclarent `hreflang=\"fr\"` dans le document anglais, et nues dans le français", () => {
     for (const entree of ENTREES_LEGALES) {
-      expect(piedDePageRendu("en").find(`a[href="${entree.href}"]`).attr("lang")).toBe("fr");
-      expect(piedDePageRendu("fr").find(`a[href="${entree.href}"]`).attr("lang")).toBeUndefined();
+      expect(piedDePageRendu("en").find(`a[href="${entree.href}"]`).attr("hreflang")).toBe("fr");
+      expect(piedDePageRendu("fr").find(`a[href="${entree.href}"]`).attr("hreflang")).toBeUndefined();
     }
   });
 
@@ -265,8 +263,9 @@ describe("E. les deux entrées légales nomment chacune SA page", () => {
     }
   });
 
-  test("le libellé d'offre n'est PAS traduit pour le document anglais", () => {
+  test("le libellé anglais ne promet jamais une page anglaise", () => {
     const texte = piedDePageRendu("en").find('a[href="/legal/offres-et-tarifs"]').text();
+    expect(texte).toContain("(in French)");
     for (const traduction of ["Pricing", "Plans and pricing", "Offers and pricing"]) {
       expect(texte, `libellé traduit : ${traduction} promettrait une page anglaise`).not.toContain(traduction);
     }

@@ -59,7 +59,7 @@ export default function RequestMeasurementPage() {
               <ul>
                 {destinationsPubliques("en").map((d) => (
                   <li key={d.href}>
-                    <Link href={d.href} lang={d.lang}>
+                    <Link href={d.href} hrefLang={d.hrefLang}>
                       {d.libelle}
                     </Link>
                   </li>

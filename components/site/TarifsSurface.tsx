@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { ZoneDefilante } from "@/components/site/ZoneDefilante";
 
 import { AccesSurDemande } from "@/components/conversion/AccesSurDemande";
 import { AvantDeSouscrire } from "@/components/site/AvantDeSouscrire";
@@ -93,36 +93,6 @@ const LIBELLES_COMPARATIF_FR: Record<(typeof LIGNES_COMPARATIF)[number]["cle"], 
   contenus: MODALITES_COPY.fr.compteurs.delivered_contents,
   reobservation: "Réobservation planifiée",
 };
-
-/**
- * NOM ACCESSIBLE de la zone défilante, par langue.
- *
- * Ces deux chaînes vivent ICI et non dans `tarifs-copy` parce qu'elles nomment un MÉCANISME de la
- * page — une zone qui défile — et non une donnée commerciale : aucun prix, aucun droit, aucune
- * ligne d'offre n'est touché.
- */
-const NOM_ZONE_DEFILANTE: Readonly<Record<ContentLocale, string>> = {
-  fr: "Tableau défilant horizontalement",
-  en: "Horizontally scrollable table",
-};
-
-/**
- * MESURÉ le 27/12/2026 sur la production servie (`textos-site.vercel.app`, `1f5583d3f188`) : à
- * 390 px, `/tarifs` rendait une page de 611 px de large et `/pricing` 471 px — c'est LA PAGE qui
- * défilait, parce qu'aucun des neuf tableaux n'avait de conteneur. Un acheteur au téléphone ne
- * pouvait pas comparer les offres sans faire glisser tout le document.
- *
- * `role="region"` + `tabIndex={0}` + `aria-label` : une zone défilante doit être atteignable au
- * clavier (WCAG 2.1.1) et porter un nom (4.1.2). Sans `tabIndex`, la zone défile à la souris et
- * reste inatteignable autrement — une correction qui en créerait une autre.
- */
-function ZoneDefilante({ locale, children }: { locale: ContentLocale; children: ReactNode }) {
-  return (
-    <div className="table-scroll" role="region" tabIndex={0} aria-label={NOM_ZONE_DEFILANTE[locale]}>
-      {children}
-    </div>
-  );
-}
 
 export function TarifsSurface({
   copy,

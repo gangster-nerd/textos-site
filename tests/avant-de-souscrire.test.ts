@@ -10,15 +10,19 @@ const CGV = readFileSync("legal/cgv.md", "utf8").replace(/\s+/gu, " ");
 const plat = (s: string) => s.replace(/\s+/gu, " ").trim();
 
 describe("les phrases de souscription", () => {
-  // L'extrait du contrat qui rend la phrase vraie. S'il change, la phrase doit être revalidée.
-  test.each([
-    ["11.2", "(mois ou année) et se renouvelle automatiquement"],
-    ["11.2", "à tout moment"],
-    ["11.2", "Le compte revient alors à l'offre gratuite."],
-    ["10.5", "Les sommes payées restent acquises à TextOS, sous réserve des seules restitutions que la loi impose."],
-    ["9.2", "Aucun dépassement n'est facturé."],
-    ["9.5", "notifiée au moins trente jours avant ce renouvellement"],
-  ])("l'article %s porte « %s »", (article, extrait) => {
+  // L'extrait du contrat qui rend chaque phrase vraie. L'article est LU sur la phrase : une étiquette
+  // `source` fausse, même dans les deux langues à la fois, fait rougir ce banc.
+  const EXTRAITS = [
+    ["(mois ou année) et se renouvelle automatiquement"],
+    ["à tout moment", "Le compte revient alors à l'offre gratuite."],
+    ["Les sommes payées restent acquises à TextOS, sous réserve des seules restitutions que la loi impose."],
+    ["Aucun dépassement n'est facturé."],
+    ["notifiée au moins trente jours avant ce renouvellement"],
+  ];
+
+  test("chaque phrase a son extrait", () => expect(EXTRAITS).toHaveLength(SOUSCRIPTION_COPY.fr.avant.length));
+
+  test.each(SOUSCRIPTION_COPY.fr.avant.flatMap((p, i) => (EXTRAITS[i] ?? []).map((e) => [p.source, e] as const)))("l'article %s porte « %s »", (article, extrait) => {
     const debut = CGV.indexOf(`${article}.`);
     expect(debut).toBeGreaterThan(-1);
     const suite = CGV.slice(debut + article.length).search(/\b\d{1,2}\.\d{1,2}\. /u);
