@@ -24,7 +24,7 @@ export interface FaqAchatCopy {
 
 const PREUVES = {
   moteur: ["**Ce qui est dû aujourd'hui porte donc sur Perplexity.**"],
-  limites: ["**Aucun résultat de présence, de citation, de trafic ou de chiffre d'affaires n'est garanti**", "**aucun dépassement n'est facturé**", "la fonction concernée s'arrête jusqu'au renouvellement du quota"],
+  limites: ["**Aucun résultat de présence, de citation, de trafic ou de chiffre d'affaires n'est garanti**", "**aucun dépassement n'est facturé**", "la fonction concernée s'arrête jusqu'au renouvellement du quota", "| Contenus livrés | 1, une seule fois |", "Les recharges sont réservées aux offres payantes. Elles ne sont pas proposées à l'offre Découverte."],
   cout: ["Tous les montants sont en euros, hors taxes.", "Le service ne devient jamais payant sans souscription expresse du Client"],
   essai: ["n'a pas de durée déterminée", "1, une seule fois", "| Prix mensuel | gratuit |", "sans passage payant automatique"],
 } as const;
@@ -50,7 +50,7 @@ export const FAQ_ACHAT: Readonly<Record<ContentLocale, FaqAchatCopy>> = {
         id: "limites",
         question: "Quelles sont les limites ?",
         reponse:
-          "Chaque offre a ses quantités. Quand l'une d'elles est épuisée, la fonction concernée s'arrête jusqu'au renouvellement ou jusqu'à l'achat d'une recharge. Aucun dépassement n'est facturé. TextOS mesure ce que les réponses montrent : il ne garantit pas que votre marque sera citée.",
+          "Chaque offre a ses quantités. Quand une quantité mensuelle est épuisée, la fonction concernée s'arrête jusqu'au renouvellement. Les offres payantes peuvent aussi acheter une recharge. Le contenu de l'offre gratuite n'est livré qu'une fois : il ne se renouvelle pas et ne se recharge pas. Aucun dépassement n'est facturé. TextOS mesure ce que les réponses montrent : il ne garantit pas que votre marque sera citée.",
         preuves: PREUVES.limites,
       },
       {
@@ -86,7 +86,7 @@ export const FAQ_ACHAT: Readonly<Record<ContentLocale, FaqAchatCopy>> = {
         id: "limites",
         question: "What are the limits?",
         reponse:
-          "Each plan has its own allowances. When one runs out, that function stops until it renews or until you buy a top-up. No overage is ever billed. TextOS measures what answers show: it does not guarantee that your brand will be cited.",
+          "Each plan has its own allowances. When a monthly allowance runs out, that function stops until it renews. Paid plans can also buy a top-up. The free plan's piece of content is delivered once: it does not renew and cannot be topped up. No overage is ever billed. TextOS measures what answers show: it does not guarantee that your brand will be cited.",
         preuves: PREUVES.limites,
       },
       {

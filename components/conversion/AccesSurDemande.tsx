@@ -13,6 +13,7 @@ export function AccesSurDemande({ locale }: { locale: ContentLocale }) {
   return (
     <aside className="content-cta" data-access-on-request>
       <p className="content-cta__body">{c.accesSurDemande}</p>
+      <p className="content-cta__body">{c.offreGratuite}</p>
       <a
         className="content-cta__action"
         href={`mailto:${CONTACT_DU_CONTRAT}?subject=${encodeURIComponent(c.objetCourriel)}`}

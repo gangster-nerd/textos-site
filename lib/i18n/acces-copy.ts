@@ -6,6 +6,8 @@ import type { ContentLocale } from "./locales";
 
 export interface AccesCopy {
   readonly accesSurDemande: string;
+  /** `ENTREE` : gratuité, durée et limite, dites avant l'écran de connexion. Source : annexe §1. */
+  readonly offreGratuite: string;
   readonly demanderAcces: string;
   readonly demanderAccesAide: string;
   readonly objetCourriel: string;
@@ -17,6 +19,7 @@ export interface AccesCopy {
 export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
   fr: {
     accesSurDemande: "L'accès à TextOS n'est pas encore ouvert à l'inscription libre.",
+    offreGratuite: "Une offre gratuite existe, sans durée déterminée : un suivi réduit et un seul contenu, livré une fois.",
     demanderAcces: "Demander un accès",
     demanderAccesAide: "Le lien ouvre un courriel : indiquez votre site et votre marché.",
     objetCourriel: "Demande d'accès à TextOS",
@@ -25,6 +28,7 @@ export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
   },
   en: {
     accesSurDemande: "TextOS is not open to free sign-up yet.",
+    offreGratuite: "There is a free plan with no fixed end date: reduced tracking and a single piece of content, delivered once.",
     demanderAcces: "Request access",
     demanderAccesAide: "The link opens an email: tell us your site and your market.",
     objetCourriel: "TextOS access request",
