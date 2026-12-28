@@ -73,9 +73,21 @@ describe.skipIf(!existsSync(FR) || !existsSync(EN))("le marquage bêta, sur les 
   it("l'étiquette est DÉFINIE sur la page, et nomme les fonctions concernées", () => {
     const t = texte(visible(EN));
     expect(t, "la réserve qui définit l'étiquette a disparu").toContain("Drafting and publishing are beta features");
-    for (const du of ["provided as is", "may change or be withdrawn", "no plan in the pricing grid covers them"]) {
+    // CORRIGÉ LE 28/12/2026. La réserve disait « no plan in the pricing grid covers them », rédaction
+    // comprise. C'était FAUX : la grille vend des « Contenus livrés » (annexe §1). Ce qui est vrai, et
+    // que l'annexe écrit, c'est qu'« aucun quota de cette grille n'inclut une publication ».
+    expect(t, "la grille vend la rédaction : l'accueil ne peut pas dire qu'aucune offre ne la couvre").not.toContain("covers them");
+    for (const du of ["provided as is", "may change or be withdrawn", "No plan in the pricing grid includes publishing"]) {
       expect(t, `la réserve ne dit plus « ${du} »`).toContain(du);
     }
+  });
+
+  it("en français aussi, l'étiquette est définie, et ne nie pas ce que la grille vend", () => {
+    const t = texte(visible(FR)).replace(/&rsquo;|’|&#x27;/g, "'");
+    expect(t).toContain("La rédaction et la publication sont des fonctions en bêta");
+    expect(t).toContain("Aucun quota de la grille tarifaire n'inclut une publication");
+    const annexe = readFileSync(join(process.cwd(), "legal", "offres-et-tarifs.md"), "utf-8").replace(/\s+/g, " ");
+    expect(annexe, "la source de cette phrase a disparu de l'annexe").toContain("Aucun quota de cette grille n'inclut une publication");
   });
 
   it("aucune date ni disponibilité n'est promise autour de l'étiquette", () => {

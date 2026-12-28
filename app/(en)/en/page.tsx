@@ -284,8 +284,8 @@ export default function Home() {
             étiquette « Beta » sans définition ne dirait pas ce qu'elle restreint, et une
             définition à 130 lignes de la promesse arrive trop tard pour celui qui ne lit que
             le haut. C'est l'écart que la parité avec le français demandait de fermer. */}
-        Drafting and publishing are beta features: they are provided as is, may change or be
-        withdrawn, and no plan in the pricing grid covers them.
+        Drafting and publishing are beta features: they are provided as is, and may change or be
+        withdrawn. No plan in the pricing grid includes publishing.
       </div>
 
       {/* Variante RÉSOLUE, jamais celle demandée : la page rend une décision, elle ne la prend pas. */}

@@ -308,8 +308,8 @@ export default function Accueil() {
         <strong>Où en est le produit.</strong> TextOS est en développement actif. Ce site ne publie que
         ce qui est mesuré et validé : chaque affirmation publique est liée à une capacité déclarée et aux
         preuves qui la portent. La rédaction et la publication sont des
-        fonctions en bêta : fournies en l&rsquo;état, elles peuvent changer ou être retirées, et aucune ligne de
-        la grille tarifaire ne porte sur elles.
+        fonctions en bêta : fournies en l&rsquo;état, elles peuvent changer ou être retirées. Aucun quota de la
+        grille tarifaire n&rsquo;inclut une publication.
       </div>
 
       <ContentCta variant={cta.resolvedVariant} contentId="homepage" position="end" locale="fr" />
