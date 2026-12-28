@@ -1,3 +1,4 @@
+import { offersForExistingAccounts } from "@/lib/conversion/product-entry-context";
 import { ACCES_COPY } from "@/lib/i18n/acces-copy";
 import { ZoneDefilante } from "@/components/site/ZoneDefilante";
 
@@ -195,7 +196,7 @@ export function TarifsSurface({
         </table>
         </ZoneDefilante>
 
-        {productEntry.kind === "render" ? (
+        {offersForExistingAccounts().length > 0 ? (
           <p>
             <a href="#choisir-une-offre">{ACCES_COPY[locale].choisirUneOffre}</a>
           </p>
