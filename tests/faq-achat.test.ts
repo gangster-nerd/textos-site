@@ -27,8 +27,11 @@ describe.each(CONTENT_LOCALES)("FAQ d'achat (%s)", (locale) => {
   it("l'accueil dit la gratuité, sa durée et sa limite avant la connexion", () => {
     const phrase = ACCES_COPY[locale].offreGratuite;
     expect(phrase).toMatch(locale === "fr" ? /gratuite.*sans durée déterminée.*un seul contenu/ : /free plan with no fixed end date.*single piece/);
-    const html = existsSync("out") ? readFileSync(locale === "fr" ? "out/index.html" : "out/en.html", "utf8") : "";
-    if (html.includes("data-access-on-request")) expect(html).toContain(phrase.replace(/'/g, "&#x27;"));
+    // En mode `sign_in`, le bloc est EXIGÉ : s'il disparaissait, la phrase disparaîtrait avec lui (Astra, 28/12).
+    if (process.env.CONVERSION_MODE !== "sign_in" || !existsSync("out")) return;
+    const html = readFileSync(locale === "fr" ? "out/index.html" : "out/en.html", "utf8");
+    expect(html).toContain("data-access-on-request");
+    expect(html).toContain(phrase.replace(/'/g, "&#x27;"));
   });
   it("n'annonce aucun plafond chiffré", () => {
     expect(copy.questions.map((q) => q.reponse).join(" ")).not.toMatch(/\d/);
