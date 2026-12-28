@@ -66,6 +66,10 @@
 // une phrase adressée au lecteur. Conséquence assumée, et dite à Marc : il identifie la version
 // pour qui sait le lire, pas pour qui lit la page.
 //
+// COMPLÉTÉ LE 28/12/2026 : l'attribut reste, et la même valeur est aussi écrite en une ligne courte. L'attribut seul
+// ne répondait pas au grief `VERSION` — « savoir quelle version on a sous les yeux ». C'est une ligne nouvelle : elle
+// est soumise à Marc avec les autres textes avant publication.
+//
 // LES DEUX TIENNENT ENSEMBLE SUR CE COMPOSANT, et c'est voulu : le pied est la seule surface
 // présente sur chaque page. Qui constate un défaut y trouve À QUI écrire, et SUR QUOI porte son
 // signalement. Séparés, chacun manquerait la moitié de « identifier la version et la voie ».
@@ -90,6 +94,9 @@ import type { ContentLocale } from "@/lib/i18n/locales";
  * `LOCALISED_DOCUMENTS` a corrigée pour `hreflang` — deux copies qu'aucun test ne compare.
  * Une déclaration, deux consommateurs.
  */
+
+/** Un libellé et l'identifiant opaque, rien d'autre : ni date, ni dépôt, ni promesse. */
+const LIBELLE_VERSION: Readonly<Record<ContentLocale, string>> = { fr: "Version du site :", en: "Site version:" };
 
 export function SiteFooter({ locale }: { locale: ContentLocale }) {
   const year = new Date().getFullYear();
@@ -119,6 +126,11 @@ export function SiteFooter({ locale }: { locale: ContentLocale }) {
           <p className="site-footer__report" data-report-path="">
             {voie.libelle}{" "}
             <a href={voie.href}>{voie.adresse}</a>
+          </p>
+        )}
+        {revision === null ? null : (
+          <p className="site-footer__report" data-version-lisible="">
+            {LIBELLE_VERSION[locale]} {revision}
           </p>
         )}
       </div>

@@ -57,14 +57,14 @@ export const FAQ_ACHAT: Readonly<Record<ContentLocale, FaqAchatCopy>> = {
         id: "cout",
         question: "Combien cela coûte-t-il ?",
         reponse:
-          "Une offre gratuite et trois offres payantes, au mois ou à l'année, en euros et hors taxes. Le service ne devient jamais payant sans souscription de votre part.",
+          "Une offre gratuite, et trois offres payantes au mois ou à l'année. Les prix sont en euros, hors taxes. Le service ne devient jamais payant sans souscription de votre part.",
         preuves: PREUVES.cout,
       },
       {
         id: "essai",
         question: "Que comprend l'offre gratuite ?",
         reponse:
-          "L'offre Découverte est gratuite et sans durée déterminée. Elle comprend un suivi réduit et un premier contenu, livré une seule fois. Un essai d'une offre payante peut aussi vous être proposé : il se termine sans passage payant automatique.",
+          "L'offre Découverte est gratuite et sans durée déterminée. Elle comprend un suivi réduit et un seul contenu, livré une fois. Un essai d'une offre payante peut aussi vous être proposé : il se termine sans passage payant automatique.",
         preuves: PREUVES.essai,
       },
     ],
@@ -93,14 +93,14 @@ export const FAQ_ACHAT: Readonly<Record<ContentLocale, FaqAchatCopy>> = {
         id: "cout",
         question: "How much does it cost?",
         reponse:
-          "One free plan and three paid plans, monthly or yearly, in euros and excluding tax. The service never becomes paid unless you subscribe.",
+          "One free plan, and three paid plans billed monthly or yearly. Prices are in euros, excluding tax. The service never becomes paid unless you subscribe.",
         preuves: PREUVES.cout,
       },
       {
         id: "essai",
         question: "What does the free plan include?",
         reponse:
-          "The Découverte plan is free, with no fixed end date. It includes reduced tracking and a first piece of content, delivered once. You may also be offered a trial of a paid plan: it ends without any automatic charge.",
+          "The Découverte plan is free, with no fixed end date. It includes reduced tracking and a single piece of content, delivered once. You may also be offered a trial of a paid plan: it ends without any automatic charge.",
         preuves: PREUVES.essai,
       },
     ],
