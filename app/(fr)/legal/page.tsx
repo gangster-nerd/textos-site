@@ -66,8 +66,8 @@ export default function LegalIndexPage() {
             Rien n'est promis : c'est l'article 19.4 des CGV, cité et lié. L'absence de version
             anglaise est dite, parce que l'article mentionne une traduction que ce site ne sert pas. */}
         <p data-legal-language-note="fr">
-          Ces documents sont en français, sauf la politique de confidentialité, en anglais. En cas de traduction, la
-          version française prévaut (article 19.4 des conditions générales).
+          Ces documents sont en français, sauf la politique de confidentialité, en anglais.
+          L&apos;article 19.4 des conditions générales traite des traductions.
         </p>
         <p lang="en" data-legal-language-note="">
           These legal documents are in French, except the privacy policy. No English version of the contract is published
