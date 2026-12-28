@@ -35,7 +35,7 @@ for (const conversion of conversions) for (const mode of ["editorial", "producti
   const workspace = path.join(dir, "source");
   fs.mkdirSync(dir, { recursive: true });
   const fd = fs.openSync(path.join(dir, "commands.log"), "w");
-  const env = deliveryEnvironment(process.env, mode, conversion);
+  const env = deliveryEnvironment(process.env, mode, conversion, source.sha);
   const receipt: ModeReceipt = { ...source, mode, conversion, workspace, fresh: false,
     environment: { vercelEnv: env.VERCEL_ENV!, preview: env.CONTENT_PREVIEW_MODE === "true" }, steps: [] };
   const step = (name: string, command: string, argv: string[], cwd: string) => {

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { assessDelivery, assessRuntime, deliveryEnvironment, type ModeReceipt } from "../scripts/delivery-certification";
+import { assessDelivery, assessRuntime, deliveryEnvironment, DELIVERY_PRODUCT_ENTRY_URL, type ModeReceipt } from "../scripts/delivery-certification";
+import { revisionDepuisSha, revisionServie } from "../lib/config/version-opaque";
 
 const source = { sha: "a".repeat(40), tree: "b".repeat(40) };
 function receipt(mode: "editorial" | "production", conversion: "off" | "demo"): ModeReceipt {
@@ -117,4 +118,22 @@ describe("the receipt states the runtime it was produced on", () => {
     expect(runner).toContain("...runtime");
     expect(runner).toContain('path.join(root, ".nvmrc")');
   });
+});
+
+test("l'entrée produit vient du mode contrôlé, jamais du terminal de l'opérateur", () => {
+  for (const PRODUCT_ENTRY_URL of [undefined, "https://ailleurs.invalid/auth/start"]) {
+    const base = { NODE_ENV: "test", PRODUCT_ENTRY_URL } as NodeJS.ProcessEnv;
+    for (const mode of ["editorial", "production"] as const) {
+      expect(deliveryEnvironment(base, mode, "sign_in").PRODUCT_ENTRY_URL).toBe(DELIVERY_PRODUCT_ENTRY_URL);
+      expect(deliveryEnvironment(base, mode, "off").PRODUCT_ENTRY_URL).toBeUndefined();
+    }
+  }
+});
+
+test("la version affichée vient du SHA contrôlé : terminal vierge ou périmé, même résultat", () => {
+  for (const VERCEL_GIT_COMMIT_SHA of [undefined, "c".repeat(40)]) {
+    const env = deliveryEnvironment({ NODE_ENV: "test", VERCEL_GIT_COMMIT_SHA } as NodeJS.ProcessEnv, "production", "sign_in", source.sha);
+    expect(revisionServie(env)).toBe(revisionDepuisSha(source.sha));
+  }
+  expect(readFileSync(path.join(process.cwd(), "scripts/verify-delivery.ts"), "utf-8")).toContain("deliveryEnvironment(process.env, mode, conversion, source.sha)");
 });

@@ -48,12 +48,20 @@ export function assessRuntime(nvmrc: string | null, version: string): RuntimeAss
   return { nodeExpected, nodeMatch: nodeExpected === null || major === nodeExpected };
 }
 
-export function deliveryEnvironment(base: NodeJS.ProcessEnv, mode: DeliveryMode, conversion: Conversion): NodeJS.ProcessEnv {
+/** L'entrée produit de la vitrine en production. À changer ici, avec le réglage de l'hébergeur, quand elle change. */
+export const DELIVERY_PRODUCT_ENTRY_URL = "https://textos-cert.vercel.app/auth/start";
+
+export function deliveryEnvironment(base: NodeJS.ProcessEnv, mode: DeliveryMode, conversion: Conversion, sha?: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...base, ...(mode === "production" ? { NODE_ENV: "production" as const } : {}),
     CONVERSION_MODE: conversion, NEXT_TELEMETRY_DISABLED: "1" };
   delete env.CONTENT_PREVIEW_MODE;
   env.VERCEL_ENV = mode === "production" ? "production" : "preview";
   if (mode === "editorial") env.CONTENT_PREVIEW_MODE = "true";
+  // Le verdict ne dépend pas du terminal : fermé, aucune entrée ; ouvert, l'entrée réellement publiée.
+  if (conversion === "off") delete env.PRODUCT_ENTRY_URL;
+  else env.PRODUCT_ENTRY_URL = DELIVERY_PRODUCT_ENTRY_URL;
+  // La version affichée est celle du SHA contrôlé, pas celle qu'un terminal aurait gardée.
+  if (sha !== undefined) env.VERCEL_GIT_COMMIT_SHA = sha;
   return env;
 }
 
