@@ -15,12 +15,19 @@ const PAGE = join(process.cwd(), "out", "legal.html");
 const ACCUEIL_EN = join(process.cwd(), "out", "en.html");
 const CGV = readFileSync(join(process.cwd(), "legal", "cgv.md"), "utf-8");
 
-const note = (): string => /<p[^>]*data-legal-language-note[^>]*>[\s\S]*?<\/p>/.exec(readFileSync(PAGE, "utf-8"))?.[0] ?? "";
+// La page porte DEUX notes depuis le 28/12 (français, puis anglais) : chacune se cherche par sa langue, jamais par son rang.
+const notes = (): string[] => readFileSync(PAGE, "utf-8").match(/<p[^>]*data-legal-language-note[^>]*>[\s\S]*?<\/p>/g) ?? [];
+const note = (): string => notes().find((n) => /^<p[^>]*\slang="en"/.test(n)) ?? "";
 
 describe.skipIf(!existsSync(PAGE))("note de langue de l'index légal", () => {
   it("est servie, en anglais et déclarée comme telle", () => {
     expect(note()).toContain('lang="en"');
     expect(note()).toContain("the French version prevails");
+  });
+
+  it("porte aussi une note en français, et une seule par langue", () => {
+    expect(notes()).toHaveLength(2);
+    expect(notes().filter((n) => n.includes('data-legal-language-note="fr"') && !/^<p[^>]*\slang="en"/.test(n))).toHaveLength(1);
   });
 
   it("cite l'article qui porte réellement la règle, et y mène", () => {
