@@ -5,7 +5,7 @@ import type { ContentLocale } from "@/lib/i18n/locales";
 
 /** `ACQ10-02` — un compte existant retrouve l'offre choisie après connexion. Rien si elle ne voyage pas. */
 export function OffresCompteExistant({ locale }: { locale: ContentLocale }) {
-  const offres = offersForExistingAccounts();
+  const offres = offersForExistingAccounts(locale);
   if (offres.length === 0) return null;
   return (
     <section data-existing-account-offers>

@@ -196,7 +196,7 @@ export function TarifsSurface({
         </table>
         </ZoneDefilante>
 
-        {offersForExistingAccounts().length > 0 ? (
+        {offersForExistingAccounts(locale).length > 0 ? (
           <p>
             <a href="#choisir-une-offre">{ACCES_COPY[locale].choisirUneOffre}</a>
           </p>

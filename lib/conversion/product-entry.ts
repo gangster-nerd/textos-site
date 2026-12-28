@@ -193,6 +193,9 @@ export const ENTRY_HANDOFF_CARRIES_PLAN = true;
 /** Le nom du paramètre, tel que le produit le lit (`CHOSEN_OFFER_PARAM`). Émis avec `choose_offer` seulement. */
 export const ENTRY_HANDOFF_PLAN_PARAM = "offre";
 
+/** Le nom du paramètre de langue, tel que le produit le lit (`CARRIED_LOCALE_PARAM`) ; valeurs `fr` ou `en`. */
+export const ENTRY_HANDOFF_LOCALE_PARAM = "lang";
+
 /** Les familles d'offres que le produit sait retenir : celles qui ont un prix, jamais l'offre gratuite. */
 export const CHOOSEABLE_OFFER_IDS = ["essentiel", "pro", "agence"] as const;
 
@@ -319,6 +322,8 @@ export function decideProductEntry(input: {
    * promesse de plus, pas une donnée de moins.
    */
   readonly planId?: string;
+  /** `ACQ10-12` : la langue de la page, lue par le produit jusqu'à l'écran de connexion. */
+  readonly locale: ContentLocale;
   /** Les identifiants d'offres que le catalogue épinglé porte. Injectés pour rester éprouvable. */
   readonly knownPlanIds?: readonly string[];
 }): ProductEntryDecision {
@@ -346,7 +351,7 @@ export function decideProductEntry(input: {
     kind: "render",
     planCarried,
     href: buildCtaAttributionHref({
-      destination: `${url.origin}${PRODUCT_ENTRY_PATH}?intent=${input.intent ?? "measure"}${suffixePlan}`,
+      destination: `${url.origin}${PRODUCT_ENTRY_PATH}?intent=${input.intent ?? "measure"}${suffixePlan}&${ENTRY_HANDOFF_LOCALE_PARAM}=${input.locale}`,
       contentId: input.contentId,
       ctaVariant: PRODUCT_ENTRY_VARIANT,
       ctaVersion: PRODUCT_ENTRY_COPY_VERSION,

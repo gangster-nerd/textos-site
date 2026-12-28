@@ -53,7 +53,7 @@ import { productSignInForHeader } from "@/lib/conversion/product-entry-context";
  * (cf. `lib/i18n/layout-strings.ts`).
  */
 export function SiteHeader({ locale }: { locale: ContentLocale }) {
-  const signIn = productSignInForHeader();
+  const signIn = productSignInForHeader(locale);
   // Toutes les destinations de l'en-tête sont des pages anglaises : le libellé est anglais.
   const foreign = labelLang("en", locale);
   return (

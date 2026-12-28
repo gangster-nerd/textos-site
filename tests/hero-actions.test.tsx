@@ -12,6 +12,7 @@ const BASE = {
   mode: "live" as const,
   gate: { eligible: true },
   entryUrl: "https://app.example.test/auth/start",
+  locale: "fr" as const,
   contentId: "site-header",
   position: "header" as const,
 };

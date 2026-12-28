@@ -41,6 +41,7 @@ const BASE = {
   mode: "demo" as const,
   gate: { eligible: true },
   entryUrl: "https://produit.invalid/auth/start",
+  locale: "fr" as const,
   contentId: "page-tarifs",
   position: "contextual" as const,
   knownPlanIds: ["free", "essentiel", "pro", "agence"],

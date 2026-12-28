@@ -86,10 +86,10 @@ export default function Home() {
 
   // Entrée self-serve (ENTRY-1) : rendue seulement si le produit l'a publiée ET si l'URL de passage
   // est configurée — voir lib/conversion/product-entry.ts. Sinon rien.
-  const productEntry = productEntryForHomepage();
+  const productEntry = productEntryForHomepage("en");
   // Haut de page (audit CMO du 01/11 : aucune action visible avant le bas de page). Mêmes décisions,
   // copie ratifiée du registre pour la demande accompagnée : rien n'est rendu sans elles.
-  const heroEntry = productEntryForHero();
+  const heroEntry = productEntryForHero("en");
   const assisted =
     cta.resolvedVariant && cta.version !== null && cta.definition?.destination
       ? {

@@ -16,6 +16,7 @@ const BASE = {
   mode: "live" as const,
   gate: ELIGIBLE,
   entryUrl: "https://app.example.test/auth/start",
+  locale: "fr" as const,
   contentId: "textos-homepage",
   position: "final" as const,
 };
@@ -28,6 +29,7 @@ describe("entrée self-serve — décision", () => {
     expect(url.origin + url.pathname).toBe("https://app.example.test/auth/start");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       intent: "measure",
+      lang: "fr",
       source: "textos-site",
       contentId: "textos-homepage",
       ctaVariant: "product_entry",

@@ -76,8 +76,8 @@ export default function Accueil() {
     delivery: deliveryContext(),
   });
 
-  const productEntry = productEntryForHomepage();
-  const heroEntry = productEntryForHero();
+  const productEntry = productEntryForHomepage("fr");
+  const heroEntry = productEntryForHero("fr");
   const assisted =
     cta.resolvedVariant && cta.version !== null && cta.definition?.destination
       ? {

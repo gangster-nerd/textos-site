@@ -24,5 +24,5 @@ export default function PricingPage() {
   // La décision d'entrée produit est PRISE ICI et passée déjà faite — la surface ne la prend
   // pas. Même porte que les deux accueils : `productEntryForHomepage` lit les trois conditions
   // et rend `none` tant qu'elles ne sont pas toutes remplies.
-  return <TarifsSurface copy={TARIFS_EN} locale="en" currentUrl="/pricing" productEntry={productEntryForHomepage()} />;
+  return <TarifsSurface copy={TARIFS_EN} locale="en" currentUrl="/pricing" productEntry={productEntryForHomepage("en")} />;
 }

@@ -1,6 +1,8 @@
 import { selfServeCtaGate } from "@/lib/commit-to-content/publishability";
 import { loadPinnedManifest } from "@/lib/product-manifest/manifest-schema";
 
+import type { ContentLocale } from "@/lib/i18n/locales";
+
 import { conversionConfig } from "./conversion-config";
 import { CHOOSEABLE_OFFER_IDS, decideProductEntry, type ProductEntryDecision } from "./product-entry";
 
@@ -12,6 +14,7 @@ function decide(
   intent: "measure" | "sign_in" | "choose_offer",
   position: "final" | "contextual" | "header",
   contentId: string,
+  locale: ContentLocale,
   planId?: string,
 ): ProductEntryDecision {
   return decideProductEntry({
@@ -22,31 +25,32 @@ function decide(
     contentId,
     position,
     planId,
+    locale,
     knownPlanIds: CHOOSEABLE_OFFER_IDS,
   });
 }
 
-export function productEntryForHomepage(): ProductEntryDecision {
-  return decide("measure", "final", "textos-homepage");
+export function productEntryForHomepage(locale: ContentLocale): ProductEntryDecision {
+  return decide("measure", "final", "textos-homepage", locale);
 }
 
 /** Même porte, placement en haut de page d'accueil. */
-export function productEntryForHero(): ProductEntryDecision {
-  return decide("measure", "contextual", "textos-homepage");
+export function productEntryForHero(locale: ContentLocale): ProductEntryDecision {
+  return decide("measure", "contextual", "textos-homepage", locale);
 }
 
 /** « Sign in » de l'en-tête : vers les espaces existants. N'existe que si l'entrée existe. */
-export function productSignInForHeader(): ProductEntryDecision {
-  return decide("sign_in", "header", "site-header");
+export function productSignInForHeader(locale: ContentLocale): ProductEntryDecision {
+  return decide("sign_in", "header", "site-header", locale);
 }
 
 /**
  * « Retrouver cette offre dans mon espace » — pour un compte existant. Une ligne n'existe que si
  * l'offre VOYAGE réellement (`planCarried`), sinon la page promettrait un choix perdu en chemin.
  */
-export function offersForExistingAccounts(): readonly { readonly id: string; readonly href: string }[] {
+export function offersForExistingAccounts(locale: ContentLocale): readonly { readonly id: string; readonly href: string }[] {
   return CHOOSEABLE_OFFER_IDS.flatMap((id) => {
-    const d = decide("choose_offer", "contextual", "page-tarifs", id);
+    const d = decide("choose_offer", "contextual", "page-tarifs", locale, id);
     return d.kind === "render" && d.planCarried ? [{ id, href: d.href }] : [];
   });
 }
