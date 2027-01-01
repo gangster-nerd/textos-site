@@ -5,6 +5,7 @@
 import type { ContentLocale } from "./locales";
 
 export interface AccesCopy {
+  /** Distingue la connexion (compte existant) de l'inscription (fermée) : contradiction relevée par 10-P, `NAV`. */
   readonly accesSurDemande: string;
   /** `ENTREE` : gratuité, durée et limite, dites avant l'écran de connexion. Source : annexe §1. */
   readonly offreGratuite: string;
@@ -18,7 +19,7 @@ export interface AccesCopy {
 
 export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
   fr: {
-    accesSurDemande: "L'accès à TextOS n'est pas encore ouvert à l'inscription libre.",
+    accesSurDemande: "« Se connecter » s'adresse aux personnes qui ont déjà un compte. Pour en obtenir un, demandez un accès : l'inscription libre n'est pas encore ouverte.",
     offreGratuite: "Une offre gratuite existe, sans durée déterminée : un suivi réduit et un seul contenu, livré une fois.",
     demanderAcces: "Demander un accès",
     demanderAccesAide: "Le lien ouvre un courriel : indiquez votre site et votre marché.",
@@ -27,7 +28,7 @@ export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
     dejaUnAcces: "Vous avez déjà un accès ? Connectez-vous et retrouvez cette offre dans votre espace :",
   },
   en: {
-    accesSurDemande: "TextOS is not open to free sign-up yet.",
+    accesSurDemande: "“Sign in” is for people who already have an account. To get one, request access: self-service sign-up is not open yet.",
     offreGratuite: "There is a free plan with no fixed end date: reduced tracking and a single piece of content, delivered once.",
     demanderAcces: "Request access",
     demanderAccesAide: "The link opens an email: tell us your site and your market.",
