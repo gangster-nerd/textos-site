@@ -19,7 +19,7 @@ export interface AccesCopy {
 
 export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
   fr: {
-    accesSurDemande: "« Se connecter » s'adresse aux personnes qui ont déjà un compte. Pour en obtenir un, demandez un accès : l'inscription libre n'est pas encore ouverte.",
+    accesSurDemande: "Vous avez déjà un compte ? Choisissez « Se connecter ». Sinon, vous pouvez demander un accès. L'inscription libre est fermée.",
     offreGratuite: "Une offre gratuite existe, sans durée déterminée : un suivi réduit et un seul contenu, livré une fois.",
     demanderAcces: "Demander un accès",
     demanderAccesAide: "Le lien ouvre un courriel : indiquez votre site et votre marché.",
@@ -28,7 +28,7 @@ export const ACCES_COPY: Readonly<Record<ContentLocale, AccesCopy>> = {
     dejaUnAcces: "Vous avez déjà un accès ? Connectez-vous et retrouvez cette offre dans votre espace :",
   },
   en: {
-    accesSurDemande: "“Sign in” is for people who already have an account. To get one, request access: self-service sign-up is not open yet.",
+    accesSurDemande: "Already have an account? Choose “Sign in”. Otherwise, you can request access. Self-service sign-up is closed.",
     offreGratuite: "There is a free plan with no fixed end date: reduced tracking and a single piece of content, delivered once.",
     demanderAcces: "Request access",
     demanderAccesAide: "The link opens an email: tell us your site and your market.",

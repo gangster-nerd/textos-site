@@ -9,7 +9,7 @@ describe("l'accès : se connecter n'est pas s'inscrire", () => {
   it.each(["fr", "en"] as const)("%s : la phrase nomme le bouton et renvoie à la demande d'accès", (l) => {
     const phrase = ACCES_COPY[l].accesSurDemande;
     expect(phrase).toContain(PRODUCT_SIGN_IN_LABEL[l]);
-    expect(phrase).toMatch(l === "fr" ? /déjà un compte/ : /already have an account/);
-    expect(phrase).toMatch(l === "fr" ? /demandez un accès/ : /request access/);
+    expect(phrase).toMatch(l === "fr" ? /déjà un compte/ : /Already have an account/);
+    expect(phrase).toMatch(l === "fr" ? /vous pouvez demander un accès/ : /you can request access/);
   });
 });
