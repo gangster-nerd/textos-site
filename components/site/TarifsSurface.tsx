@@ -373,6 +373,10 @@ export function TarifsSurface({
           <ModalitesSurface locale={locale} />
         </ZoneDefilante>
 
+        {/* « CHOISIR UNE OFFRE » ARRIVE SUR LES CONDITIONS, puis sur les offres. Le bouton sautait par-dessus
+            « Avant de souscrire » : position 387 → 3122, les conditions étant à 1963 (Continuité, 01/01/2027,
+            vitrine 7eea23ea4706). Une condition que le chemin d'achat évite n'est pas lue avant de payer. */}
+        <div id="choisir-une-offre">
         <AvantDeSouscrire locale={locale} />
 
         {/* L'entrée produit vient APRÈS les prix, l'annexe et les modalités : on ne propose
@@ -380,8 +384,7 @@ export function TarifsSurface({
             compris. `none` ne rend rien. */}
         <ProductEntryCta decision={productEntry} locale={locale} />
         <AccesSurDemande locale={locale} />
-        <div id="choisir-une-offre">
-          <OffresCompteExistant locale={locale} />
+        <OffresCompteExistant locale={locale} />
         </div>
       </article>
     </main>
