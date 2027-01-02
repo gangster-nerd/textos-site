@@ -144,6 +144,8 @@ export const OFFRES_PAYANTES: readonly string[] = OFFRES.filter(
 /** Annexe §4 — « Options ». Le prix annuel y est AFFICHÉ, ce qui démontre le facteur. */
 export const OPTION_CLIENT_SUPPLEMENTAIRE = {
   nom: "Client supplémentaire",
+  /** Traduit, avec le nom contractuel : c'est sous ce nom que l'annexe et la facture le portent. */
+  nomEn: "Additional client (“Client supplémentaire” in the contract)",
   prixMensuel: 49,
   prixAnnuel: 490,
   reserveA: "Agence",

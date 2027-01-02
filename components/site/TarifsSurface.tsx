@@ -274,7 +274,9 @@ export function TarifsSurface({
           </thead>
           <tbody>
             <tr>
-              <th scope="row">{OPTION_CLIENT_SUPPLEMENTAIRE.nom}</th>
+              <th scope="row">
+                {locale === "fr" ? OPTION_CLIENT_SUPPLEMENTAIRE.nom : OPTION_CLIENT_SUPPLEMENTAIRE.nomEn}
+              </th>
               <td>
                 {euros(OPTION_CLIENT_SUPPLEMENTAIRE.prixMensuel)} {copy.parMois} ·{" "}
                 {euros(OPTION_CLIENT_SUPPLEMENTAIRE.prixAnnuel)} {copy.parAn}

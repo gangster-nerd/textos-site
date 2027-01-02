@@ -139,7 +139,7 @@ const EN: ModalitesCopy = {
   // raison. Un titre qui le retraduirait rouvrirait le défaut que ce même titre corrige.
   titre: "Découverte, trial and Pro: what each one includes",
   chapeau:
-    "The quantities below come from the product catalogue. Each number is shown with the period it applies to. The four sold plans are compared in the « Offres et tarifs » annexe.",
+    "The quantities below come from the product catalogue. Each number is shown with the period it applies to. The four sold plans are compared in the “Offres et tarifs” annexe (in French).",
   enTeteLigne: "Counter",
   colonnes: {
     // « DÉCOUVERTE » ET NON « DISCOVERY », et ce n'est pas un oubli de traduction.
